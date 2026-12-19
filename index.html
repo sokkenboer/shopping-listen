@@ -137,6 +137,44 @@ button:active{transform:scale(.96)}
 @keyframes vcIn{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
 .toast{transition:opacity .25s ease,transform .25s cubic-bezier(.2,.9,.25,1)}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}button,.store-card,.item-row,.card,.modal,.toast{transition:none}.vc-row{animation:none}}
+
+/* v5.1: Muse groot in tekstballonscherm — typen als ze bezig is, relaxen als ze klaar is */
+.voice-chat{max-height:min(62vh,560px)}
+.voice-chat-list{max-height:calc(min(62vh,560px) - 196px)}
+.muse-stage{display:flex;align-items:center;gap:14px;padding:2px 4px 10px}
+.muse-wrap{position:relative;width:112px;height:112px;flex-shrink:0}
+.muse-img{width:112px;height:112px;border-radius:50%;object-fit:cover;border:3px solid rgba(34,211,238,.65);box-shadow:0 10px 28px rgba(0,0,0,.45);display:block}
+.voice-chat.muse-typing .muse-img{animation:museTypeBob .55s ease-in-out infinite alternate}
+.voice-chat.muse-relax .muse-img{animation:museRelax 2.6s ease-in-out infinite;border-color:rgba(52,211,153,.75)}
+@keyframes museTypeBob{from{transform:translateY(0) rotate(-1.2deg)}to{transform:translateY(3px) rotate(1.2deg)}}
+@keyframes museRelax{0%,100%{transform:rotate(-3deg) translateY(0) scale(1)}50%{transform:rotate(3deg) translateY(-4px) scale(1.03)}}
+.muse-kb{position:absolute;left:50%;bottom:-12px;transform:translateX(-50%);width:104px;height:30px;background:linear-gradient(180deg,#1e293b,#0f172a);border:1px solid rgba(148,163,184,.5);border-radius:7px;box-shadow:0 8px 18px rgba(0,0,0,.5);display:grid;grid-template-columns:repeat(7,1fr);gap:3px;padding:5px;transition:opacity .4s,transform .4s}
+.muse-kb i{background:rgba(148,163,184,.45);border-radius:3px;display:block}
+.voice-chat.muse-typing .muse-kb i{animation:museKey .7s ease-in-out infinite}
+.voice-chat.muse-typing .muse-kb i:nth-child(2n){animation-delay:.12s}
+.voice-chat.muse-typing .muse-kb i:nth-child(3n){animation-delay:.24s}
+.voice-chat.muse-typing .muse-kb i:nth-child(5n){animation-delay:.36s}
+@keyframes museKey{0%,100%{background:rgba(148,163,184,.45);transform:translateY(0)}50%{background:#22d3ee;transform:translateY(1.5px)}}
+.voice-chat.muse-relax .muse-kb{opacity:0;transform:translateX(-50%) translateY(10px)}
+.muse-hand{position:absolute;bottom:6px;width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe4c7,#f2c49b);box-shadow:0 3px 8px rgba(0,0,0,.35);opacity:0;transition:opacity .3s}
+.muse-hand.l{left:8px}.muse-hand.r{right:8px}
+.voice-chat.muse-typing .muse-hand{opacity:1;animation:museHand .38s ease-in-out infinite alternate}
+.voice-chat.muse-typing .muse-hand.r{animation-delay:.19s}
+@keyframes museHand{from{transform:translateY(0)}to{transform:translateY(-7px)}}
+.muse-coffee{position:absolute;right:-6px;bottom:2px;font-size:30px;opacity:0;transform:translateY(8px) rotate(8deg);transition:opacity .45s,transform .45s;filter:drop-shadow(0 4px 8px rgba(0,0,0,.4))}
+.voice-chat.muse-relax .muse-coffee{opacity:1;transform:translateY(0) rotate(0)}
+.muse-zzz{position:absolute;top:-4px;right:2px;font-weight:900;color:#7dd3fc;opacity:0;font-size:1rem}
+.voice-chat.muse-relax .muse-zzz{animation:museZzz 2.2s ease-in-out infinite}
+@keyframes museZzz{0%{opacity:0;transform:translateY(6px) scale(.8)}40%{opacity:1}100%{opacity:0;transform:translateY(-14px) scale(1.25)}}
+.muse-meta{min-width:0}
+.muse-name{font-size:1.25rem;font-weight:900;color:var(--text);line-height:1.15}
+.muse-state{color:var(--text-muted);font-size:.92rem;font-weight:700;margin-top:3px}
+.muse-dots{display:none;gap:4px;margin-top:8px}
+.voice-chat.muse-typing .muse-dots{display:flex}
+.muse-dots i{width:8px;height:8px;border-radius:50%;background:#22d3ee;animation:museDot 1s ease-in-out infinite}
+.muse-dots i:nth-child(2){animation-delay:.18s}.muse-dots i:nth-child(3){animation-delay:.36s}
+@keyframes museDot{0%,100%{transform:translateY(0);opacity:.45}50%{transform:translateY(-5px);opacity:1}}
+@media (prefers-reduced-motion:reduce){.voice-chat .muse-img,.voice-chat .muse-kb i,.voice-chat .muse-hand,.voice-chat .muse-zzz,.muse-dots i{animation:none!important}}
 </style>
 </head>
 <body>
@@ -163,7 +201,7 @@ button:active{transform:scale(.96)}
 <button id="deleteStoreBtn" class="btn-ghost" style="color:#fca5a5;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.12);align-self:center">🗑 Winkel verwijderen</button>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v5.0 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v5.1 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">Artikel toevoegen</h2>
@@ -199,8 +237,9 @@ button:active{transform:scale(.96)}
 <div class="modal-actions"><button id="closeOffersModal" class="btn-ghost" style="flex:1">Sluiten</button></div>
 </div></div>
 <div id="storeMenu" class="store-menu" role="menu"><div class="sm-title" id="storeMenuTitle"></div><div class="sm-hint">Sleep om te verplaatsen, of:</div><button id="storeMenuDelete" class="sm-del">🗑 Winkel verwijderen</button><button id="storeMenuCancel" class="sm-cancel">Annuleren</button></div>
-<section id="voiceChat" class="voice-chat" aria-live="polite" aria-label="Gesprek met spraak">
+<section id="voiceChat" class="voice-chat muse-typing" aria-live="polite" aria-label="Gesprek met spraak">
 <div class="voice-chat-head"><span class="vc-status"><span class="vc-dot"></span><span id="voiceChatStatus">Spraak</span></span><button id="voiceChatClose" class="vc-close" type="button" aria-label="Tekstballonnen sluiten">✕</button></div>
+<div class="muse-stage"><div class="muse-wrap"><img class="muse-img" src="icons/muse.svg" alt="Muse" /><span class="muse-zzz">z z</span><span class="muse-hand l"></span><span class="muse-hand r"></span><span class="muse-kb" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="muse-coffee" aria-hidden="true">☕</span></div><div class="muse-meta"><div class="muse-name">Muse</div><div id="museStateText" class="muse-state">Ik typ mee…</div><div class="muse-dots" aria-hidden="true"><i></i><i></i><i></i></div></div></div>
 <div id="voiceChatList" class="voice-chat-list"></div>
 </section>
 <div id="toast" class="toast"></div>
@@ -303,12 +342,29 @@ function showToast(msg){const el=document.getElementById('toast');if(!el)return;
 /* v4.7: tekstballonnen — gebruiker rechts, app links. */
 var voiceChatTimer=null,voiceInterimRow=null,voiceChatClosed=true;
 function voiceChatEl(){return document.getElementById('voiceChat')}
-function openVoiceChat(){if(voiceChatClosed)return;var el=voiceChatEl();if(!el)return;el.classList.add('open');clearTimeout(voiceChatTimer)}
-function closeVoiceChat(){voiceChatClosed=true;clearTimeout(voiceChatTimer);voiceInterimRow=null;var el=voiceChatEl();if(el){el.classList.remove('open');el.classList.remove('listening')}var list=document.getElementById('voiceChatList');if(list)list.innerHTML=''}
+function openVoiceChat(){if(voiceChatClosed)return;var el=voiceChatEl();if(!el)return;el.classList.add('open');clearTimeout(voiceChatTimer);museTyping()}
+function closeVoiceChat(){voiceChatClosed=true;clearTimeout(voiceChatTimer);clearTimeout(museRelaxTimer);museRelaxUntil=0;voiceInterimRow=null;var el=voiceChatEl();if(el){el.classList.remove('open');el.classList.remove('listening')}var list=document.getElementById('voiceChatList');if(list)list.innerHTML=''}
 function scheduleVoiceChatClose(ms){clearTimeout(voiceChatTimer);voiceChatTimer=setTimeout(function(){if(!isListening){var el=voiceChatEl();if(el)el.classList.remove('open')}},ms||9000)}
-function setVoiceChatStatus(text,listening){var el=voiceChatEl(),s=document.getElementById('voiceChatStatus');if(s)s.textContent=text;if(el)el.classList.toggle('listening',!!listening)}
+function setVoiceChatStatus(text,listening){var el=voiceChatEl(),s=document.getElementById('voiceChatStatus');if(s)s.textContent=text;if(el)el.classList.toggle('listening',!!listening);if(listening)museTyping()}
+/* v5.1: Muse typen/relaxen */
+var museRelaxUntil=0,museRelaxTimer=null;
+function setMuseState(state){
+ var el=voiceChatEl();if(!el)return;
+ el.classList.toggle('muse-typing',state==='typing');
+ el.classList.toggle('muse-relax',state==='relax');
+ var t=document.getElementById('museStateText');
+ if(t)t.textContent=state==='relax'?'Klaar! Even relaxen ☕':'Ik typ mee…';
+}
+function museTyping(){if(Date.now()<museRelaxUntil)return;setMuseState('typing')}
+function museRelax(ms){
+ museRelaxUntil=Date.now()+(ms||4200);setMuseState('relax');
+ clearTimeout(museRelaxTimer);
+ museRelaxTimer=setTimeout(function(){museRelaxUntil=0;if(isListening&&!voiceChatClosed)setMuseState('typing')},ms||4200);
+}
+
 function addVoiceBubble(who,text,interim){
  text=String(text||'').trim();if(!text||voiceChatClosed)return null;
+ if(who==='user')museTyping();
  openVoiceChat();
  var list=document.getElementById('voiceChatList');if(!list)return null;
  if(interim&&voiceInterimRow&&voiceInterimRow.parentNode===list){
@@ -321,7 +377,7 @@ function addVoiceBubble(who,text,interim){
    list.scrollTop=list.scrollHeight;return null;
   }
   var row=document.createElement('div');row.className='vc-row '+(who==='user'?'user':'app')+(interim?' interim':'');
-  var name=document.createElement('div');name.className='vc-name';name.textContent=who==='user'?'Jij':'Shopping List';
+  var name=document.createElement('div');name.className='vc-name';name.textContent=who==='user'?'Jij':'Muse';
   var bubble=document.createElement('div');bubble.className='vc-bubble';bubble.textContent=text;
   row.appendChild(name);row.appendChild(bubble);list.appendChild(row);
   if(interim)voiceInterimRow=row;
@@ -367,6 +423,7 @@ function playFeedbackClip(key,after,pauseMic){
   setTimeout(finish,6000);
  }catch(e){finish()}}
 function speak(text){
+ if(text==='Gedaan')museRelax(4200);else museTyping();
  addVoiceBubble('app',text);
  var key={'Gedaan':'gedaan','Bij welke winkel?':'winkel','Product niet gevonden. Zeg opnieuw.':'nietgevonden','Ik luister.':'luisteren'}[text];
  /* Android-app heeft native TTS via de shim; web/iPhone gebruikt clips. */
