@@ -85,7 +85,7 @@ body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px 
 <div class="header-left">
 <img class="app-logo" src="icons/icon.svg" alt="Shopping List logo" />
 <button id="backBtn" class="back-btn" style="display:none" aria-label="Terug"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
-<div class="title-wrap"><h1 id="headerTitle">Shopping List</h1><p id="headerSub">Overzicht van winkels</p></div>
+<div class="title-wrap"><h1 id="headerTitle">Shopping List</h1><p id="headerSub" style="display:none"></p></div>
 </div>
 <div class="header-actions">
 <button id="scanBtn" class="mic-btn blue-btn" aria-label="QR of barcode scannen" title="QR of barcode scannen"><img class="scan-img" src="icons/scan.svg" alt="" /></button><button id="offersBtn" class="offers-round" aria-label="Aanbiedingen zoeken" title="Aanbiedingen zoeken"><img class="search-img" src="icons/search.svg" alt="" /></button>
@@ -250,7 +250,7 @@ store.items.push({id:String(Date.now())+Math.random().toString(16).slice(2,6),na
 saveState();render();showToast('"'+clean+'" toegevoegd aan '+store.name);return true}
 function render(){
 const homeView=document.getElementById('homeView'),storeView=document.getElementById('storeView'),backBtn=document.getElementById('backBtn'),headerTitle=document.getElementById('headerTitle'),headerSub=document.getElementById('headerSub');
-if(!activeStoreId){homeView.style.display='flex';storeView.style.display='none';backBtn.style.display='none';headerTitle.textContent='Shopping List';headerSub.textContent='Overzicht van winkels';
+if(!activeStoreId){homeView.style.display='flex';storeView.style.display='none';backBtn.style.display='none';headerTitle.textContent='Shopping List';headerSub.textContent='';headerSub.style.display='none';
 const grid=document.getElementById('storeGrid');grid.innerHTML='';
 const visStores=visibleStores();visStores.forEach((store,idx)=>{const open=visibleItems(store).filter(i=>!i.done).length;const card=document.createElement('div');card.className='store-card';card.setAttribute('role','button');
 card.innerHTML='<div class="store-logo">'+getStoreLogoSvg(store)+'</div><div><div class="store-name">'+escapeHtml(store.name)+'</div><div class="store-count">'+open+(open===1?' artikel':' artikelen')+'</div></div>';
@@ -259,7 +259,7 @@ attachStoreDrag(card,store);
 grid.appendChild(card)});
 }else{const store=stores.find(s=>s.id===activeStoreId);if(!store){activeStoreId=null;render();return}
 homeView.style.display='none';storeView.style.display='flex';backBtn.style.display='inline-flex';headerTitle.textContent=store.name;
-const open=visibleItems(store).filter(i=>!i.done).length;headerSub.textContent=open+' openstaand';
+const open=visibleItems(store).filter(i=>!i.done).length;headerSub.style.display='block';headerSub.textContent=open+' openstaand';
 const list=document.getElementById('itemsList');list.innerHTML='';
 if(!visibleItems(store).length){const e=document.createElement('div');e.className='card';e.style.textAlign='center';e.style.color='#9aa7c2';e.textContent='Nog geen artikelen in '+store.name+'.';list.appendChild(e)}
 else visibleItems(store).forEach(item=>{const row=document.createElement('div');row.className='item-row';
