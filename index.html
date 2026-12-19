@@ -163,7 +163,7 @@ button:active{transform:scale(.96)}
 <button id="deleteStoreBtn" class="btn-ghost" style="color:#fca5a5;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.12);align-self:center">🗑 Winkel verwijderen</button>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v4.8 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v4.9 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">Artikel toevoegen</h2>
@@ -542,7 +542,7 @@ function handleVoice(raw){
 const text=(raw||'').toLowerCase().trim();if(!text)return;addVoiceBubble('user',raw);
 if(text==='stop'||text==='klaar'||text==='stoppen'){waitingForStore=false;pendingItem='';stopMic();return}
 if(waitingForStore&&pendingItem){const st=findStoreByText(text);
-if(st){addItem(st.id,pendingItem,'');showToast(pendingItem+' toegevoegd aan '+st.name);speak('Gedaan');waitingForStore=false;pendingItem=''}
+if(st){addItem(st.id,pendingItem,'');addVoiceBubble('app',pendingItem+' toegevoegd aan '+st.name+'.');showToast(pendingItem+' toegevoegd aan '+st.name);speak('Gedaan');waitingForStore=false;pendingItem='';setVoiceChatStatus('Luisteren…',true)}
 else if(text.includes('zet ')){/* nieuwe opdracht gaat voor */}
 else{addVoiceBubble('app','Die winkel ken ik niet. Zeg bijvoorbeeld: '+visibleStores().map(function(x){return x.name}).join(', ')+'.');return}
 if(!waitingForStore)return}
@@ -553,8 +553,8 @@ const spokenItem=cleanItem(cmd,st);
 if(!spokenItem)return;
 const item=findCatalogProduct(spokenItem);
 if(!item){showToast('Product niet gevonden: "'+spokenItem+'". Zeg opnieuw.');speak('Product niet gevonden. Zeg opnieuw.');return}
-if(st){addItem(st.id,item,'');showToast(item+' toegevoegd aan '+st.name);speak('Gedaan');return}
-pendingItem=item;waitingForStore=true;showToast('Bij welke winkel?');speak('Bij welke winkel?');
+if(st){addItem(st.id,item,'');addVoiceBubble('app',item+' toegevoegd aan '+st.name+'.');showToast(item+' toegevoegd aan '+st.name);speak('Gedaan');return}
+pendingItem=item;waitingForStore=true;micActivity();setVoiceChatStatus('Bij welke winkel?',true);showToast(item+' — bij welke winkel?');speak('Bij welke winkel?');
 }
 var micRestartTimer=null,micInterim='',micLastHandled='',micLastAt=0,micStartedOnce=false;
 var micWatchdogTimer=null,micLastActivity=0;
@@ -794,7 +794,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=39',{updateViaCache:'none'}).catch(function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=40',{updateViaCache:'none'}).catch(function(){})})}
 (function(){var standalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
 var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 if(isIOS&&!standalone){var h=document.getElementById('installHint');if(h)h.style.display='block'}})();
