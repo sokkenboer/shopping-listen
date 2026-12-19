@@ -26,7 +26,7 @@ body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px 
 .header-actions{display:flex;align-items:center;gap:14px;flex-shrink:0}.home-btn{background:none;border:none;padding:0;cursor:pointer;flex-shrink:0;border-radius:13px;line-height:0}.home-btn:active{transform:scale(.94)}.home-btn .app-logo{pointer-events:none}.app-logo{width:44px;height:44px;border-radius:13px;object-fit:cover;background:#fff;flex-shrink:0;box-shadow:0 4px 14px rgba(79,140,255,.35)}
 .icon-btn{width:44px;height:44px;border-radius:50%;border:1px solid var(--border);background:rgba(255,255,255,.1);color:var(--text);font-size:1.5rem;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 .mic-btn{width:42px;height:42px;border-radius:50%;border:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,var(--accent-cyan),var(--accent-blue),var(--accent-purple));box-shadow:0 6px 20px rgba(79,140,255,.45)}
-.mic-btn.listening{animation:pulseRing 1.4s infinite}
+.mic-btn.listening{background:linear-gradient(135deg,#f87171,#dc2626,#991b1b);box-shadow:0 6px 20px rgba(239,68,68,.55);animation:pulseRingRed 1.4s infinite}@keyframes pulseRingRed{0%{box-shadow:0 0 0 0 rgba(239,68,68,.55)}70%{box-shadow:0 0 0 12px rgba(239,68,68,0)}100%{box-shadow:0 0 0 0 rgba(239,68,68,0)}}
 @keyframes pulseRing{0%{box-shadow:0 0 0 0 rgba(34,211,238,.55)}70%{box-shadow:0 0 0 12px rgba(34,211,238,0)}100%{box-shadow:0 0 0 0 rgba(34,211,238,0)}}
 .section-row{display:flex;align-items:center;justify-content:space-between;padding:0 4px}
 .section-title{font-size:1rem;font-weight:700}
@@ -123,7 +123,7 @@ body.kb-open .app{padding-bottom:calc(24px + var(--kb))}
 <button id="deleteStoreBtn" class="btn-ghost" style="color:#fca5a5;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.12);align-self:center">🗑 Winkel verwijderen</button>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v4.2 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v4.3 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">Artikel toevoegen</h2>
