@@ -123,7 +123,7 @@ body.kb-open .app{padding-bottom:calc(24px + var(--kb))}
 <button id="deleteStoreBtn" class="btn-ghost" style="color:#fca5a5;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.12);align-self:center">🗑 Winkel verwijderen</button>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v4.1 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v4.2 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">Artikel toevoegen</h2>
@@ -152,10 +152,7 @@ body.kb-open .app{padding-bottom:calc(24px + var(--kb))}
 <div class="modal-actions"><button id="closeSyncModal" class="btn-ghost" style="flex:1">Sluiten</button></div>
 </div></div>
 <div id="offersModal" class="modal-backdrop"><div class="modal offers-modal">
-<h2 style="font-size:1.1rem">🏷️ Aanbiedingen zoeken</h2>
-<p style="color:var(--text-muted);font-size:.86rem">Alleen winkels binnen <b style="color:var(--text)">10 km</b>. Aanbiedingen via <a href="https://www.prijsprofeet.nl" target="_blank" rel="noopener" style="color:var(--accent-cyan)">PrijsProfeet</a>, gesorteerd op kiloprijs, laag naar hoog.</p>
 <div class="input-wrap"><input id="offerInput" class="input" type="text" placeholder="Zoek artikel, bv. kaas of biefstuk" autocomplete="on" autocorrect="on" autocapitalize="words" spellcheck="true" /><div id="offerSuggestions" class="suggestions"></div></div>
-<button id="offerLocationBtn" class="btn-ghost" style="width:100%">📍 Locatie toestaan</button>
 <button id="offerSearchBtn" class="btn-primary">Zoek aanbiedingen</button>
 <p id="offerStatus" style="color:var(--text-muted);font-size:.86rem"></p>
 <div id="offerResults" style="display:flex;flex-direction:column;gap:8px"></div>
@@ -537,10 +534,10 @@ async function nearbyRetailers(lat,lon){
  throw new Error('Winkels in de buurt zoeken lukte niet (kaartserver gaf een fout). Probeer het zo opnieuw.');
 }
 function locError(e){
- if(e&&e.code===1)return new Error('Locatie is geweigerd. Tik op 📍 Locatie toestaan en kies Toestaan. Staat er geen vraag, tik dan op het slotje in de adresbalk → Machtigingen → Locatie → Toestaan, en zoek opnieuw.');
+ if(e&&e.code===1)return new Error('Locatie is geweigerd. Tik op het slotje in de adresbalk → Machtigingen → Locatie → Toestaan, en zoek opnieuw.');
  if(e&&e.code===2)return new Error('Locatie niet beschikbaar. Zet locatie aan op je toestel en probeer opnieuw.');
  if(e&&e.code===3)return new Error('Locatie duurde te lang. Probeer opnieuw.');
- return e instanceof Error?e:new Error('Locatie lukte niet. Tik op 📍 Locatie toestaan.');
+ return e instanceof Error?e:new Error('Locatie lukte niet. Probeer opnieuw.');
 }
 function myCoords(force){
  return new Promise((resolve,reject)=>{
@@ -614,8 +611,7 @@ async function searchOffers(){
   });
  }catch(e){if(seq===offerSeq)offerStatus(e&&e.message?e.message:'Zoeken lukte niet. Probeer opnieuw.')}
 }
-document.getElementById('offersBtn').addEventListener('click',()=>{document.getElementById('offersModal').classList.add('open');offerStatus('Locatie toestaan om winkels binnen 10 km te vinden…');myCoords(false).then(c=>{offerStatus('Locatie gevonden. Typ een artikel en zoek.');nearbyRetailers(c.lat,c.lon).catch(()=>{})}).catch(e=>offerStatus(e.message));setTimeout(()=>document.getElementById('offerInput').focus(),50)});
-document.getElementById('offerLocationBtn').addEventListener('click',()=>{offerStatus('Locatie vragen… kies Toestaan.');myCoords(true).then(()=>offerStatus('Locatie toegestaan. Typ een artikel en zoek.')).catch(e=>offerStatus(e.message))});
+document.getElementById('offersBtn').addEventListener('click',()=>{document.getElementById('offersModal').classList.add('open');offerStatus('');myCoords(false).then(c=>{offerStatus('');nearbyRetailers(c.lat,c.lon).catch(()=>{})}).catch(e=>offerStatus(e.message));setTimeout(()=>document.getElementById('offerInput').focus(),50)});
 document.getElementById('closeOffersModal').addEventListener('click',()=>document.getElementById('offersModal').classList.remove('open'));
 document.getElementById('offerSearchBtn').addEventListener('click',searchOffers);
 document.getElementById('offerInput').addEventListener('keydown',e=>{if(e.key==='Enter')searchOffers()});
