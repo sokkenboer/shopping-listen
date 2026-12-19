@@ -1,0 +1,406 @@
+// Partner-sync voor de iPhone/webversie — exact hetzelfde protocol als
+// Android v1.1 (ShareCode.java + MainActivity sync):
+// korte deelcode (8 tekens) -> versleutelde verwijzing in een vast
+// register-document op npoint.io -> lange token -> lijst versleuteld
+// (AES-256-GCM, sleutel = SHA-256("ik-wordt-er-moe-van:"+token)).
+// Registersleutel = PBKDF2-HMAC-SHA256(code, "ik-wordt-er-moe-van-lookup",
+// 600000) als hex; entry-data = AES-256-GCM met sleutel PBKDF2(code,
+// salt-bytes, 600000), 12-byte IV vóór de ciphertext, plaintext = token.
+(function () {
+  'use strict';
+  var DIRECTORY_TOKEN = '79f38f67cb76d53f8733';
+  var CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  var KDF_ITERATIONS = 600000;
+  var LS_CODE = 'ik_wordt_er_moe_van_share_code';
+  var LS_TOKEN = 'ik_wordt_er_moe_van_share_token';
+  var syncing = false;
+
+  function lsGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function lsSet(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} }
+
+  function isShortCode(code) {
+    if (!code || code.length !== 8) return false;
+    for (var i = 0; i < 8; i++) if (CODE_ALPHABET.indexOf(code[i]) < 0) return false;
+    return true;
+  }
+  function normalizeCodeInput(raw) {
+    var code = String(raw || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+    return isShortCode(code) ? code : code.toLowerCase();
+  }
+  function generateShortCode() {
+    var bytes = new Uint8Array(8);
+    crypto.getRandomValues(bytes);
+    var out = '';
+    for (var i = 0; i < 8; i++) out += CODE_ALPHABET[bytes[i] % 32];
+    return out;
+  }
+  function b64encode(buf) {
+    var bytes = new Uint8Array(buf), bin = '';
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+  function b64decode(str) {
+    var bin = atob(str), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  }
+  function utf8(s) { return new TextEncoder().encode(s); }
+
+  function pbkdf2Key(code, saltBytes) {
+    return crypto.subtle.importKey('raw', utf8(code), 'PBKDF2', false, ['deriveKey'])
+      .then(function (base) {
+        return crypto.subtle.deriveKey(
+          { name: 'PBKDF2', salt: saltBytes, iterations: KDF_ITERATIONS, hash: 'SHA-256' },
+          base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+      });
+  }
+  function lookupHash(code) {
+    return crypto.subtle.importKey('raw', utf8(code), 'PBKDF2', false, ['deriveBits'])
+      .then(function (base) {
+        return crypto.subtle.deriveBits(
+          { name: 'PBKDF2', salt: utf8('ik-wordt-er-moe-van-lookup'), iterations: KDF_ITERATIONS, hash: 'SHA-256' },
+          base, 256);
+      })
+      .then(function (bits) {
+        return Array.prototype.map.call(new Uint8Array(bits), function (b) {
+          return ('0' + b.toString(16)).slice(-2);
+        }).join('');
+      });
+  }
+  function encryptEntry(code, token) {
+    var salt = new Uint8Array(16), iv = new Uint8Array(12);
+    crypto.getRandomValues(salt); crypto.getRandomValues(iv);
+    return pbkdf2Key(code, salt).then(function (key) {
+      return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, utf8(token));
+    }).then(function (ct) {
+      var all = new Uint8Array(12 + ct.byteLength);
+      all.set(iv, 0); all.set(new Uint8Array(ct), 12);
+      return { salt: b64encode(salt), data: b64encode(all) };
+    });
+  }
+  function decryptEntry(code, saltB64, dataB64) {
+    var salt = b64decode(saltB64), all = b64decode(dataB64);
+    return pbkdf2Key(code, salt).then(function (key) {
+      return crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv: all.slice(0, 12) }, key, all.slice(12));
+    }).then(function (pt) { return new TextDecoder().decode(pt); });
+  }
+  function payloadKey(token) {
+    return crypto.subtle.digest('SHA-256', utf8('ik-wordt-er-moe-van:' + token))
+      .then(function (h) {
+        return crypto.subtle.importKey('raw', h, 'AES-GCM', false, ['encrypt', 'decrypt']);
+      });
+  }
+  function encryptPayload(token, plain) {
+    var iv = new Uint8Array(12); crypto.getRandomValues(iv);
+    return payloadKey(token).then(function (key) {
+      return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, utf8(plain));
+    }).then(function (ct) {
+      var all = new Uint8Array(12 + ct.byteLength);
+      all.set(iv, 0); all.set(new Uint8Array(ct), 12);
+      return JSON.stringify({ v: 1, data: b64encode(all) });
+    });
+  }
+  function decryptPayload(token, body) {
+    var o;
+    try { o = JSON.parse(body); } catch (e) { return Promise.resolve(null); }
+    if (!o || !o.data) return Promise.resolve(null);
+    var all = b64decode(o.data);
+    return payloadKey(token).then(function (key) {
+      return crypto.subtle.decrypt({ name: 'AES-GCM', iv: all.slice(0, 12) }, key, all.slice(12));
+    }).then(function (pt) { return new TextDecoder().decode(pt); });
+  }
+
+  function http(method, url, body) {
+    if (method === 'GET')
+      url += (url.indexOf('?') < 0 ? '?' : '&') + 't=' + Date.now() + '-' + Math.floor(Math.random() * 1e9);
+    return fetch(url, {
+      method: method,
+      cache: 'no-store',
+      headers: body ? { 'Content-Type': 'application/json', 'Accept': 'application/json' }
+                    : { 'Accept': 'application/json' },
+      body: body || undefined
+    }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.text();
+    });
+  }
+  function sleep(ms) { return new Promise(function (res) { setTimeout(res, ms); }); }
+
+  function directoryEntries() {
+    return http('GET', 'https://api.npoint.io/' + DIRECTORY_TOKEN).then(function (body) {
+      var entries = JSON.parse(body).entries;
+      if (!entries) throw new Error('register onleesbaar');
+      return entries;
+    });
+  }
+  function resolveShortCode(code) {
+    return lookupHash(code).then(function (hash) {
+      function attempt(n) {
+        return directoryEntries().then(function (entries) {
+          var entry = entries[hash];
+          if (entry) {
+            return decryptEntry(code, entry.salt, entry.data).then(function (token) {
+              if (!token) throw new Error('code niet gevonden');
+              return token;
+            });
+          }
+          if (n < 3) return sleep(800 + n * 900).then(function () { return attempt(n + 1); });
+          throw new Error('code niet gevonden');
+        });
+      }
+      return attempt(0);
+    });
+  }
+  function registerShortCode(code, token, attempt) {
+    attempt = attempt || 0;
+    return lookupHash(code).then(function (hash) {
+      return directoryEntries().then(function (entries) {
+        var existing = entries[hash];
+        function proceed() {
+          return encryptEntry(code, token).then(function (enc) {
+            entries[hash] = { v: 2, salt: enc.salt, data: enc.data, ts: Date.now() };
+            return http('POST', 'https://api.npoint.io/' + DIRECTORY_TOKEN,
+              JSON.stringify({ v: 2, entries: entries }))
+              .catch(function () {})
+              .then(function () {
+                function verify(tries) {
+                  return directoryEntries().then(function (nowEntries) {
+                    var now = nowEntries[hash];
+                    if (now && now.data === enc.data) return code;
+                    if (now) throw new Error('conflict');
+                    throw new Error('nog niet zichtbaar');
+                  }).catch(function (e) {
+                    if (tries < 3) return sleep(1000 + tries * 1200).then(function () { return verify(tries + 1); });
+                    if (attempt < 2) return registerShortCode(code, token, attempt + 1);
+                    throw new Error('registratie mislukt');
+                  });
+                }
+                return verify(0);
+              });
+          });
+        }
+        if (existing) {
+          return decryptEntry(code, existing.salt, existing.data)
+            .then(function (found) {
+              if (found === token) return code;
+              throw new Error('code bestaat al');
+            }, function () { throw new Error('code bestaat al'); });
+        }
+        return proceed();
+      });
+    });
+  }
+
+  // Last-write-wins per winkel en per artikel (updatedAt),
+  // verwijderingen via deleted-vlag blijven bewaard — als Android.
+  function mergePayloads(localJson, remoteJson) {
+    try {
+      var local = JSON.parse(localJson);
+      if (!remoteJson || !String(remoteJson).trim()) return localJson;
+      var remote = JSON.parse(remoteJson);
+      var storesById = {}, outStores = [];
+      (local.stores || []).forEach(function (s) { storesById[s.id] = s; outStores.push(s); });
+      (remote.stores || []).forEach(function (rs) {
+        var ls = storesById[rs.id];
+        if (!ls) { storesById[rs.id] = rs; outStores.push(rs); return; }
+        if ((rs.updatedAt || 0) > (ls.updatedAt || 0)) {
+          ls.name = rs.name; ls.deleted = !!rs.deleted; ls.updatedAt = rs.updatedAt;
+        }
+        var itemsById = {}, outItems = [];
+        (ls.items || []).forEach(function (it) { itemsById[it.id] = it; outItems.push(it); });
+        (rs.items || []).forEach(function (ri) {
+          var li = itemsById[ri.id];
+          if (!li) { itemsById[ri.id] = ri; outItems.push(ri); }
+          else if ((ri.updatedAt || 0) > (li.updatedAt || 0)) {
+            li.name = ri.name; li.qty = ri.qty; li.done = !!ri.done;
+            li.deleted = !!ri.deleted; li.updatedAt = ri.updatedAt;
+          }
+        });
+        ls.items = outItems;
+      });
+      local.stores = outStores;
+      var seen = {}, products = [];
+      (local.customProducts || []).concat(remote.customProducts || []).forEach(function (p) {
+        if (p && !seen[p]) { seen[p] = true; products.push(p); }
+      });
+      local.customProducts = products;
+      return JSON.stringify(local);
+    } catch (e) { return localJson; }
+  }
+
+  function fire(code, payload, message) {
+    var ev = {};
+    if (code !== null && code !== undefined) ev.code = code;
+    if (payload) ev.payload = payload;
+    if (message) ev.message = message;
+    if (window.__syncEvent) window.__syncEvent(ev);
+  }
+  function fetchRemote(token) {
+    return http('GET', 'https://api.npoint.io/' + token).then(function (body) {
+      if (!body || body.trim() === 'null' || !body.trim()) return null;
+      return decryptPayload(token, body);
+    });
+  }
+  function pushMerged(token, merged) {
+    return encryptPayload(token, merged).then(function (enc) {
+      return http('POST', 'https://api.npoint.io/' + token, enc);
+    });
+  }
+
+  function createShared(payload) {
+    if (syncing) return; syncing = true;
+    http('POST', 'https://www.npoint.io/documents', '{}')
+      .then(function (resp) {
+        var token = JSON.parse(resp).token;
+        if (!token) throw new Error('geen token');
+        function tryCode(tries) {
+          if (tries >= 5) return Promise.resolve(token);
+          var candidate = generateShortCode();
+          return registerShortCode(candidate, token, 0).catch(function (e) {
+            if (e.message === 'code bestaat al') return tryCode(tries + 1);
+            throw e;
+          });
+        }
+        return tryCode(0).then(function (code) {
+          lsSet(LS_CODE, code); lsSet(LS_TOKEN, token);
+          return pushMerged(token, payload).then(function () {
+            fire(code, null, 'Gedeelde lijst gemaakt. Geef de deelcode aan je partner.');
+          });
+        });
+      })
+      .catch(function () { fire(null, null, 'Gedeelde lijst maken lukte niet — is er internet?'); })
+      .then(function () { syncing = false; });
+  }
+  function joinShared(rawCode, payload) {
+    if (syncing) return; syncing = true;
+    var code = normalizeCodeInput(rawCode);
+    var tokenPromise;
+    if (!isShortCode(code) && code.length < 12) {
+      syncing = false;
+      fire(null, null, 'Deze code is niet gevonden. Controleer de deelcode.');
+      return;
+    }
+    tokenPromise = isShortCode(code) ? resolveShortCode(code) : Promise.resolve(code);
+    tokenPromise.then(function (token) {
+      return fetchRemote(token).then(function (remote) {
+        var merged = mergePayloads(payload, remote);
+        lsSet(LS_CODE, code); lsSet(LS_TOKEN, token);
+        return pushMerged(token, merged).then(function () {
+          fire(code, merged, 'Verbonden. Lijsten zijn samengevoegd.');
+        });
+      });
+    }).catch(function (e) {
+      fire(null, null, e && e.message === 'code niet gevonden'
+        ? 'Deze code is niet gevonden. Controleer de deelcode.'
+        : 'Verbinden lukte niet — is er internet?');
+    }).then(function () { syncing = false; });
+  }
+  function syncShared(payload) {
+    if (syncing) return;
+    var code = lsGet(LS_CODE);
+    if (!code) return;
+    syncing = true;
+    var token = lsGet(LS_TOKEN);
+    var tokenPromise = token ? Promise.resolve(token)
+      : (isShortCode(code) ? resolveShortCode(code) : Promise.resolve(code));
+    tokenPromise.then(function (tok) {
+      lsSet(LS_TOKEN, tok);
+      return fetchRemote(tok).then(function (remote) {
+        var merged = mergePayloads(payload, remote);
+        return pushMerged(tok, merged).then(function () {
+          fire(code, merged, 'Gesynchroniseerd.');
+        });
+      });
+    }).catch(function () {
+      fire(null, null, 'Synchroniseren lukte niet — later opnieuw.');
+    }).then(function () { syncing = false; });
+  }
+
+  // Zelfde interface als de Android-bridge, zodat index.html ongewijzigd werkt.
+  window.AndroidSync = {
+    getCode: function () { return lsGet(LS_CODE); },
+    create: createShared,
+    join: joinShared,
+    syncNow: syncShared,
+    shareCode: function () {
+      var code = lsGet(LS_CODE);
+      if (!code) return;
+      var pretty = code.length === 8 ? code.slice(0, 4) + '-' + code.slice(4) : code;
+      if (navigator.share) { navigator.share({ text: pretty }).catch(function () {}); }
+      else if (navigator.clipboard) {
+        navigator.clipboard.writeText(pretty).then(function () {
+          fire(null, null, 'Deelcode gekopieerd: ' + pretty);
+        });
+      }
+    },
+    stop: function () { lsSet(LS_CODE, ''); lsSet(LS_TOKEN, ''); }
+  };
+
+  // Scannen op iPhone: BarcodeDetector waar beschikbaar, anders handmatig.
+  window.AndroidScan = {
+    start: function () {
+      if (!('BarcodeDetector' in window) || !navigator.mediaDevices) {
+        if (window.__scanEvent) window.__scanEvent({ code: '', name: '' });
+        return;
+      }
+      var overlay = document.createElement('div');
+      overlay.style.cssText = 'position:fixed;inset:0;background:#000;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px';
+      var video = document.createElement('video');
+      video.setAttribute('playsinline', ''); video.muted = true;
+      video.style.cssText = 'width:100%;max-height:78vh;object-fit:cover';
+      var close = document.createElement('button');
+      close.textContent = 'Sluiten';
+      close.style.cssText = 'padding:12px 26px;border-radius:14px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.12);color:#fff;font-weight:700';
+      overlay.appendChild(video); overlay.appendChild(close);
+      document.body.appendChild(overlay);
+      var stream = null, stopped = false;
+      function done(result) {
+        if (stopped) return; stopped = true;
+        if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
+        overlay.remove();
+        if (result && window.__scanEvent) window.__scanEvent(result);
+      }
+      close.addEventListener('click', function () { done(null); });
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+        .then(function (s) {
+          stream = s; video.srcObject = s; return video.play();
+        })
+        .then(function () {
+          var detector = new BarcodeDetector();
+          (function scan() {
+            if (stopped) return;
+            detector.detect(video).then(function (codes) {
+              if (codes && codes.length) {
+                var code = codes[0].rawValue || '';
+                var clean = code.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+                if (/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/.test(clean)) { done({ code: code, name: '' }); return; }
+                fetch('https://world.openfoodfacts.org/api/v2/product/' +
+                      encodeURIComponent(code) + '.json?fields=product_name,product_name_nl,brands')
+                  .then(function (r) { return r.json(); })
+                  .then(function (d) {
+                    var p = d && d.product;
+                    var name = p ? (p.product_name_nl || p.product_name || '') : '';
+                    done({ code: code, name: name });
+                  })
+                  .catch(function () { done({ code: code, name: '' }); });
+                return;
+              }
+              requestAnimationFrame(scan);
+            }).catch(function () { requestAnimationFrame(scan); });
+          })();
+        })
+        .catch(function () { done({ code: '', name: '' }); });
+    }
+  };
+
+  // Alleen voor lokale tests (Node): protocol-functies exporteren.
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = {
+      isShortCode: isShortCode, normalizeCodeInput: normalizeCodeInput,
+      lookupHash: lookupHash, encryptEntry: encryptEntry, decryptEntry: decryptEntry,
+      encryptPayload: encryptPayload, decryptPayload: decryptPayload,
+      mergePayloads: mergePayloads, DIRECTORY_TOKEN: DIRECTORY_TOKEN
+    };
+  }
+})();

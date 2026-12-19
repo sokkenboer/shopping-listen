@@ -1,0 +1,26 @@
+{
+  "background_color": "#070b14",
+  "description": "Gedeelde boodschappenlijst per winkel, met partner-sync via deelcode. Ontworpen door Robert Reestman.",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "any",
+      "src": "icons/icon.svg",
+      "type": "image/svg+xml"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "any",
+      "src": "icons/icon.svg",
+      "type": "image/svg+xml"
+    }
+  ],
+  "lang": "nl",
+  "name": "Shopping Listen",
+  "orientation": "portrait",
+  "scope": ".",
+  "short_name": "Shopping Listen",
+  "start_url": ".",
+  "theme_color": "#070b14"
+}

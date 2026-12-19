@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#070b14" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Shopping Listen" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" href="icons/icon.svg" />
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+<title>Shopping Listen</title>
+<style>
+:root{--bg:#070b14;--bg-card:rgba(18,25,43,.85);--bg-card-hover:rgba(26,36,61,.95);--border:rgba(255,255,255,.12);--text:#f3f6fc;--text-muted:#9aa7c2;--accent-blue:#4f8cff;--accent-purple:#9b6dff;--accent-cyan:#22d3ee;--danger:#ef4444;--success:#10b981}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px + env(safe-area-inset-bottom));font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;background:radial-gradient(circle at 15% 10%,rgba(79,140,255,.22),transparent 40%),radial-gradient(circle at 85% 5%,rgba(155,109,255,.20),transparent 38%),var(--bg);color:var(--text);min-height:100vh;padding:16px;display:flex;justify-content:center}
+.app{width:100%;max-width:640px;display:flex;flex-direction:column;gap:16px;padding-bottom:40px}
+.header{background:var(--bg-card);border:1px solid var(--border);border-radius:22px;padding:12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.header-left{display:flex;align-items:center;gap:10px;min-width:0}
+.back-btn{background:rgba(255,255,255,.08);border:1px solid var(--border);color:var(--text);width:38px;height:38px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+.title-wrap h1{font-size:1.2rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.title-wrap p{font-size:.78rem;color:var(--text-muted);margin-top:2px}
+.header-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}.app-logo{width:44px;height:44px;border-radius:13px;object-fit:cover;background:#fff;flex-shrink:0;box-shadow:0 4px 14px rgba(79,140,255,.35)}
+.icon-btn{width:44px;height:44px;border-radius:50%;border:1px solid var(--border);background:rgba(255,255,255,.1);color:var(--text);font-size:1.5rem;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.mic-btn{width:46px;height:46px;border-radius:50%;border:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,var(--accent-cyan),var(--accent-blue),var(--accent-purple));box-shadow:0 6px 20px rgba(79,140,255,.45)}
+.mic-btn.listening{animation:pulseRing 1.4s infinite}
+@keyframes pulseRing{0%{box-shadow:0 0 0 0 rgba(34,211,238,.55)}70%{box-shadow:0 0 0 12px rgba(34,211,238,0)}100%{box-shadow:0 0 0 0 rgba(34,211,238,0)}}
+.section-row{display:flex;align-items:center;justify-content:space-between;padding:0 4px}
+.section-title{font-size:1rem;font-weight:700}
+.btn-ghost{background:rgba(255,255,255,.08);border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:12px;font-size:.85rem;font-weight:600;cursor:pointer}
+.store-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+@media(max-width:420px){.store-grid{grid-template-columns:1fr}}
+.store-card{background:var(--bg-card);border:1px solid var(--border);border-radius:20px;padding:16px;display:flex;align-items:center;gap:14px;cursor:pointer;text-align:left;width:100%;color:var(--text)}
+.store-card:hover{background:var(--bg-card-hover);border-color:rgba(79,140,255,.5)}
+.store-logo{width:48px;height:48px;border-radius:14px;flex-shrink:0;overflow:hidden}
+.store-name{font-size:1rem;font-weight:700}
+.store-count{font-size:.82rem;color:var(--text-muted);margin-top:2px}
+.card{background:var(--bg-card);border:1px solid var(--border);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.input-wrap{position:relative;width:100%}
+.input,.select{width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--border);background:rgba(7,11,20,.8);color:var(--text);font-size:.95rem;outline:none}
+.input:focus,.select:focus{border-color:var(--accent-cyan)}
+.suggestions{position:absolute;left:0;right:0;top:calc(100% + 4px);background:#10182b;border:1px solid rgba(34,211,238,.45);border-radius:14px;max-height:200px;overflow-y:auto;z-index:90;display:none}
+.suggestions.open{display:block}
+.suggestion-item{padding:10px 14px;font-size:.92rem;color:var(--text);cursor:pointer;border-bottom:1px solid rgba(255,255,255,.06);display:flex;justify-content:space-between;align-items:center}
+.suggestion-item:last-child{border-bottom:none}
+.suggestion-item:hover{background:rgba(79,140,255,.22)}
+.suggestion-badge{font-size:.72rem;color:var(--accent-cyan)}
+.btn-primary{width:100%;padding:12px 16px;border:none;border-radius:14px;font-size:.96rem;font-weight:700;color:#fff;cursor:pointer;background:linear-gradient(135deg,var(--accent-cyan),var(--accent-blue),var(--accent-purple))}
+.items-list{display:flex;flex-direction:column;gap:8px}
+.item-row{background:var(--bg-card);border:1px solid var(--border);border-radius:16px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.item-left{display:flex;align-items:center;gap:12px;flex:1;min-width:0;cursor:pointer}
+.checkbox{width:24px;height:24px;border-radius:8px;border:2px solid rgba(255,255,255,.3);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.checkbox.checked{background:var(--success);border-color:var(--success);color:#fff}
+.item-text.checked{text-decoration:line-through;color:var(--text-muted)}
+.item-qty{font-size:.8rem;color:var(--accent-cyan);margin-left:6px}
+.del-btn{background:rgba(239,68,68,.14);border:1px solid rgba(239,68,68,.35);color:#fca5a5;width:34px;height:34px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,.96);border:1px solid rgba(34,211,238,.5);color:var(--text);padding:10px 18px;border-radius:999px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .2s;z-index:100;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+.toast.show{opacity:1}
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;padding:16px;z-index:80}
+.modal-backdrop.open{display:flex}
+.modal{width:100%;max-width:380px;background:#10182b;border:1px solid var(--border);border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.modal-actions{display:flex;gap:10px}
+.footer{text-align:center;color:var(--text-muted);font-size:.78rem;padding-top:4px}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="header">
+<div class="header-left">
+<button id="backBtn" class="back-btn" style="display:none" aria-label="Terug"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+<div class="title-wrap"><h1 id="headerTitle">Shopping Listen</h1><p id="headerSub">Overzicht van winkels</p></div>
+</div>
+<div class="header-actions">
+<button id="syncBtn" class="icon-btn" style="width:38px;height:38px;font-size:1.05rem" aria-label="Synchroniseren met partner" title="Synchroniseren met partner">🔄</button>
+<button id="scanBtn" class="icon-btn" style="width:38px;height:38px;font-size:1.05rem" aria-label="QR of barcode scannen" title="QR of barcode scannen">📷</button>
+<button id="headerAddBtn" class="icon-btn" aria-label="Artikel toevoegen">+</button>
+<button id="micBtn" class="mic-btn" aria-label="Spraakbesturing"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg></button>
+<img class="app-logo" src="icons/icon.svg" alt="Shopping Listen logo" />
+</div>
+</header>
+<main id="homeView" style="display:flex;flex-direction:column;gap:14px">
+<div class="section-row"><span class="section-title">Winkels</span><button id="newStoreBtn" class="btn-ghost">+ Nieuwe winkel</button></div>
+<div id="storeGrid" class="store-grid"></div>
+</main>
+<section id="storeView" style="display:none;flex-direction:column;gap:14px">
+<div class="section-row"><span class="section-title">Artikelen</span><button id="clearDoneBtn" class="btn-ghost">Afgevinkte wissen</button></div>
+<div id="itemsList" class="items-list"></div>
+</section>
+<div id="installHint" class="card" style="display:none;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
+<div class="footer">Ontworpen door Robert Reestman · v1.2 web</div>
+</div>
+<div id="addItemModal" class="modal-backdrop"><div class="modal">
+<h2 style="font-size:1.1rem">Artikel toevoegen</h2>
+<div class="input-wrap"><input id="modalItemInput" class="input" type="text" placeholder="Typ artikel (met voorspelling)..." autocomplete="off" /><div id="modalSuggestions" class="suggestions"></div></div>
+<input id="modalQtyInput" class="input" type="text" placeholder="Aantal (optioneel)" autocomplete="off" />
+<select id="modalStoreSelect" class="select"></select>
+<div class="modal-actions"><button id="cancelAddItemModal" class="btn-ghost" style="flex:1">Annuleren</button><button id="saveAddItemModal" class="btn-primary" style="flex:1">Toevoegen</button></div>
+</div></div>
+<div id="storeModal" class="modal-backdrop"><div class="modal">
+<h2 style="font-size:1.1rem">Nieuwe winkel</h2>
+<input id="newStoreNameInput" class="input" type="text" placeholder="Naam van de winkel (bijv. Plus, Dirk)..." autocomplete="off" />
+<div class="modal-actions"><button id="cancelStoreModal" class="btn-ghost" style="flex:1">Annuleren</button><button id="saveStoreModal" class="btn-primary" style="flex:1">Toevoegen</button></div>
+</div></div>
+<div id="syncModal" class="modal-backdrop"><div class="modal">
+<h2 style="font-size:1.1rem">🔄 Synchroniseren met partner</h2>
+<p id="syncInfo" style="color:var(--text-muted);font-size:.9rem">Deel je lijst met een korte deelcode. Je partner voert dezelfde code in deze app in.</p>
+<div id="syncCodeBox" style="display:none;text-align:center"><div style="color:var(--text-muted);font-size:.8rem">Jullie deelcode</div><div id="syncCodeText" style="font-size:1.6rem;font-weight:800;letter-spacing:.12em"></div></div>
+<button id="syncNowBtn" class="btn-primary">🔄 Nu synchroniseren</button>
+<button id="shareCodeBtn" class="btn-ghost" style="display:none">Deelcode versturen</button>
+<button id="createSharedBtn" class="btn-ghost">Maak gedeelde lijst</button>
+<input id="joinCodeInput" class="input" type="text" placeholder="Deelcode van partner (bijv. ABCD-2345)" autocomplete="off" style="text-transform:uppercase" />
+<button id="joinSharedBtn" class="btn-ghost">Voer deelcode in</button>
+<button id="stopSharedBtn" class="btn-ghost" style="display:none;color:#fca5a5">Stop delen</button>
+<div class="modal-actions"><button id="closeSyncModal" class="btn-ghost" style="flex:1">Sluiten</button></div>
+</div></div>
+<div id="toast" class="toast"></div>
+<script src="sync.js"></script>
+<script>
+(function(){
+const STORAGE_KEY_STORES='ik_wordt_er_moe_van_stores_v2';
+const STORAGE_KEY_PRODUCTS='ik_wordt_er_moe_van_products_v2';
+const DEFAULT_STORES=[
+{id:'jumbo',name:'Jumbo',items:[{id:'1',name:'Melk',qty:'',done:false},{id:'2',name:'Brood',qty:'',done:false}]},
+{id:'lidl',name:'Lidl',items:[]},{id:'aldi',name:'Aldi',items:[]},{id:'ah',name:'Albert Heijn',items:[]}];
+const BASE_PRODUCTS=["Aardappelen","Aardbeien","Afbakbroodjes","Afwasmiddel","Ananas","Appels","Appelsap","Appelmoes","Avocado","Bananen","Bakpapier","Beschuit","Bier","Bloemkool","Boter","Broccoli","Brood","Champignons","Chips","Chocolade","Chocoladepasta","Cola","Cola zero","Courgette","Crackers","Croissants","Eieren","Feta","Gehakt","Geraspte kaas","Griekse yoghurt","Hagelslag","Halvarine","Ham","Honing","Hummus","IJs","Jam","Jus d'orange","Kaas","Kipfilet","Knoflook","Koffie","Koffiebonen","Koffiemelk","Komkommer","Kwark","Lasagnebladen","Limonade","Macaroni","Mandarijnen","Mayonaise","Melk","Mosterd","Mozzarella","Muesli","Noten","Olijfolie","Ontbijtkoek","Paprika","Pasta","Pastasaus","Peren","Pesto","Pindakaas","Pizza","Prei","Rijst","Roomboter","Rucola","Salami","Sinaasappels","Sla","Slagroom","Soep","Spaghetti","Spekjes","Spinazie","Stokbrood","Suiker","Tandpasta","Thee","Tomaten","Tomatenpuree","Tonijn","Uien","Vaatwasblokjes","Vla","Volle melk","Volkorenbrood","Wasmiddel","Water","WC-papier","Wijn","Wortelen","Wraps","Yoghurt","Zalm"];
+let stores=JSON.parse(JSON.stringify(DEFAULT_STORES));
+let customProducts=[];let activeStoreId=null;let toastTimer=null;
+let recognition=null;let isListening=false;let waitingForStore=false;let pendingItem='';
+let shareCode='';let syncTimer=null;let applyingSync=false;
+function migrate(){stores.forEach(s=>{if(!s.updatedAt)s.updatedAt=1;if(!Array.isArray(s.items))s.items=[];s.items.forEach(i=>{if(!i.updatedAt)i.updatedAt=1})})}
+function loadState(){try{const s=localStorage.getItem(STORAGE_KEY_STORES);if(s){const p=JSON.parse(s);if(Array.isArray(p)&&p.length)stores=p}const p2=localStorage.getItem(STORAGE_KEY_PRODUCTS);if(p2){const pp=JSON.parse(p2);if(Array.isArray(pp))customProducts=pp}}catch(e){}migrate()}
+function saveState(){try{localStorage.setItem(STORAGE_KEY_STORES,JSON.stringify(stores));localStorage.setItem(STORAGE_KEY_PRODUCTS,JSON.stringify(customProducts))}catch(e){}scheduleSync()}
+function visibleStores(){return stores.filter(s=>!s.deleted)}
+function visibleItems(s){return s.items.filter(i=>!i.deleted)}
+function payloadJson(){return JSON.stringify({v:1,stores:stores,customProducts:customProducts})}
+function scheduleSync(){if(!shareCode||applyingSync||!window.AndroidSync)return;clearTimeout(syncTimer);syncTimer=setTimeout(()=>doSync(false),1200)}
+function doSync(manual){if(!window.AndroidSync){showToast('Synchroniseren lukte niet');return}if(!shareCode){openSyncModal();return}setSyncInfo('Synchroniseren…');AndroidSync.syncNow(payloadJson())}
+function prettyCode(c){return c&&c.length===8?c.slice(0,4)+'-'+c.slice(4):c}
+function setSyncInfo(m){const e=document.getElementById('syncInfo');if(e)e.textContent=m}
+function refreshSyncModal(){const has=!!shareCode;document.getElementById('syncCodeBox').style.display=has?'block':'none';document.getElementById('shareCodeBtn').style.display=has?'block':'none';document.getElementById('stopSharedBtn').style.display=has?'block':'none';document.getElementById('createSharedBtn').style.display=has?'none':'block';if(has)document.getElementById('syncCodeText').textContent=prettyCode(shareCode)}
+function openSyncModal(){refreshSyncModal();document.getElementById('syncModal').classList.add('open')}
+window.__syncEvent=function(ev){try{if(ev.code!==undefined&&ev.code!==null)shareCode=ev.code||'';if(ev.payload){applyingSync=true;const d=JSON.parse(ev.payload);if(Array.isArray(d.stores)&&d.stores.length)stores=d.stores;if(Array.isArray(d.customProducts))customProducts=d.customProducts;migrate();try{localStorage.setItem(STORAGE_KEY_STORES,JSON.stringify(stores));localStorage.setItem(STORAGE_KEY_PRODUCTS,JSON.stringify(customProducts))}catch(e){}applyingSync=false;render()}refreshSyncModal();if(ev.message){setSyncInfo(ev.message);showToast(ev.message)}}catch(e){applyingSync=false}};
+window.__scanEvent=function(ev){try{const code=(ev.code||'').trim();const clean=code.replace(/[^A-Za-z0-9]/g,'').toUpperCase();if(/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/.test(clean)&&!ev.name){openSyncModal();document.getElementById('joinCodeInput').value=prettyCode(clean);setSyncInfo('Deelcode gescand. Tik op Voer deelcode in.');return}openAddModal(ev.name||'');if(ev.name)showToast(ev.name+' gescand — kies winkel');else showToast('Code '+code+' niet gevonden — typ de naam')}catch(e){}};
+function showToast(msg){const el=document.getElementById('toast');if(!el)return;el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2600)}
+function speak(text){try{if('speechSynthesis' in window){window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='nl-NL';window.speechSynthesis.speak(u)}}catch(e){}}
+function escapeHtml(str){return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function logo(fill,txt,fs,color){return '<svg viewBox="0 0 48 48" width="48" height="48"><rect width="48" height="48" rx="14" fill="'+fill+'"/><text x="24" y="29" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="'+(fs||11)+'" fill="'+(color||'#fff')+'">'+txt+'</text></svg>'}
+function getStoreLogoSvg(store){
+const key=((store.name||'')+' '+(store.id||'')).toLowerCase();
+if(key.includes('jumbo'))return logo('#FFD100','JUMBO',11,'#111');
+if(key.includes('lidl'))return '<svg viewBox="0 0 48 48" width="48" height="48"><rect width="48" height="48" rx="14" fill="#0050AA"/><circle cx="24" cy="24" r="16" fill="#FFED00" stroke="#E30613" stroke-width="2.5"/><text x="24" y="28" text-anchor="middle" font-family="Arial" font-weight="900" font-size="11" fill="#0050AA">LIDL</text></svg>';
+if(key.includes('aldi'))return '<svg viewBox="0 0 48 48" width="48" height="48"><rect width="48" height="48" rx="14" fill="#002F6C"/><rect x="8" y="8" width="32" height="32" rx="8" fill="#00A0DF"/><rect x="11" y="11" width="26" height="26" rx="6" fill="#002F6C"/><text x="24" y="29" text-anchor="middle" font-family="Arial" font-weight="900" font-size="11" fill="#FF8200">ALDI</text></svg>';
+if(key.includes('albert')||key.trim().endsWith(' ah'))return logo('#00A0E2','AH',18);
+if(key.includes('plus'))return logo('#00843D','PLUS',12);
+if(key.includes('dirk'))return logo('#E30613','DIRK',12);
+if(key.includes('hoogvliet'))return logo('#0066B3','HOOGV.',10);
+if(key.includes('coop'))return logo('#F36E21','coop',12);
+if(key.includes('deka'))return logo('#E30613','DEKA',11,'#FFED00');
+if(key.includes('spar'))return logo('#00843D','SPAR',12);
+if(key.includes('vomar'))return logo('#E30613','Vomar',11);
+if(key.includes('nettorama'))return logo('#FFD100','NETTO',10,'#E30613');
+if(key.includes('action'))return logo('#002F6C','ACTION',10);
+if(key.includes('kruidvat'))return logo('#0055A4','KRUIDV.',9,'#FFED00');
+if(key.includes('etos'))return logo('#E6007E','Etos',13);
+if(key.includes('hema'))return logo('#E60012','HEMA',12);
+if(key.includes('ekoplaza'))return logo('#2E7D32','EKO',11);
+if(key.includes('picnic'))return logo('#E1141E','Picnic',11);
+const letter=(store.name||'?').trim().charAt(0).toUpperCase();
+return '<svg viewBox="0 0 48 48" width="48" height="48"><rect width="48" height="48" rx="14" fill="#334155"/><text x="24" y="31" text-anchor="middle" font-family="Arial" font-weight="800" font-size="20" fill="#22D3EE">'+escapeHtml(letter)+'</text></svg>';
+}
+function getAllProducts(){const seen={},out=[];customProducts.concat(BASE_PRODUCTS).forEach(it=>{const c=String(it||'').trim(),k=c.toLowerCase();if(c&&!seen[k]){seen[k]=true;out.push(c)}});return out}
+function addProductToCatalog(name){const c=(name||'').trim();if(!c)return;if(!getAllProducts().some(p=>p.toLowerCase()===c.toLowerCase())){customProducts.unshift(c.charAt(0).toUpperCase()+c.slice(1));saveState()}}
+function bindAutocomplete(inputEl,listEl){
+function update(){const q=inputEl.value.trim().toLowerCase();listEl.innerHTML='';if(!q){listEl.classList.remove('open');return}
+const all=getAllProducts();
+all.filter(p=>p.toLowerCase().includes(q)).slice(0,8).forEach(m=>{const d=document.createElement('div');d.className='suggestion-item';d.textContent=m;d.addEventListener('click',()=>{inputEl.value=m;listEl.classList.remove('open');inputEl.focus()});listEl.appendChild(d)});
+if(!all.some(p=>p.toLowerCase()===q)){const d=document.createElement('div');d.className='suggestion-item';d.innerHTML='<span>'+escapeHtml(inputEl.value.trim())+'</span><span class="suggestion-badge">+ aan lijst</span>';d.addEventListener('click',()=>{addProductToCatalog(inputEl.value.trim());listEl.classList.remove('open');showToast('Toegevoegd aan voorspellingen')});listEl.appendChild(d)}
+listEl.classList.add('open')}
+inputEl.addEventListener('input',update);inputEl.addEventListener('focus',update);
+document.addEventListener('click',e=>{if(e.target!==inputEl&&!listEl.contains(e.target))listEl.classList.remove('open')});
+}
+function addItem(storeId,name,qty){const clean=(name||'').trim();if(!clean)return false;const store=stores.find(s=>s.id===storeId);if(!store)return false;
+addProductToCatalog(clean);
+store.items.push({id:String(Date.now())+Math.random().toString(16).slice(2,6),name:clean.charAt(0).toUpperCase()+clean.slice(1),qty:(qty||'').trim(),done:false,updatedAt:Date.now()});
+saveState();render();showToast('"'+clean+'" toegevoegd aan '+store.name);return true}
+function render(){
+const homeView=document.getElementById('homeView'),storeView=document.getElementById('storeView'),backBtn=document.getElementById('backBtn'),headerTitle=document.getElementById('headerTitle'),headerSub=document.getElementById('headerSub');
+if(!activeStoreId){homeView.style.display='flex';storeView.style.display='none';backBtn.style.display='none';headerTitle.textContent='Shopping Listen';headerSub.textContent='Overzicht van winkels';
+const grid=document.getElementById('storeGrid');grid.innerHTML='';
+visibleStores().forEach(store=>{const open=visibleItems(store).filter(i=>!i.done).length;const card=document.createElement('button');card.type='button';card.className='store-card';
+card.innerHTML='<div class="store-logo">'+getStoreLogoSvg(store)+'</div><div><div class="store-name">'+escapeHtml(store.name)+'</div><div class="store-count">'+open+(open===1?' artikel':' artikelen')+'</div></div>';
+card.addEventListener('click',()=>{activeStoreId=store.id;render()});grid.appendChild(card)});
+}else{const store=stores.find(s=>s.id===activeStoreId);if(!store){activeStoreId=null;render();return}
+homeView.style.display='none';storeView.style.display='flex';backBtn.style.display='inline-flex';headerTitle.textContent=store.name;
+const open=visibleItems(store).filter(i=>!i.done).length;headerSub.textContent=open+' openstaand';
+const list=document.getElementById('itemsList');list.innerHTML='';
+if(!visibleItems(store).length){const e=document.createElement('div');e.className='card';e.style.textAlign='center';e.style.color='#9aa7c2';e.textContent='Nog geen artikelen in '+store.name+'.';list.appendChild(e)}
+else visibleItems(store).forEach(item=>{const row=document.createElement('div');row.className='item-row';
+const left=document.createElement('div');left.className='item-left';
+left.innerHTML='<span class="checkbox'+(item.done?' checked':'')+'">'+(item.done?'✓':'')+'</span><span class="item-text'+(item.done?' checked':'')+'">'+escapeHtml(item.name)+(item.qty?'<span class="item-qty">'+escapeHtml(item.qty)+'</span>':'')+'</span>';
+left.addEventListener('click',()=>{item.done=!item.done;item.updatedAt=Date.now();saveState();render()});
+const del=document.createElement('button');del.type='button';del.className='del-btn';del.textContent='✕';
+del.addEventListener('click',()=>{item.deleted=true;item.updatedAt=Date.now();saveState();render()});
+row.appendChild(left);row.appendChild(del);list.appendChild(row)});
+}}
+function findStoreByText(text){const t=' '+text.toLowerCase()+' ';
+for(const s of visibleStores()){const n=s.name.toLowerCase();if(t.includes(' '+n+' ')||t.includes(n))return s;
+if(n==='albert heijn'&&(t.includes(' ah ')||t.includes(' appie ')))return s}
+return null}
+function cleanItem(cmd,store){
+let c=cmd.toLowerCase();
+// Verwijder lijst-zinnen, ook verkeerd verstaan ("in de leest" e.d.)
+c=c.replace(/\b(in|op|aan|bij)\s+(de|het)\s+(lijst|leest|liest|lijstje)\b/g,' ');
+c=c.replace(/\b(lijst|leest)\b/g,' ');
+if(store){const n=store.name.toLowerCase();
+c=c.replace(new RegExp('\\b(bij|in|van)\\s+'+n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','g'),' ');
+c=c.replace(new RegExp('\\b'+n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','g'),' ');
+if(n==='albert heijn')c=c.replace(/\b(bij|in|van)?\s*(ah|appie)\b/g,' ')}
+c=c.replace(/[.!?]+$/,'').replace(/\s+/g,' ').trim();
+return c?c.charAt(0).toUpperCase()+c.slice(1):'';
+}
+function stopMic(){if(isListening&&recognition){isListening=false;document.getElementById('micBtn').classList.remove('listening');try{recognition.stop()}catch(e){}showToast('Microfoon uit')}}
+function handleVoice(raw){
+const text=(raw||'').toLowerCase().trim();if(!text)return;
+if(text==='stop'||text==='klaar'||text==='stoppen'){waitingForStore=false;pendingItem='';stopMic();return}
+if(waitingForStore&&pendingItem){const st=findStoreByText(text);
+if(st){addItem(st.id,pendingItem,'');speak('Gedaan');waitingForStore=false;pendingItem=''}
+else if(text.includes('zet ')){/* nieuwe opdracht gaat voor */}
+else return;
+if(!waitingForStore)return}
+const m=text.match(/\bzet\b/);if(!m)return;
+let cmd=text.slice(m.index+3).trim();
+const st=findStoreByText(cmd);
+const item=cleanItem(cmd,st);
+if(!item)return;
+if(st){addItem(st.id,item,'');speak('Gedaan');return}
+pendingItem=item;waitingForStore=true;showToast('Bij welke winkel?');speak('Bij welke winkel?');
+}
+function toggleMic(){
+const SpeechRec=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!SpeechRec){showToast('Spraak niet ondersteund in deze browser.');return}
+const micBtn=document.getElementById('micBtn');
+if(isListening){stopMic();return}
+recognition=new SpeechRec();recognition.lang='nl-NL';recognition.continuous=true;recognition.interimResults=false;
+recognition.onresult=e=>{const last=e.results[e.results.length-1];if(last&&last[0])handleVoice(last[0].transcript)};
+recognition.onend=()=>{if(isListening)try{recognition.start()}catch(e){}};
+recognition.onerror=e=>{if(e&&(e.error==='not-allowed'||e.error==='service-not-allowed')){isListening=false;micBtn.classList.remove('listening');showToast('Geen microfoon-toestemming')}};
+try{isListening=true;micBtn.classList.add('listening');recognition.start();showToast('Microfoon blijft aan — zeg "zet..."')}
+catch(e){isListening=false;micBtn.classList.remove('listening')}
+}
+function init(){
+try{loadState();render()}catch(err){console.error(err);render()}
+bindAutocomplete(document.getElementById('modalItemInput'),document.getElementById('modalSuggestions'));
+document.getElementById('backBtn').addEventListener('click',()=>{activeStoreId=null;render()});
+document.getElementById('micBtn').addEventListener('click',toggleMic);
+const modal=document.getElementById('addItemModal'),sel=document.getElementById('modalStoreSelect'),mItem=document.getElementById('modalItemInput'),mQty=document.getElementById('modalQtyInput');
+window.openAddModal=function(prefill){sel.innerHTML='';visibleStores().forEach(s=>{const o=document.createElement('option');o.value=s.id;o.textContent=s.name;if(activeStoreId&&s.id===activeStoreId)o.selected=true;sel.appendChild(o)});mItem.value=prefill||'';mQty.value='';modal.classList.add('open');setTimeout(()=>mItem.focus(),50)};
+document.getElementById('headerAddBtn').addEventListener('click',()=>openAddModal(''));
+document.getElementById('syncBtn').addEventListener('click',openSyncModal);
+document.getElementById('scanBtn').addEventListener('click',()=>{if(window.AndroidScan)AndroidScan.start();else showToast('Scannen niet ondersteund op dit toestel')});
+document.getElementById('closeSyncModal').addEventListener('click',()=>document.getElementById('syncModal').classList.remove('open'));
+document.getElementById('syncNowBtn').addEventListener('click',()=>doSync(true));
+document.getElementById('createSharedBtn').addEventListener('click',()=>{if(!window.AndroidSync){showToast('Synchroniseren lukte niet');return}setSyncInfo('Gedeelde lijst maken…');AndroidSync.create(payloadJson())});
+document.getElementById('joinSharedBtn').addEventListener('click',()=>{const c=document.getElementById('joinCodeInput').value.trim();if(!c){showToast('Typ eerst de deelcode');return}if(!window.AndroidSync){showToast('Synchroniseren lukte niet');return}setSyncInfo('Verbinden…');AndroidSync.join(c,payloadJson())});
+document.getElementById('shareCodeBtn').addEventListener('click',()=>{if(window.AndroidSync)AndroidSync.shareCode()});
+document.getElementById('stopSharedBtn').addEventListener('click',()=>{if(window.AndroidSync)AndroidSync.stop();shareCode='';refreshSyncModal();setSyncInfo('Delen gestopt. Je lijst blijft op dit toestel.');showToast('Delen gestopt')});
+try{if(window.AndroidSync)shareCode=AndroidSync.getCode()||''}catch(e){}
+if(shareCode)setTimeout(()=>doSync(false),800);
+document.getElementById('cancelAddItemModal').addEventListener('click',()=>modal.classList.remove('open'));
+document.getElementById('saveAddItemModal').addEventListener('click',()=>{if(addItem(sel.value,mItem.value,mQty.value))modal.classList.remove('open')});
+document.getElementById('clearDoneBtn').addEventListener('click',()=>{const s=stores.find(x=>x.id===activeStoreId);if(!s)return;s.items.forEach(x=>{if(x.done&&!x.deleted){x.deleted=true;x.updatedAt=Date.now()}});saveState();render()});
+const storeModal=document.getElementById('storeModal'),newName=document.getElementById('newStoreNameInput');
+document.getElementById('newStoreBtn').addEventListener('click',()=>{newName.value='';storeModal.classList.add('open');setTimeout(()=>newName.focus(),50)});
+document.getElementById('cancelStoreModal').addEventListener('click',()=>storeModal.classList.remove('open'));
+document.getElementById('saveStoreModal').addEventListener('click',()=>{const name=newName.value.trim();if(!name)return;stores.push({id:'store_'+Date.now(),name:name,items:[],updatedAt:Date.now()});saveState();storeModal.classList.remove('open');render();showToast('Winkel "'+name+'" toegevoegd')});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+</script>
+<script>
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
+(function(){var standalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
+var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+if(isIOS&&!standalone){var h=document.getElementById('installHint');if(h)h.style.display='block'}})();
+</script>
+</body>
+</html>
