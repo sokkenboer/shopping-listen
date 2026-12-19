@@ -230,7 +230,7 @@ button:active{transform:scale(.96)}
 <button id="deleteStoreBtn" class="btn-ghost" style="color:#fca5a5;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.12);align-self:center">🗑 Winkel verwijderen</button>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v5.5 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v5.6 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">Artikel toevoegen</h2>
@@ -397,11 +397,14 @@ function syncMuseVideos(state){
 }
 /* v5.5: als de actieve Muse-video toch pauzeert, vanzelf herstarten */
 setInterval(function(){var el=voiceChatEl();if(!el||!el.classList.contains('open')||voiceChatClosed)return;var v=document.getElementById(museStateNow==='typing'?'museWorkVideo':'museRelaxVideo');if(v&&v.paused)syncMuseVideos(museStateNow)},1800);
-/* v5.5: scherm continu aan zolang de app open/gebruikt wordt */
-var screenWakeLock=null;
-function keepScreenAwake(){try{if(!('wakeLock' in navigator)||screenWakeLock||document.visibilityState!=='visible')return;navigator.wakeLock.request('screen').then(function(l){screenWakeLock=l;l.addEventListener('release',function(){screenWakeLock=null})}).catch(function(){})}catch(e){}}
+/* v5.6: scherm continu aan — WakeLock met retry + video-fallback (iOS/oude browser) */
+var screenWakeLock=null,screenWakePending=false,noSleepVideo=null;
+function startNoSleepVideo(){try{if(noSleepVideo){if(noSleepVideo.paused){var p=noSleepVideo.play();if(p&&p.catch)p.catch(function(){})}return}var v=document.createElement('video');v.muted=true;v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.setAttribute('aria-hidden','true');v.style.cssText='position:fixed;width:2px;height:2px;opacity:0.01;pointer-events:none;left:0;bottom:0;z-index:-1';v.src=museVideoDir()+'muse-relax2.mp4';document.body.appendChild(v);noSleepVideo=v;var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})}catch(e){}}
+function keepScreenAwake(){startNoSleepVideo();try{if(!('wakeLock' in navigator)||screenWakeLock||screenWakePending||document.visibilityState!=='visible')return;screenWakePending=true;navigator.wakeLock.request('screen').then(function(l){screenWakePending=false;screenWakeLock=l;l.addEventListener('release',function(){screenWakeLock=null;setTimeout(keepScreenAwake,500)})}).catch(function(){screenWakePending=false})}catch(e){screenWakePending=false}}
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')keepScreenAwake()});
-document.addEventListener('pointerdown',keepScreenAwake,true);
+['pointerdown','touchstart','click','keydown'].forEach(function(ev){document.addEventListener(ev,keepScreenAwake,true)});
+window.addEventListener('focus',keepScreenAwake);window.addEventListener('pageshow',keepScreenAwake);
+setInterval(keepScreenAwake,5000);
 keepScreenAwake();
 function setMuseState(state){
  museStateNow=state;
