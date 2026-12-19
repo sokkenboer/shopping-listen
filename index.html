@@ -97,7 +97,7 @@ to{transform:translateY(1.8%) translateX(1.2%)}}
 .suggestions.up{top:auto;bottom:calc(100% + 4px)}
 body.kb-open .footer{display:none}
 body.kb-open .app{padding-bottom:calc(24px + var(--kb))}
- /* v3.8: iPhone bovenkant geblurd + app lager (safe-area) */ body{padding-top:calc(30px + env(safe-area-inset-top,0px))} body::after{content:"";position:fixed;top:0;left:0;right:0;height:calc(env(safe-area-inset-top,0px) + 20px);z-index:40;pointer-events:none;-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);background:linear-gradient(to bottom,rgba(10,24,48,.55),rgba(10,24,48,0));-webkit-mask-image:linear-gradient(to bottom,#000 55%,transparent);mask-image:linear-gradient(to bottom,#000 55%,transparent)} </style>
+ /* v3.9: iPhone bovenkant geblurd + app lager (safe-area) */ body{padding-top:calc(30px + env(safe-area-inset-top,0px))} body::after{content:"";position:fixed;top:0;left:0;right:0;height:calc(env(safe-area-inset-top,0px) + 20px);z-index:40;pointer-events:none;-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);background:linear-gradient(to bottom,rgba(10,24,48,.55),rgba(10,24,48,0));-webkit-mask-image:linear-gradient(to bottom,#000 55%,transparent);mask-image:linear-gradient(to bottom,#000 55%,transparent)}  /* v3.9: 4 iconen in zwarte balk onder bovenste balk */ .icon-bar{background:rgba(0,0,0,.88);border:1px solid var(--border);border-radius:22px;padding:12px 18px;display:flex;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.35)} .icon-bar .header-actions{width:100%;justify-content:space-between;gap:14px} </style>
 </head>
 <body>
 <div class="app">
@@ -107,12 +107,12 @@ body.kb-open .app{padding-bottom:calc(24px + var(--kb))}
 <button id="backBtn" class="back-btn" style="display:none" aria-label="Terug"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
 <div class="title-wrap"><h1 id="headerTitle">Shopping List</h1><p id="headerSub" style="display:none"></p></div>
 </div>
-<div class="header-actions">
+</header>
+<nav class="icon-bar" aria-label="Acties"><div class="header-actions">
 <button id="scanBtn" class="mic-btn blue-btn" aria-label="QR of barcode scannen" title="QR of barcode scannen"><img class="scan-img" src="icons/scan.svg" alt="" /></button><button id="offersBtn" class="offers-round" aria-label="Aanbiedingen zoeken" title="Aanbiedingen zoeken"><img class="search-img" src="icons/search.svg" alt="" /></button>
 <button id="headerAddBtn" class="mic-btn blue-btn" aria-label="Artikel toevoegen" title="Artikel toevoegen">+</button>
 <button id="micBtn" class="mic-btn" aria-label="Spraakbesturing"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg></button>
-</div>
-</header>
+</div></nav>
 <main id="homeView" style="display:flex;flex-direction:column;gap:14px">
 <div class="section-row"><span class="section-title">Winkels</span><button id="newStoreBtn" class="btn-ghost">+ Nieuwe winkel</button></div>
 <div id="storeGrid" class="store-grid"></div>
@@ -123,7 +123,7 @@ body.kb-open .app{padding-bottom:calc(24px + var(--kb))}
 <button id="deleteStoreBtn" class="btn-ghost" style="color:#fca5a5;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.12);align-self:center">🗑 Winkel verwijderen</button>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v3.8 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v3.9 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">Artikel toevoegen</h2>
@@ -466,7 +466,7 @@ async function fetchJsonSafe(url,opts,timeoutMs,extSignal){
   try{return JSON.parse(clean)}catch(e){throw new Error('ongeldige JSON')}
  }finally{if(timer)clearTimeout(timer)}
 }
-// Snelheid v3.8: parallel racen (eerste goede antwoord wint, rest wordt
+// Snelheid v3.9: parallel racen (eerste goede antwoord wint, rest wordt
 // afgebroken) + cache, in plaats van servers/proxies een voor een af te
 // wachten met lange timeouts achter elkaar.
 function raceFirst(tasks){
