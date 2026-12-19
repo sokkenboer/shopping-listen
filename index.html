@@ -385,7 +385,7 @@ var voiceChatTimer=null,voiceInterimRow=null,voiceChatClosed=true;
    tot en met "Gedaan" (inclusief het antwoord op "Bij welke winkel?"). */
 var voiceCapturing=false;
 /* v6.5 coulance: "set"/slissen telt ook als "zet" */
-function voiceTriggerMatch(text){var m=String(text||'').toLowerCase().match(/\b(zet|set|sed|zeth|seth|zjet|sjet|tsjet|zette|sette|zed)\b/);return m?{index:m.index,length:m[1].length}:null}
+function voiceTriggerMatch(text){var m=String(text||'').toLowerCase().match(/\b(z+et|s+et|sed|zeth|seth|zjet|sjet|tsjet|zette|sette|zed)\b/);return m?{index:m.index,length:m[1].length}:null}
 function voiceTriggerIndex(text){var m=voiceTriggerMatch(text);return m?m.index:-1}
 function startVoiceCapture(){voiceCapturing=true;var b=document.getElementById('micBtn');if(b)b.classList.add('capturing');museTyping();setVoiceChatStatus('Luisteren…',true)}
 function endVoiceCapture(){voiceCapturing=false;var b=document.getElementById('micBtn');if(b)b.classList.remove('capturing');clearVoiceInterim();if(isListening&&!voiceChatClosed){setMuseState('idle');setVoiceChatStatus('Wacht op “zet”…',true)}}
@@ -726,7 +726,7 @@ function parseConfirmAnswer(raw){
   .replace(/\b(?:zeg|antwoord)\s+ja\s+of\s+nee\b/g,' ')
   .replace(/\bja\s+of\s+nee\b/g,' ')
   .replace(/\s+/g,' ').trim();
- var re=/\b(niet toevoegen|laat maar|annuleren|annuleer|neen|nee|neeh|ne|niet|voeg toe|doe maar|ja graag|jawel|sja|tja|jah|ja|graag|zeker|prima|oké|oke|toevoegen)\b/g,m,last='';
+ var re=/\b(niet toevoegen|laat maar|annuleren|annuleer|neen|nee|neeh|ne|niet|voeg toe|doe maar|ja graag|jawel|sja|tja|jah|j+a|ja|graag|zeker|prima|oké|oke|toevoegen)\b/g,m,last='';
  while((m=re.exec(ans))!==null)last=m[1];
  if(!last)return{answer:'',shown:'',cleaned:ans};
  var no=/^(niet toevoegen|laat maar|annuleren|annuleer|neen|nee|neeh|ne|niet)$/.test(last);
@@ -742,7 +742,8 @@ function handleVoice(raw){
   shown=original; /* antwoord op "Bij welke winkel?" hoort bij de opdracht */
  }else{
   const _tm=voiceTriggerMatch(text);const idx=_tm?_tm.index:-1;
-  if(idx>=0){shown='zet'+original.slice(idx+_tm.length);cmdText=text.slice(idx+_tm.length).trim();waitingForStore=false;pendingItem='';waitingForConfirm=false;pendingUnknownItem='';pendingUnknownStoreId=''}
+  if(idx>=0){shown='zet'+original.slice(idx+_tm.length);cmdText=text.slice(idx+_tm.length).trim();}
+  else if(/\b(in|op|aan)\s+(de|het)\s+(lijst|leest|liest|lijstje)\b/.test(text)&&text.replace(/\b(in|op|aan)\s+(de|het)\s+(lijst|leest|liest|lijstje)\b/g,'').trim().length>=2){shown='zet '+original;cmdText=text;waitingForStore=false;pendingItem='';waitingForConfirm=false;pendingUnknownItem='';pendingUnknownStoreId=''}
   else if(voiceCapturing){shown=original;cmdText=text} /* vervolg na alleen "zet" */
   else return; /* geen "zet": niet meeluisteren, niets typen, geen antwoord */
  }
