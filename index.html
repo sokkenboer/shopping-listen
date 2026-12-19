@@ -90,6 +90,20 @@ to{transform:translateY(1.8%) translateX(1.2%)}}
 @media(prefers-reduced-motion:reduce){body::before{animation:none}}
 .app{position:relative;z-index:1}
 
+
+/* v6.9: Folders-knop als eerste icoon naast Scannen, zelfde stijl */
+.icon-bar{padding:12px 10px 30px}
+.icon-bar .header-actions{gap:12px;justify-content:center;width:100%}
+.icon-bar [data-label]::after{width:76px;font-size:.64rem}
+.folder-stores{display:flex;flex-wrap:wrap;gap:8px}
+.folder-chip{border:1px solid var(--border);background:rgba(255,255,255,.06);color:var(--text-muted);border-radius:999px;padding:8px 12px;font-weight:700;font-size:.85rem;cursor:pointer}
+.folder-chip.on{background:linear-gradient(135deg,rgba(34,211,238,.35),rgba(79,140,255,.4));border-color:rgba(56,189,248,.8);color:#fff}
+.folder-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
+.folder-head h3{font-size:1.05rem}
+.folder-head span{color:var(--text-muted);font-size:.8rem;white-space:nowrap}
+.folder-list{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.offer-add:disabled{opacity:.75;cursor:default}
+.folder-more{width:100%}
 /* v3.0: invulvelden/modal boven het toetsenbord */
 :root{--vvh:100dvh;--vv-top:0px;--kb:0px}
 .modal-backdrop{top:var(--vv-top);bottom:auto;height:var(--vvh);align-items:flex-start;overflow-y:auto;padding-top:calc(12px + env(safe-area-inset-top,0px));padding-bottom:16px}
@@ -224,7 +238,7 @@ button:active{transform:scale(.96)}
 </div>
 </header>
 <nav class="icon-bar" aria-label="Acties"><div class="header-actions">
-<button id="scanBtn" data-label="Scannen" class="mic-btn blue-btn" aria-label="QR of barcode scannen" title="QR of barcode scannen"><img class="scan-img" src="icons/scan.svg" alt="" /></button><button id="offersBtn" data-label="Aanbiedingen" class="offers-round" aria-label="Aanbiedingen zoeken" title="Aanbiedingen zoeken"><img class="search-img" src="icons/search.svg" alt="" /></button>
+<button id="foldersBtn" data-label="Folders" class="mic-btn blue-btn" aria-label="Folders bekijken" title="Folders bekijken"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0V9"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/></svg></button><button id="scanBtn" data-label="Scannen" class="mic-btn blue-btn" aria-label="QR of barcode scannen" title="QR of barcode scannen"><img class="scan-img" src="icons/scan.svg" alt="" /></button><button id="offersBtn" data-label="Aanbiedingen" class="offers-round" aria-label="Aanbiedingen zoeken" title="Aanbiedingen zoeken"><img class="search-img" src="icons/search.svg" alt="" /></button>
 <button id="headerAddBtn" data-label="Toevoegen" class="mic-btn blue-btn" aria-label="Artikel toevoegen" title="Artikel toevoegen">+</button>
 <button id="micBtn" data-label="Spraak" class="mic-btn" aria-label="Spraakbesturing"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg></button>
 </div></nav>
@@ -238,7 +252,7 @@ button:active{transform:scale(.96)}
 <button id="deleteStoreBtn" class="btn-ghost" style="color:#fca5a5;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.12);align-self:center">🗑 Winkel verwijderen</button>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v6.8 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v6.9 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">Artikel toevoegen</h2>
@@ -276,6 +290,15 @@ button:active{transform:scale(.96)}
 <p id="offerStatus" style="color:var(--text-muted);font-size:.86rem"></p>
 <div id="offerResults" style="display:flex;flex-direction:column;gap:8px"></div>
 <div class="modal-actions"><button id="closeOffersModal" class="btn-ghost" style="flex:1">Sluiten</button></div>
+</div></div>
+<div id="foldersModal" class="modal-backdrop"><div class="modal offers-modal">
+<h2 style="font-size:1.1rem">📰 Folders</h2>
+<p style="color:var(--text-muted);font-size:.86rem">Kies welke winkels je wilt zien. Je keuze blijft alleen op dit toestel bewaard, dus je partner kan andere folders kiezen.</p>
+<div id="folderStores" class="folder-stores"></div>
+<input id="folderFilter" class="input" type="text" placeholder="Zoek in folders, bv. kaas" autocomplete="off" />
+<p id="folderStatus" style="color:var(--text-muted);font-size:.86rem"></p>
+<div id="folderResults"></div>
+<div class="modal-actions"><button id="closeFoldersModal" class="btn-ghost" style="flex:1">Sluiten</button></div>
 </div></div>
 <div id="groupModal" class="modal-backdrop"><div class="modal"><h2 id="groupModalTitle">Groep kiezen</h2><div class="group-hint">Kies de groep voor dit product. De keuze wordt onthouden en gesynchroniseerd met je partner.</div><div id="groupList" class="group-list"></div><div class="modal-actions"><button id="cancelGroupModal" class="btn-ghost" style="flex:1">Annuleren</button></div></div></div>
 <div id="storeMenu" class="store-menu" role="menu"><div class="sm-title" id="storeMenuTitle"></div><div class="sm-hint">Sleep om te verplaatsen, of:</div><button id="storeMenuDelete" class="sm-del">🗑 Winkel verwijderen</button><button id="storeMenuCancel" class="sm-cancel">Annuleren</button></div>
@@ -1143,11 +1166,147 @@ document.getElementById('offerInput').addEventListener('keydown',e=>{if(e.key===
 let offerPrefetchTimer=null;
 document.getElementById('offerInput').addEventListener('input',e=>{clearTimeout(offerPrefetchTimer);const t=e.target.value.trim();if(t.length>=3)offerPrefetchTimer=setTimeout(()=>{fetchOffers(t).catch(()=>{})},600)});
 
+
+// ---- v6.9: Folders (folderaanbiedingen per winkel via PrijsProfeet) ----
+// Keuze lokaal per toestel/persoon: bewust NIET in saveState/sync.
+const FOLDER_KEY='shopping_list_folder_stores_v1';
+let folderSeq=0,folderData={},folderNear=null;
+function folderSelected(){
+ try{const v=JSON.parse(localStorage.getItem(FOLDER_KEY)||'null');
+  if(Array.isArray(v))return v.filter(k=>RETAILERS[k]);}catch(e){}
+ const mine=visibleStores().map(s=>retailerKeyFromName(s.name)).filter(Boolean);
+ return [...new Set(mine.length?mine:['jumbo','lidl','aldi','albert_heijn'])];
+}
+function folderSaveSelected(sel){try{localStorage.setItem(FOLDER_KEY,JSON.stringify(sel))}catch(e){}}
+function folderStatus(m){document.getElementById('folderStatus').textContent=m}
+function renderFolderChips(){
+ const sel=folderSelected(),box=document.getElementById('folderStores');box.innerHTML='';
+ Object.keys(RETAILERS).forEach(k=>{
+  const b=document.createElement('button');b.type='button';
+  b.className='folder-chip'+(sel.includes(k)?' on':'');
+  b.textContent=(sel.includes(k)?'✓ ':'')+RETAILERS[k]+(folderNear&&folderNear[k]!=null?' · '+folderNear[k].toFixed(1).replace('.',',')+' km':'');
+  b.setAttribute('aria-pressed',sel.includes(k)?'true':'false');
+  b.addEventListener('click',()=>{
+   let s=folderSelected();
+   s=s.includes(k)?s.filter(x=>x!==k):s.concat(k);
+   folderSaveSelected(s);renderFolderChips();loadFolders();
+  });
+  box.appendChild(b);
+ });
+}
+window.__folderPending={};
+window.__folderEvent=function(ev){const p=window.__folderPending[ev.id];if(!p)return;delete window.__folderPending[ev.id];if(ev.data)p.resolve(ev.data);else p.reject(new Error('Folder ophalen lukte niet. Probeer opnieuw.'))};
+async function fetchFolderWeb(retailer,page){
+ const url='https://www.prijsprofeet.nl/api/v1/search?q=*&retailer='+encodeURIComponent(retailer)+'&page='+page+'&page_size=40';
+ const enc=encodeURIComponent(url);
+ const routes=['https://corsproxy.site/?url='+enc,'https://api.allorigins.win/raw?url='+enc,'https://api.codetabs.com/v1/proxy?quest='+enc];
+ try{
+  return await raceFirst(routes.map(route=>async signal=>{
+   const d=await fetchJsonSafe(route,{headers:{'Accept':'application/json'}},9000,signal);
+   const data=(d&&d.data&&typeof d.data==='object'&&d.data.results)?d.data:d;
+   if(data&&Array.isArray(data.results))return data;
+   throw new Error('geen resultaten');
+  }));
+ }catch(e){}
+ throw new Error('Folder ophalen lukte niet (verbinding met PrijsProfeet). Controleer je internet en probeer opnieuw.');
+}
+function fetchFolder(retailer,page){
+ const key='folder_'+retailer+'_'+page;
+ if(memCache.offers[key]&&Date.now()-memCache.offers[key].ts<30*60*1000)return Promise.resolve(memCache.offers[key].data);
+ const cached=cacheGet('shopping_list_'+key,30*60*1000);
+ if(cached&&Array.isArray(cached.results)){memCache.offers[key]={ts:Date.now(),data:cached};return Promise.resolve(cached)}
+ let p;
+ if(window.AndroidOffers&&AndroidOffers.folder){
+  const id=retailer+'_'+page+'_'+Date.now()+'_'+Math.random().toString(16).slice(2,6);
+  p=new Promise((resolve,reject)=>{window.__folderPending[id]={resolve,reject};AndroidOffers.folder(retailer,page,id);
+   setTimeout(()=>{if(window.__folderPending[id]){delete window.__folderPending[id];reject(new Error('Folder ophalen duurde te lang. Probeer opnieuw.'))}},15000)});
+ }else p=fetchFolderWeb(retailer,page);
+ return p.then(data=>{memCache.offers[key]={ts:Date.now(),data:data};cacheSet('shopping_list_'+key,data);return data});
+}
+function folderDate(v){return v&&v.length>=10?v.slice(8,10)+'-'+v.slice(5,7):''}
+function addFolderOffer(o,btn){
+ const shop=RETAILERS[o.retailer]||o.retailer;
+ const store=ensureStoreByName(shop);if(!store)return;
+ const key=(o.name||'').trim().toLowerCase();
+ const exists=(store.items||[]).some(i=>!i.deleted&&!i.done&&(i.name||'').trim().toLowerCase()===key);
+ if(exists){showToast(o.name+' staat al bij '+shop+' op je lijst')}
+ else if(addItem(store.id,o.name,o.quantity||'')){/* addItem toont bevestiging */}
+ if(btn){btn.textContent='✓ Op lijst';btn.disabled=true}
+}
+function renderFolders(){
+ const box=document.getElementById('folderResults');box.innerHTML='';
+ const q=(document.getElementById('folderFilter').value||'').trim().toLowerCase();
+ folderSelected().forEach(k=>{
+  const d=folderData[k];if(!d)return;
+  const head=document.createElement('div');head.className='folder-head';
+  if(d.error){
+   head.innerHTML='<h3>'+escapeHtml(RETAILERS[k])+'</h3>';
+   const rb=document.createElement('button');rb.className='btn-ghost';rb.textContent='Opnieuw proberen';
+   rb.addEventListener('click',()=>loadFolders());head.appendChild(rb);box.appendChild(head);
+   const p=document.createElement('p');p.style.color='var(--text-muted)';p.style.fontSize='.86rem';p.textContent=d.error;box.appendChild(p);return;
+  }
+  const items=(d.results||[]).filter(o=>!q||(o.name+' '+(o.brand||'')).toLowerCase().includes(q));
+  head.innerHTML='<h3>'+escapeHtml(RETAILERS[k])+'</h3><span>'+(d.total||items.length)+' aanbiedingen</span>';
+  box.appendChild(head);
+  const list=document.createElement('div');list.className='folder-list';
+  if(!items.length){const p=document.createElement('p');p.style.color='var(--text-muted)';p.style.fontSize='.86rem';p.textContent=q?'Niets gevonden in deze folder.':'Geen aanbiedingen in deze folder.';list.appendChild(p)}
+  items.forEach(o=>{
+   const div=document.createElement('div');div.className='offer-card';
+   const promo=(o.promotional_keywords&&o.promotional_keywords.length)?' · '+escapeHtml(o.promotional_keywords[0]):'';
+   const valid=o.valid_until?' · t/m '+folderDate(o.valid_until):'';
+   div.innerHTML=(o.image_url?'<img src="'+escapeHtml(o.image_url)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">':'')
+    +'<div style="flex:1;min-width:0"><div class="offer-name">'+escapeHtml(o.name)+'</div>'
+    +'<div class="offer-meta">🏪 '+escapeHtml(RETAILERS[o.retailer]||o.retailer)+(o.quantity?' · '+escapeHtml(o.quantity):'')+valid+promo+'</div>'
+    +'<div><span class="offer-price">'+(o.price!=null?euro(o.price):'')+'</span>'
+    +(o.original_price&&o.price&&o.original_price>o.price?' <span class="offer-meta" style="text-decoration:line-through">'+euro(o.original_price)+'</span>':'')
+    +(o.unit_price>0?' <span class="offer-unit">'+euro(o.unit_price)+'/'+escapeHtml(o.unit||'')+'</span>':'')+'</div></div>';
+   const b=document.createElement('button');b.className='offer-add';b.textContent='+ Lijst';
+   b.addEventListener('click',()=>addFolderOffer(o,b));div.appendChild(b);list.appendChild(div);
+  });
+  box.appendChild(list);
+  if(!q&&(d.results||[]).length<(d.total||0)){
+   const more=document.createElement('button');more.className='btn-ghost folder-more';
+   more.textContent='Meer uit de folder van '+RETAILERS[k]+' laden';
+   more.addEventListener('click',async()=>{
+    more.disabled=true;more.textContent='Laden…';
+    try{const nd=await fetchFolder(k,(d.page||1)+1);
+     folderData[k]={total:nd.total,page:nd.page||((d.page||1)+1),results:(d.results||[]).concat(nd.results||[])};
+     renderFolders();
+    }catch(e){more.disabled=false;more.textContent='Laden lukte niet — opnieuw proberen'}
+   });
+   box.appendChild(more);
+  }
+ });
+}
+async function loadFolders(){
+ const sel=folderSelected(),seq=++folderSeq;
+ if(!sel.length){folderData={};renderFolders();folderStatus('Kies minstens één winkel om de folder te zien.');return}
+ folderStatus('Folders laden…');
+ const settled=await Promise.all(sel.map(async k=>{
+  try{return [k,await fetchFolder(k,1)]}catch(e){return [k,{error:(e&&e.message)||'Folder ophalen lukte niet. Probeer opnieuw.'}]}
+ }));
+ if(seq!==folderSeq)return;
+ folderData={};let ok=0;
+ settled.forEach(([k,d])=>{folderData[k]=d;if(!d.error)ok++});
+ renderFolders();
+ folderStatus(ok?ok+' folder'+(ok===1?'':'s')+' geladen — tik op + Lijst om toe te voegen':'Folders laden lukte niet. Controleer je internet en probeer opnieuw.');
+}
+document.getElementById('foldersBtn').addEventListener('click',()=>{
+ document.getElementById('foldersModal').classList.add('open');
+ renderFolderChips();loadFolders();
+ // Alleen al bekende locatie gebruiken voor afstanden, geen nieuwe prompt.
+ try{const c=JSON.parse(localStorage.getItem('shopping_list_coords')||'null');
+  if(c&&c.lat!=null)nearbyRetailers(c.lat,c.lon).then(n=>{folderNear=n;renderFolderChips()}).catch(()=>{});
+ }catch(e){}
+});
+document.getElementById('closeFoldersModal').addEventListener('click',()=>document.getElementById('foldersModal').classList.remove('open'));
+document.getElementById('folderFilter').addEventListener('input',renderFolders);
+
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=62',{updateViaCache:'none'}).catch(function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=63',{updateViaCache:'none'}).catch(function(){})})}
 (function(){var standalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
 var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 if(isIOS&&!standalone){var h=document.getElementById('installHint');if(h)h.style.display='block'}})();
