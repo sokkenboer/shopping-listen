@@ -103,7 +103,7 @@ body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px 
 <button id="deleteStoreBtn" class="btn-ghost" style="color:#fca5a5;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.12);align-self:center">🗑 Winkel verwijderen</button>
 </section>
 <div id="installHint" class="card" style="display:none;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v2.6 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v2.7 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">Artikel toevoegen</h2>
@@ -439,7 +439,7 @@ async function nearbyRetailers(lat,lon){
  const endpoints=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter','https://overpass.nchc.org.tw/api/interpreter'];
  for(const ep of endpoints){
   try{
-   const d=await fetchJsonSafe(ep,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded','Accept':'application/json'}},14000);
+   const d=await fetchJsonSafe(ep,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded','Accept':'application/json'}},8000);
    (d.elements||[]).forEach(e=>{const t=e.tags||{};add((t.brand||'')+' '+(t.name||''),e.lat||(e.center&&e.center.lat),e.lon||(e.center&&e.center.lon))});
    if(Object.keys(near).length)return near;
   }catch(e){/* volgende server / fallback */}
@@ -472,8 +472,25 @@ function myCoords(force){
 window.__locationEvent=function(ev){if(!pendingOffers)return;const p=pendingOffers;pendingOffers=null;if(ev.lat!=null)p.resolve({lat:ev.lat,lon:ev.lon});else p.reject(locError(ev.error==='locatie geweigerd'?{code:1}:new Error(ev.error||'Locatie lukte niet')))};
 async function fetchOffersWeb(term){
  const url='https://www.prijsprofeet.nl/api/v1/search?q='+encodeURIComponent(term)+'&page_size=50';
- try{return await fetchJsonSafe(url,{headers:{'Accept':'application/json'}},20000)}catch(e){}
- return await fetchJsonSafe('https://api.allorigins.win/raw?url='+encodeURIComponent(url),{headers:{'Accept':'application/json'}},20000);
+ const enc=encodeURIComponent(url);
+ // PrijsProfeet geeft zelf geen CORS-header, dus via proxies. AllOrigins gaf
+ // 'Failed to fetch'/522, daarom meerdere routes achter elkaar met retry.
+ const routes=[
+  'https://corsproxy.site/?url='+enc,
+  'https://api.allorigins.win/raw?url='+enc,
+  'https://corsproxy.site/?url='+enc,
+  'https://api.codetabs.com/v1/proxy?quest='+enc,
+  'https://api.allorigins.win/raw?url='+enc,
+  url
+ ];
+ for(const route of routes){
+  try{
+   const d=await fetchJsonSafe(route,{headers:{'Accept':'application/json'}},18000);
+   const data=(d&&d.data&&typeof d.data==='object'&&d.data.results)?d.data:d;
+   if(data&&Array.isArray(data.results))return data;
+  }catch(e){/* volgende route */}
+ }
+ throw new Error('Aanbiedingen ophalen lukte niet (verbinding met PrijsProfeet). Controleer je internet en probeer het zo opnieuw.');
 }
 window.__offersEvent=function(ev){const p=window.__offersPending;if(!p)return;window.__offersPending=null;if(ev.data)p.resolve(ev.data);else p.reject(new Error(ev.error||'zoeken lukte niet'))};
 function fetchOffers(term){
@@ -519,7 +536,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=26',{updateViaCache:'none'}).catch(function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=27',{updateViaCache:'none'}).catch(function(){})})}
 (function(){var standalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
 var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 if(isIOS&&!standalone){var h=document.getElementById('installHint');if(h)h.style.display='block'}})();
