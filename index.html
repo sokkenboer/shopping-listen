@@ -488,7 +488,7 @@ function unlockAudio(){
 document.addEventListener('pointerdown',unlockAudio);
 document.addEventListener('touchend',unlockAudio);
 function pauseMicForAudio(){if(isListening&&!micPausedForAudio){micPausedForAudio=true;clearTimeout(micRestartTimer);try{if(recognition)recognition.stop()}catch(e){}}}
-function resumeMicAfterAudio(){if(micPausedForAudio){micPausedForAudio=false;if(isListening){clearTimeout(micRestartTimer);micRestartTimer=setTimeout(function(){if(isListening&&!audioPlaying)try{startRecognition()}catch(e){}},180)}}}
+function resumeMicAfterAudio(){if(micPausedForAudio){micPausedForAudio=false;if(isListening){clearTimeout(micRestartTimer);micRestartTimer=setTimeout(function(){if(isListening&&!audioPlaying)try{startRecognition()}catch(e){}},60)}}}
 function stopFeedbackAudio(){audioPlaying=false;micPausedForAudio=false;try{if(feedbackSource){feedbackSource.onended=null;feedbackSource.stop();feedbackSource=null}}catch(e){}try{if(feedbackAudio){feedbackAudio.pause();feedbackAudio.removeAttribute('src');feedbackAudio.load()}}catch(e){}}
 function playFeedbackClip(key,after,pauseMic){
  var src=FEEDBACK_CLIPS[key];if(!src){if(after)after();return}
@@ -755,7 +755,7 @@ function handleVoice(raw){
   var isYes=confirmParsed.answer==='yes';
   if(!isYes&&!isNo){
    if(!confirmParsed.cleaned)return; /* alleen echo van de eigen vraag */
-   micActivity();setVoiceChatStatus('Toevoegen? Zeg ja of nee',true);speak('Zeg ja of nee.');return}
+   micActivity();setVoiceChatStatus('Toevoegen? Zeg ja of nee',true);speak('Ja of nee?');return}
   var unk=pendingUnknownItem,unkStoreId=pendingUnknownStoreId;
   waitingForConfirm=false;pendingUnknownItem='';pendingUnknownStoreId='';
   if(isNo){voiceCapturing=false;var _bn=document.getElementById('micBtn');if(_bn)_bn.classList.remove('capturing');setVoiceChatStatus('Wacht op “zet”…',true);showToast(unk+' niet toegevoegd');speak('Oké, niet toegevoegd.');return}
@@ -775,7 +775,7 @@ function handleVoice(raw){
  const spokenItem=cleanItem(cmdForItem,st);
  if(!spokenItem)return; /* alleen "zet" gezegd: blijf typen tot de opdracht af is */
  const item=findCatalogProduct(spokenItem);
- if(!item){waitingForConfirm=true;pendingUnknownItem=spokenItem;pendingUnknownStoreId=st?st.id:'';micActivity();setVoiceChatStatus('Toevoegen? Zeg ja of nee',true);showToast('Product niet gevonden: "'+spokenItem+'"');speak('Product '+spokenItem+' niet gevonden. Moet ik het toevoegen aan de lijst? Zeg ja of nee.');return}
+ if(!item){waitingForConfirm=true;pendingUnknownItem=spokenItem;pendingUnknownStoreId=st?st.id:'';micActivity();setVoiceChatStatus('Toevoegen? Zeg ja of nee',true);showToast('Product niet gevonden: "'+spokenItem+'"');speak('Toevoegen? Ja of nee.');return}
  if(st){addItem(st.id,item,'');addVoiceBubble('app',item+' toegevoegd aan '+st.name+'.');showToast(item+' toegevoegd aan '+st.name);speak('Gedaan');voiceCapturing=false;var _b3=document.getElementById('micBtn');if(_b3)_b3.classList.remove('capturing');setVoiceChatStatus('Wacht op “zet”…',true);return}
  pendingItem=item;waitingForStore=true;micActivity();setVoiceChatStatus('Bij welke winkel?',true);showToast(item+' — bij welke winkel?');speak('Bij welke winkel?');
 }
@@ -814,7 +814,7 @@ function startRecognition(){
  recognition.onend=function(){
   /* iOS levert soms alleen interim-resultaten: verwerk die alsnog. */
   if(isListening&&!audioPlaying&&!micPausedForAudio&&(voiceCapturing||waitingForStore||waitingForConfirm)&&micInterim.trim()){var t=micInterim.trim();micInterim='';handleVoiceOnce(t)}
-  if(isListening&&!audioPlaying&&!micPausedForAudio){/* v6.0: lange pauze tussen producten gaf 100x microfoon aan/uit door steeds herstarten. Sessie die lang liep = snel herstarten; herhaalde korte lege sessies = steeds langere pauze (max 5s), nooit sluiten. */if(Date.now()-micSessionStart>20000)micEmptyEnds=0;micEmptyEnds++;var _d=[400,900,1800,3200,5000][Math.min(micEmptyEnds-1,4)];clearTimeout(micRestartTimer);micRestartTimer=setTimeout(function(){if(isListening)try{startRecognition()}catch(e){}},_d)}};
+  if(isListening&&!audioPlaying&&!micPausedForAudio){/* v6.0: lange pauze tussen producten gaf 100x microfoon aan/uit door steeds herstarten. Sessie die lang liep = snel herstarten; herhaalde korte lege sessies = steeds langere pauze (max 5s), nooit sluiten. */if(Date.now()-micSessionStart>20000)micEmptyEnds=0;micEmptyEnds++;var _d=[150,500,1200,2500,5000][Math.min(micEmptyEnds-1,4)];clearTimeout(micRestartTimer);micRestartTimer=setTimeout(function(){if(isListening)try{startRecognition()}catch(e){}},_d)}};
  recognition.start();
 }
 function toggleMic(){
