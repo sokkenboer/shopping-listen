@@ -235,7 +235,7 @@ button:active{transform:scale(.96)}
 <button id="deleteStoreBtn" class="btn-ghost" style="color:#fca5a5;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.12);align-self:center">🗑 Winkel verwijderen</button>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v6.2 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v6.3 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">Artikel toevoegen</h2>
@@ -649,6 +649,36 @@ const del=document.createElement('button');del.type='button';del.className='del-
 del.addEventListener('click',()=>{item.deleted=true;item.updatedAt=Date.now();saveState();render()});
 row.appendChild(left);row.appendChild(del);list.appendChild(row)});
 }}
+
+/* v6.3: winkel noemen die nog niet in de lijst staat = automatisch toevoegen,
+   met logo/huisstijl (bv. Spar groen + favicon) en sync via saveState. */
+const CANONICAL_STORES={albertheijn:'Albert Heijn',ah:'Albert Heijn',appie:'Albert Heijn',aldi:'Aldi',lidl:'Lidl',jumbo:'Jumbo',plus:'Plus',dirk:'Dirk',spar:'Spar',coop:'Coop',hoogvliet:'Hoogvliet',vomar:'Vomar',dekamarkt:'DekaMarkt',deka:'DekaMarkt',nettorama:'Nettorama',netto:'Nettorama',action:'Action',kruidvat:'Kruidvat',etos:'Etos',hema:'HEMA',ekoplaza:'Ekoplaza',picnic:'Picnic',boni:'Boni',poiesz:'Poiesz',janlinders:'Jan Linders',gallgall:'Gall & Gall',gall:'Gall & Gall',blokker:'Blokker',xenos:'Xenos',wibra:'Wibra',zeeman:'Zeeman',ikea:'IKEA',mediamarkt:'MediaMarkt',coolblue:'Coolblue',bol:'bol',bolcom:'bol',decathlon:'Decathlon',gamma:'Gamma',praxis:'Praxis',karwei:'Karwei',hornbach:'Hornbach',intratuin:'Intratuin',welkoop:'Welkoop',jysk:'JYSK',kwantum:'Kwantum',leenbakker:'Leen Bakker',douglas:'Douglas',trekpleister:'Trekpleister',bruna:'Bruna',primera:'Primera',primark:'Primark',amazon:'Amazon',petsplace:'Pets Place',amazingoriental:'Amazing Oriental',dagwinkel:'Dagwinkel',boonsmarkt:"Boon's Markt",boons:"Boon's Markt",mitra:'Mitra'};
+function cleanSpokenStoreName(raw){
+ let n=String(raw||'').toLowerCase().replace(/[.!?]+$/,'').trim();
+ n=n.replace(/^(bij|in|van|naar)\s+(de\s+|het\s+|een\s+)?/,'').replace(/^(de|het|een)\s+/,'');
+ n=n.replace(/\s+(winkel|supermarkt)$/,'').replace(/\s+/g,' ').trim();
+ if(!n||/^(ja|nee|neen|stop|lijst|de lijst)$/.test(n))return '';
+ const canon=CANONICAL_STORES[normStoreName(n)];
+ if(canon)return canon;
+ return n.split(' ').slice(0,4).map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
+}
+function ensureStoreByName(raw){
+ const name=cleanSpokenStoreName(raw);if(!name)return null;
+ const key=normStoreName(name);
+ let s=stores.find(x=>normStoreName(x.name)===key);
+ if(s){if(s.deleted){s.deleted=false;s.updatedAt=Date.now();saveState();render()}return s}
+ s={id:'store_'+Date.now()+Math.random().toString(16).slice(2,6),name:name,items:[],updatedAt:Date.now(),pos:stores.reduce((m,x)=>Math.max(m,x.pos||0),-10)+10};
+ stores.push(s);saveState();render();
+ showToast('Winkel "'+name+'" toegevoegd');
+ return s;
+}
+function extractSpokenStore(cmd){
+ let c=String(cmd||'').toLowerCase().replace(/[.!?]+$/,'').trim();
+ c=c.replace(/\b(in|op|aan)\s+(de|het)\s+(lijst|leest|liest|lijstje)\b/g,' ').replace(/\s+/g,' ').trim();
+ let m=c.match(/\b(?:bij|in|van)\s+(?:de\s+|het\s+)?([a-zà-ÿ0-9&' -]{2,40})$/);
+ if(m&&m[1].trim()&&c.slice(0,m.index).trim())return{storeName:m[1].trim(),rest:c.slice(0,m.index).trim()};
+ return null;
+}
 function findStoreByText(text){const t=' '+text.toLowerCase()+' ';
 for(const s of visibleStores()){const n=s.name.toLowerCase();if(t.includes(' '+n+' ')||t.includes(n))return s;
 if(n==='albert heijn'&&(t.includes(' ah ')||t.includes(' appie ')))return s}
@@ -715,11 +745,13 @@ function handleVoice(raw){
  if(cmdText===null){
   const st=findStoreByText(text);
   if(st){addItem(st.id,pendingItem,'');addVoiceBubble('app',pendingItem+' toegevoegd aan '+st.name+'.');showToast(pendingItem+' toegevoegd aan '+st.name);speak('Gedaan');waitingForStore=false;pendingItem='';voiceCapturing=false;var _b=document.getElementById('micBtn');if(_b)_b.classList.remove('capturing');setVoiceChatStatus('Wacht op “zet”…',true)}
-  else addVoiceBubble('app','Die winkel ken ik niet. Zeg bijvoorbeeld: '+visibleStores().map(function(x){return x.name}).join(', ')+'.');
+  else{const ns=ensureStoreByName(text);if(ns){addItem(ns.id,pendingItem,'');addVoiceBubble('app','Winkel '+ns.name+' toegevoegd. '+pendingItem+' toegevoegd aan '+ns.name+'.');showToast(pendingItem+' toegevoegd aan '+ns.name);speak('Gedaan');waitingForStore=false;pendingItem='';voiceCapturing=false;var _bn2=document.getElementById('micBtn');if(_bn2)_bn2.classList.remove('capturing');setVoiceChatStatus('Wacht op “zet”…',true)}else addVoiceBubble('app','Die winkel ken ik niet. Zeg bijvoorbeeld: '+visibleStores().map(function(x){return x.name}).join(', ')+'.')}
   return;
  }
- const st=findStoreByText(cmdText);
- const spokenItem=cleanItem(cmdText,st);
+ let st=findStoreByText(cmdText);
+ let cmdForItem=cmdText;
+ if(!st){const ex=extractSpokenStore(cmdText);if(ex&&ex.rest){st=ensureStoreByName(ex.storeName);cmdForItem=ex.rest}}
+ const spokenItem=cleanItem(cmdForItem,st);
  if(!spokenItem)return; /* alleen "zet" gezegd: blijf typen tot de opdracht af is */
  const item=findCatalogProduct(spokenItem);
  if(!item){waitingForConfirm=true;pendingUnknownItem=spokenItem;pendingUnknownStoreId=st?st.id:'';micActivity();setVoiceChatStatus('Toevoegen? Zeg ja of nee',true);showToast('Product niet gevonden: "'+spokenItem+'"');speak('Product '+spokenItem+' niet gevonden. Moet ik het toevoegen aan de lijst? Zeg ja of nee.');return}
