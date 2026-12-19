@@ -81,7 +81,7 @@ body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px 
 
 body{background:linear-gradient(160deg,#0d2140 0%,#0a1830 45%,#071222 100%)}
 body::before,body::after{content:"";position:fixed;inset:-25%;pointer-events:none;z-index:0;will-change:transform}
-body::before{background:radial-gradient(ellipse 55% 32% at 22% 18%,rgba(56,189,248,.42),transparent 70%),radial-gradient(ellipse 48% 30% at 82% 12%,rgba(96,165,250,.36),transparent 70%),radial-gradient(ellipse 60% 34% at 55% 88%,rgba(34,211,238,.26),transparent 72%);animation:waveDrift 14s ease-in-out infinite alternate}
+body::before{background:url('icons/background.svg') center/cover no-repeat;animation:waveDrift 16s ease-in-out infinite alternate}
 body::after{background:repeating-radial-gradient(ellipse 90% 42% at 50% 115%,rgba(125,211,252,.14) 0 26px,transparent 26px 72px),repeating-radial-gradient(ellipse 80% 38% at 50% -18%,rgba(147,197,253,.12) 0 22px,transparent 22px 64px);animation:waveRoll 18s ease-in-out infinite alternate}
 @keyframes waveDrift{from{transform:translate(-2.5%,-1.5%) scale(1)}to{transform:translate(2.5%,2%) scale(1.08)}}
 @keyframes waveRoll{from{transform:translateY(-1.6%) translateX(-1%)}to{transform:translateY(1.8%) translateX(1.2%)}}
@@ -123,7 +123,7 @@ body.kb-open .app{padding-bottom:calc(24px + var(--kb))}
 <button id="deleteStoreBtn" class="btn-ghost" style="color:#fca5a5;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.12);align-self:center">🗑 Winkel verwijderen</button>
 </section>
 <div id="installHint" class="card" style="display:none;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v3.0 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v3.1 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">Artikel toevoegen</h2>
