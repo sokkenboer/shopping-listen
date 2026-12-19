@@ -37,6 +37,7 @@ body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px 
 .store-card{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;position:relative}
 .store-card.dragging{z-index:30;opacity:.92;border-color:var(--accent-cyan);box-shadow:0 14px 34px rgba(0,0,0,.5),0 0 0 2px rgba(34,211,238,.55);touch-action:none;cursor:grabbing}
 .store-card.drag-over{border-color:var(--accent-cyan);box-shadow:0 0 0 2px rgba(34,211,238,.7) inset}
+.store-menu{position:fixed;z-index:95;background:#10182b;border:1px solid rgba(34,211,238,.5);border-radius:16px;padding:8px;display:none;flex-direction:column;gap:6px;box-shadow:0 16px 40px rgba(0,0,0,.55);min-width:210px}.store-menu.open{display:flex}.store-menu .sm-title{font-weight:800;padding:4px 8px}.store-menu button{border-radius:12px;padding:11px 12px;font-weight:700;cursor:pointer;text-align:left}.store-menu .sm-del{background:rgba(239,68,68,.16);border:1px solid rgba(239,68,68,.5);color:#fca5a5}.store-menu .sm-cancel{background:rgba(255,255,255,.08);border:1px solid var(--border);color:var(--text)}.store-menu .sm-hint{color:var(--text-muted);font-size:.78rem;padding:0 8px 2px}
 .store-logo{width:48px;height:48px;border-radius:14px;flex-shrink:0;overflow:hidden}
 .store-name{font-size:1rem;font-weight:700}
 .store-count{font-size:.82rem;color:var(--text-muted);margin-top:2px}
@@ -103,7 +104,7 @@ body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px 
 <button id="deleteStoreBtn" class="btn-ghost" style="color:#fca5a5;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.12);align-self:center">🗑 Winkel verwijderen</button>
 </section>
 <div id="installHint" class="card" style="display:none;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v2.7 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v2.8 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">Artikel toevoegen</h2>
@@ -124,6 +125,7 @@ body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px 
 <button id="syncNowBtn" class="btn-primary">🔄 Nu synchroniseren</button>
 <button id="shareCodeBtn" class="btn-ghost" style="display:none">Deelcode versturen</button>
 <button id="whatsAppShareBtn" class="btn-ghost" style="background:rgba(37,211,102,.16);border-color:rgba(37,211,102,.5);color:#86efac">💬 Weblink delen via WhatsApp</button>
+<button id="whatsAppCodeBtn" class="btn-ghost" style="display:none;background:rgba(37,211,102,.28);border-color:rgba(37,211,102,.7);color:#bbf7d0">💬 Link + deelcode delen via WhatsApp</button>
 <button id="createSharedBtn" class="btn-ghost">Maak gedeelde lijst</button>
 <input id="joinCodeInput" class="input" type="text" placeholder="Deelcode van partner (bijv. ABCD-2345)" autocomplete="off" style="text-transform:uppercase" />
 <button id="joinSharedBtn" class="btn-ghost">Voer deelcode in</button>
@@ -140,6 +142,7 @@ body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px 
 <div id="offerResults" style="display:flex;flex-direction:column;gap:8px"></div>
 <div class="modal-actions"><button id="closeOffersModal" class="btn-ghost" style="flex:1">Sluiten</button></div>
 </div></div>
+<div id="storeMenu" class="store-menu" role="menu"><div class="sm-title" id="storeMenuTitle"></div><div class="sm-hint">Sleep om te verplaatsen, of:</div><button id="storeMenuDelete" class="sm-del">🗑 Winkel verwijderen</button><button id="storeMenuCancel" class="sm-cancel">Annuleren</button></div>
 <div id="toast" class="toast"></div>
 <script src="sync.js"></script>
 <script>
@@ -160,8 +163,12 @@ function saveState(){try{localStorage.setItem(STORAGE_KEY_STORES,JSON.stringify(
 function visibleStores(){return stores.filter(s=>!s.deleted).slice().sort((a,b)=>(a.pos||0)-(b.pos||0))}
 let suppressStoreClick=false;
 function reorderStoreTo(dragId,targetId){if(!dragId||!targetId||dragId===targetId)return false;const vis=visibleStores();const from=vis.findIndex(s=>s.id===dragId);const to=vis.findIndex(s=>s.id===targetId);if(from<0||to<0)return false;const moved=vis.splice(from,1)[0];vis.splice(to,0,moved);const now=Date.now();vis.forEach((s,idx)=>{s.pos=idx*10;s.updatedAt=now+idx});stores.sort((x,y)=>(x.pos||0)-(y.pos||0));saveState();return true}
+let storeMenuStoreId=null;
+function deleteStoreById(id){const s=stores.find(x=>x.id===id&&!x.deleted);if(!s)return false;if(!confirm('Winkel "'+s.name+'" verwijderen? De boodschappen van deze winkel verdwijnen ook bij je partner.'))return false;s.deleted=true;s.updatedAt=Date.now();if(activeStoreId===id)activeStoreId=null;saveState();render();showToast('Winkel "'+s.name+'" verwijderd');return true}
+function closeStoreMenu(){const m=document.getElementById('storeMenu');if(m)m.classList.remove('open');storeMenuStoreId=null}
+function openStoreMenu(store,card){const m=document.getElementById('storeMenu');if(!m)return;storeMenuStoreId=store.id;document.getElementById('storeMenuTitle').textContent=store.name;m.classList.add('open');const r=card.getBoundingClientRect();const w=220;m.style.left=Math.max(10,Math.min(r.left,window.innerWidth-w-10))+'px';let top=r.bottom+8;if(top+170>window.innerHeight)top=Math.max(10,r.top-178);m.style.top=top+'px'}
 function attachStoreDrag(card,store){
- card.dataset.storeId=store.id;card.title='Indrukken en vasthouden om te verplaatsen';
+ card.dataset.storeId=store.id;card.title='Indrukken en vasthouden: slepen om te verplaatsen, loslaten voor menu met verwijderen';
  let timer=null,startX=0,startY=0,dragging=false,targetId=null;
  const clearMarks=()=>document.querySelectorAll('.store-card.drag-over').forEach(c=>c.classList.remove('drag-over'));
  const targetAt=(x,y)=>{card.style.pointerEvents='none';const el=document.elementFromPoint(x,y);card.style.pointerEvents='';const t=el&&el.closest?el.closest('.store-card'):null;return (t&&t!==card)?t:null};
@@ -174,12 +181,13 @@ function attachStoreDrag(card,store){
      dragging=true;suppressStoreClick=true;card.classList.add('dragging');
      try{card.setPointerCapture(e.pointerId)}catch(err){}
      if(navigator.vibrate)navigator.vibrate(35);
-     showToast('Sleep '+store.name+' naar de nieuwe plek');
+     openStoreMenu(store,card);
    },450);
  });
  card.addEventListener('pointermove',e=>{
    const dx=e.clientX-startX,dy=e.clientY-startY;
    if(!dragging){if(Math.hypot(dx,dy)>10)clearTimeout(timer);return}
+   if(Math.hypot(dx,dy)>12)closeStoreMenu();
    e.preventDefault();
    card.style.transform='translate('+dx+'px,'+dy+'px) scale(1.03)';
    const t=targetAt(e.clientX,e.clientY);
@@ -204,7 +212,7 @@ function scheduleSync(){if(!shareCode||applyingSync||!window.AndroidSync)return;
 function doSync(manual){if(!window.AndroidSync){showToast('Synchroniseren lukte niet');return}if(!shareCode){openSyncModal();return}setSyncInfo('Synchroniseren…');AndroidSync.syncNow(payloadJson())}
 function prettyCode(c){return c&&c.length===8?c.slice(0,4)+'-'+c.slice(4):c}
 function setSyncInfo(m){const e=document.getElementById('syncInfo');if(e)e.textContent=m}
-function refreshSyncModal(){const has=!!shareCode;document.getElementById('syncCodeBox').style.display=has?'block':'none';document.getElementById('shareCodeBtn').style.display=has?'block':'none';document.getElementById('stopSharedBtn').style.display=has?'block':'none';document.getElementById('createSharedBtn').style.display=has?'none':'block';if(has)document.getElementById('syncCodeText').textContent=prettyCode(shareCode)}
+function refreshSyncModal(){const has=!!shareCode;document.getElementById('syncCodeBox').style.display=has?'block':'none';document.getElementById('shareCodeBtn').style.display=has?'block':'none';document.getElementById('whatsAppCodeBtn').style.display=has?'block':'none';document.getElementById('stopSharedBtn').style.display=has?'block':'none';document.getElementById('createSharedBtn').style.display=has?'none':'block';if(has)document.getElementById('syncCodeText').textContent=prettyCode(shareCode)}
 function openSyncModal(){refreshSyncModal();document.getElementById('syncModal').classList.add('open')}
 window.__syncEvent=function(ev){try{if(ev.code!==undefined&&ev.code!==null)shareCode=ev.code||'';if(ev.payload){applyingSync=true;const d=JSON.parse(ev.payload);if(Array.isArray(d.stores)&&d.stores.length)stores=d.stores;if(Array.isArray(d.customProducts))customProducts=d.customProducts;migrate();try{localStorage.setItem(STORAGE_KEY_STORES,JSON.stringify(stores));localStorage.setItem(STORAGE_KEY_PRODUCTS,JSON.stringify(customProducts))}catch(e){}applyingSync=false;render()}refreshSyncModal();if(ev.message){setSyncInfo(ev.message);showToast(ev.message)}}catch(e){applyingSync=false}};
 window.__scanEvent=function(ev){try{const code=(ev.code||'').trim();const clean=code.replace(/[^A-Za-z0-9]/g,'').toUpperCase();if(/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/.test(clean)&&!ev.name){openSyncModal();document.getElementById('joinCodeInput').value=prettyCode(clean);setSyncInfo('Deelcode gescand. Tik op Voer deelcode in.');return}openAddModal(ev.name||'');if(ev.name)showToast(ev.name+' gescand — kies winkel');else showToast('Code '+code+' niet gevonden — typ de naam')}catch(e){}};
@@ -399,12 +407,18 @@ document.getElementById('createSharedBtn').addEventListener('click',()=>{if(!win
 document.getElementById('joinSharedBtn').addEventListener('click',()=>{const c=document.getElementById('joinCodeInput').value.trim();if(!c){showToast('Typ eerst de deelcode');return}if(!window.AndroidSync){showToast('Synchroniseren lukte niet');return}setSyncInfo('Verbinden…');AndroidSync.join(c,payloadJson())});
 document.getElementById('shareCodeBtn').addEventListener('click',()=>{if(window.AndroidSync)AndroidSync.shareCode()});
 document.getElementById('whatsAppShareBtn').addEventListener('click',()=>{const t='Shopping List 🛒 https://sokkenboer.github.io/shopping-listen/';if(window.AndroidSync&&AndroidSync.shareWebLinkWhatsApp){AndroidSync.shareWebLinkWhatsApp(t)}else{window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank')}});
+function shareWhatsAppText(t){if(window.AndroidSync&&AndroidSync.shareWebLinkWhatsApp){AndroidSync.shareWebLinkWhatsApp(t)}else{window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank')}}
+document.getElementById('whatsAppCodeBtn').addEventListener('click',()=>{if(!shareCode){showToast('Maak eerst een gedeelde lijst');return}const link='https://sokkenboer.github.io/shopping-listen/?code='+encodeURIComponent(prettyCode(shareCode));shareWhatsAppText('Shopping List 🛒 '+link)});
 document.getElementById('stopSharedBtn').addEventListener('click',()=>{if(window.AndroidSync)AndroidSync.stop();shareCode='';refreshSyncModal();setSyncInfo('Delen gestopt. Je lijst blijft op dit toestel.');showToast('Delen gestopt')});
 try{if(window.AndroidSync)shareCode=AndroidSync.getCode()||''}catch(e){}
 if(shareCode)setTimeout(()=>doSync(false),800);
+(function(){try{const q=new URLSearchParams(location.search);const raw=(q.get('code')||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase();if(/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/.test(raw)){history.replaceState(null,'',location.pathname);if(raw!==shareCode){openSyncModal();document.getElementById('joinCodeInput').value=prettyCode(raw);if(!shareCode&&window.AndroidSync){setSyncInfo('Deelcode uit link ontvangen. Verbinden…');AndroidSync.join(prettyCode(raw),payloadJson())}else{setSyncInfo('Deelcode uit link ontvangen. Tik op Voer deelcode in om over te stappen.')}}}}catch(e){}})();
 document.getElementById('cancelAddItemModal').addEventListener('click',()=>modal.classList.remove('open'));
 document.getElementById('saveAddItemModal').addEventListener('click',()=>{if(addItem(sel.value,mItem.value,mQty.value))modal.classList.remove('open')});
-document.getElementById('deleteStoreBtn').addEventListener('click',()=>{const s=stores.find(x=>x.id===activeStoreId);if(!s)return;if(!confirm('Winkel "'+s.name+'" verwijderen? De boodschappen van deze winkel verdwijnen ook bij je partner.'))return;s.deleted=true;s.updatedAt=Date.now();activeStoreId=null;saveState();render();showToast('Winkel "'+s.name+'" verwijderd')});
+document.getElementById('storeMenuDelete').addEventListener('click',()=>{const id=storeMenuStoreId;closeStoreMenu();if(id)deleteStoreById(id)});
+document.getElementById('storeMenuCancel').addEventListener('click',closeStoreMenu);
+document.addEventListener('pointerdown',e=>{const m=document.getElementById('storeMenu');if(m&&m.classList.contains('open')&&!m.contains(e.target)&&!e.target.closest('.store-card'))closeStoreMenu()});
+document.getElementById('deleteStoreBtn').addEventListener('click',()=>deleteStoreById(activeStoreId));
 document.getElementById('clearDoneBtn').addEventListener('click',()=>{const s=stores.find(x=>x.id===activeStoreId);if(!s)return;s.items.forEach(x=>{if(x.done&&!x.deleted){x.deleted=true;x.updatedAt=Date.now()}});saveState();render()});
 const storeModal=document.getElementById('storeModal'),newName=document.getElementById('newStoreNameInput');
 document.getElementById('newStoreBtn').addEventListener('click',()=>{newName.value='';storeModal.classList.add('open');setTimeout(()=>newName.focus(),50)});
@@ -536,7 +550,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=27',{updateViaCache:'none'}).catch(function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=28',{updateViaCache:'none'}).catch(function(){})})}
 (function(){var standalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
 var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 if(isIOS&&!standalone){var h=document.getElementById('installHint');if(h)h.style.display='block'}})();
