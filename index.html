@@ -97,7 +97,7 @@ to{transform:translateY(1.8%) translateX(1.2%)}}
 .suggestions.up{top:auto;bottom:calc(100% + 4px)}
 body.kb-open .footer{display:none}
 body.kb-open .app{padding-bottom:calc(24px + var(--kb))}
- /* v3.9: iPhone bovenkant geblurd + app lager (safe-area) */ body{padding-top:calc(30px + env(safe-area-inset-top,0px))} body::after{content:"";position:fixed;top:0;left:0;right:0;height:calc(env(safe-area-inset-top,0px) + 20px);z-index:40;pointer-events:none;-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);background:linear-gradient(to bottom,rgba(10,24,48,.55),rgba(10,24,48,0));-webkit-mask-image:linear-gradient(to bottom,#000 55%,transparent);mask-image:linear-gradient(to bottom,#000 55%,transparent)}  /* v4.0: iconenbalk zelfde kleur als andere balken */ .icon-bar{background:var(--bg-card);border:1px solid var(--border);border-radius:22px;padding:12px 18px;display:flex;align-items:center;} .icon-bar .header-actions{width:100%;justify-content:space-between;gap:14px} </style>
+ /* v3.9: iPhone bovenkant geblurd + app lager (safe-area) */ body{padding-top:calc(30px + env(safe-area-inset-top,0px))} body::after{content:"";position:fixed;top:0;left:0;right:0;height:calc(env(safe-area-inset-top,0px) + 20px);z-index:40;pointer-events:none;-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);background:linear-gradient(to bottom,rgba(10,24,48,.55),rgba(10,24,48,0));-webkit-mask-image:linear-gradient(to bottom,#000 55%,transparent);mask-image:linear-gradient(to bottom,#000 55%,transparent)}  /* v4.1: soepel slepen */ .store-card.drag-shift{transition:transform .22s cubic-bezier(.2,.8,.25,1)} .store-card.drag-settle{transition:transform .22s cubic-bezier(.2,.8,.25,1)} .store-card.dragging{will-change:transform;transition:box-shadow .18s ease,border-color .18s ease} /* v4.0: iconenbalk zelfde kleur als andere balken */ .icon-bar{background:var(--bg-card);border:1px solid var(--border);border-radius:22px;padding:12px 18px;display:flex;align-items:center;} .icon-bar .header-actions{width:100%;justify-content:space-between;gap:14px} </style>
 </head>
 <body>
 <div class="app">
@@ -123,7 +123,7 @@ body.kb-open .app{padding-bottom:calc(24px + var(--kb))}
 <button id="deleteStoreBtn" class="btn-ghost" style="color:#fca5a5;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.12);align-self:center">🗑 Winkel verwijderen</button>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v4.0 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v4.1 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">Artikel toevoegen</h2>
@@ -188,38 +188,61 @@ function closeStoreMenu(){const m=document.getElementById('storeMenu');if(m)m.cl
 function openStoreMenu(store,card){const m=document.getElementById('storeMenu');if(!m)return;storeMenuStoreId=store.id;document.getElementById('storeMenuTitle').textContent=store.name;m.classList.add('open');const r=card.getBoundingClientRect();const w=220;m.style.left=Math.max(10,Math.min(r.left,window.innerWidth-w-10))+'px';let top=r.bottom+8;if(top+170>window.innerHeight)top=Math.max(10,r.top-178);m.style.top=top+'px'}
 function attachStoreDrag(card,store){
  card.dataset.storeId=store.id;card.title='Indrukken en vasthouden: slepen om te verplaatsen, loslaten voor menu met verwijderen';
- let timer=null,startX=0,startY=0,dragging=false,targetId=null;
- const clearMarks=()=>document.querySelectorAll('.store-card.drag-over').forEach(c=>c.classList.remove('drag-over'));
- const targetAt=(x,y)=>{card.style.pointerEvents='none';const el=document.elementFromPoint(x,y);card.style.pointerEvents='';const t=el&&el.closest?el.closest('.store-card'):null;return (t&&t!==card)?t:null};
+ let timer=null,startX=0,startY=0,dragging=false,moved=false,raf=0;
+ let tx=0,ty=0,cx=0,cy=0,shiftX=0,shiftY=0,lastY=0,lastScroll=0,scrollAccum=0;
+ const siblings=()=>[...card.parentElement.querySelectorAll('.store-card')];
+ const apply=()=>{card.style.transform='translate('+(cx-shiftX)+'px,'+(cy-shiftY)+'px) scale(1.03)'};
+ const loop=()=>{if(!dragging)return;cx+=(tx-cx)*.38;cy+=(ty-cy)*.38;if(Math.abs(tx-cx)<.1)cx=tx;if(Math.abs(ty-cy)<.1)cy=ty;apply();raf=requestAnimationFrame(loop)};
+ const liveReorder=()=>{
+   const r=card.getBoundingClientRect(),centerY=r.top+r.height/2;
+   const others=siblings().filter(c=>c!==card);
+   let before=null;
+   for(const o of others){const or=o.getBoundingClientRect();if(centerY<or.top+or.height/2){before=o;break}}
+   const curNext=card.nextElementSibling;
+   if(before===curNext||(!before&&!curNext))return;
+   const tops=new Map(siblings().map(c=>[c,c.getBoundingClientRect().top]));
+   const oldTop=card.offsetTop,oldLeft=card.offsetLeft;
+   card.parentElement.insertBefore(card,before);
+   shiftY+=card.offsetTop-oldTop;shiftX+=card.offsetLeft-oldLeft;moved=true;
+   siblings().forEach(c=>{if(c===card)return;const d=tops.get(c)-c.getBoundingClientRect().top;if(!d)return;c.classList.add('drag-shift');c.style.transition='none';c.style.transform='translateY('+d+'px)';requestAnimationFrame(()=>{c.style.transition='';c.style.transform='';setTimeout(()=>c.classList.remove('drag-shift'),240)})});
+   apply();
+ };
  card.addEventListener('contextmenu',e=>e.preventDefault());
  card.addEventListener('pointerdown',e=>{
    if(e.button!==undefined&&e.button>0)return;
-   startX=e.clientX;startY=e.clientY;dragging=false;targetId=null;
+   startX=e.clientX;startY=e.clientY;lastY=e.clientY;dragging=false;moved=false;tx=ty=cx=cy=shiftX=shiftY=scrollAccum=0;lastScroll=window.scrollY;
    clearTimeout(timer);
    timer=setTimeout(()=>{
      dragging=true;suppressStoreClick=true;card.classList.add('dragging');
      try{card.setPointerCapture(e.pointerId)}catch(err){}
-     if(navigator.vibrate)navigator.vibrate(35);
-     openStoreMenu(store,card);
-   },450);
+     if(navigator.vibrate)navigator.vibrate(30);
+     openStoreMenu(store,card);loop();
+   },350);
  });
  card.addEventListener('pointermove',e=>{
    const dx=e.clientX-startX,dy=e.clientY-startY;
    if(!dragging){if(Math.hypot(dx,dy)>10)clearTimeout(timer);return}
+   e.preventDefault();lastY=e.clientY;
    if(Math.hypot(dx,dy)>12)closeStoreMenu();
-   e.preventDefault();
-   card.style.transform='translate('+dx+'px,'+dy+'px) scale(1.03)';
-   const t=targetAt(e.clientX,e.clientY);
-   clearMarks();
-   if(t){t.classList.add('drag-over');targetId=t.dataset.storeId}else targetId=null;
+   const edge=90;
+   if(e.clientY<edge)window.scrollBy(0,-Math.ceil((edge-e.clientY)/6));
+   else if(e.clientY>window.innerHeight-edge)window.scrollBy(0,Math.ceil((e.clientY-(window.innerHeight-edge))/6));
+   const sd=window.scrollY-lastScroll;lastScroll=window.scrollY;
+   scrollAccum+=sd;tx=dx;ty=dy+scrollAccum;
+   liveReorder();
  });
  const finish=e=>{
    clearTimeout(timer);
    if(!dragging)return;
-   dragging=false;card.classList.remove('dragging');card.style.transform='';clearMarks();
-   const moved=reorderStoreTo(store.id,targetId);
-   render();
-   if(moved)showToast(store.name+' verplaatst');
+   dragging=false;cancelAnimationFrame(raf);
+   card.classList.remove('dragging');card.classList.add('drag-settle');
+   card.style.transform='';
+   setTimeout(()=>card.classList.remove('drag-settle'),240);
+   if(moved){
+     const order=siblings().map(c=>c.dataset.storeId);const now=Date.now();
+     order.forEach((id,idx)=>{const s=stores.find(x=>x.id===id);if(s){s.pos=idx*10;s.updatedAt=now+idx}});
+     stores.sort((x,y)=>(x.pos||0)-(y.pos||0));saveState();showToast(store.name+' verplaatst');
+   }
    setTimeout(()=>{suppressStoreClick=false},400);
  };
  card.addEventListener('pointerup',finish);
