@@ -236,7 +236,7 @@ button:active{transform:scale(.96)}
 <button id="deleteStoreBtn" class="btn-ghost" style="color:#fca5a5;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.12);align-self:center">🗑 Winkel verwijderen</button>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v6.5 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v6.6 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">Artikel toevoegen</h2>
@@ -692,11 +692,40 @@ function ensureStoreByName(raw){
  showToast('Winkel "'+name+'" toegevoegd');
  return s;
 }
+/* v6.6 onthouden: alle varianten werken, bv.
+   "zet bananen op de lijst bij de Jumbo", "...in de lijst bij Jumbo",
+   "...aan de boodschappenlijst van de Jumbo toevoegen",
+   "...bij de Jumbo op de lijst", "bij Jumbo bananen op de lijst". */
+function stripListPhrase(c){
+ return String(c||'')
+  .replace(/\b(?:in|op|aan|bij|naar)\s+(?:de|het|een|mijn|onze)\s+(?:boodschappenlijstje|boodschappenlijst|lijstje|lijst|leest|liest)\b/g,' ')
+  .replace(/\b(?:boodschappenlijstje|boodschappenlijst|lijstje|lijst|leest|liest)\b/g,' ')
+  .replace(/\s+/g,' ').trim();
+}
+function stripTrailingVoiceVerb(c){
+ return String(c||'').replace(/\s+(?:erbij\s+zetten|toevoegen|bijvoegen|zetten|doen|erbij|toe)$/,'').replace(/\s+/g,' ').trim();
+}
 function extractSpokenStore(cmd){
  let c=String(cmd||'').toLowerCase().replace(/[.!?]+$/,'').trim();
- c=c.replace(/\b(in|op|aan)\s+(de|het)\s+(lijst|leest|liest|lijstje)\b/g,' ').replace(/\s+/g,' ').trim();
- let m=c.match(/\b(?:bij|in|van)\s+(?:de\s+|het\s+)?([a-zà-ÿ0-9&' -]{2,40})$/);
- if(m&&m[1].trim()&&c.slice(0,m.index).trim())return{storeName:m[1].trim(),rest:c.slice(0,m.index).trim()};
+ c=stripTrailingVoiceVerb(stripListPhrase(c));
+ /* winkel achteraan: "... bij de Jumbo" / "... van de Jumbo" */
+ let m=c.match(/\b(bij|in|van|naar)\s+(?:de\s+|het\s+|een\s+)?([a-zà-ÿ0-9&' -]{2,40})$/);
+ if(m&&m[2].trim()&&c.slice(0,m.index).trim()){
+  /* "van/naar" alleen als winkel als hij bekend/bestaand is,
+     zodat "melk van de boer" geen winkel wordt. */
+  const known=CANONICAL_STORES[normStoreName(m[2].trim())]||visibleStores().some(s=>normStoreName(s.name)===normStoreName(m[2].trim()));
+  if(m[1]==='bij'||m[1]==='in'||known)return{storeName:m[2].trim(),rest:stripTrailingVoiceVerb(c.slice(0,m.index).trim())};
+ }
+ /* winkel vooraan: "bij de Jumbo bananen" (alleen bekende/bestaande winkel) */
+ m=c.match(/^(?:bij|in|van|naar)\s+(?:de\s+|het\s+|een\s+)?(.+)$/);
+ if(m){
+  const words=m[1].trim().split(/\s+/);
+  for(let n=Math.min(3,words.length-1);n>=1;n--){
+   const cand=words.slice(0,n).join(' ');
+   const known=CANONICAL_STORES[normStoreName(cand)]||visibleStores().some(s=>normStoreName(s.name)===normStoreName(cand));
+   if(known)return{storeName:cand,rest:stripTrailingVoiceVerb(words.slice(n).join(' '))};
+  }
+ }
  return null;
 }
 function findStoreByText(text){const t=' '+text.toLowerCase()+' ';
@@ -704,14 +733,16 @@ for(const s of visibleStores()){const n=s.name.toLowerCase();if(t.includes(' '+n
 if(n==='albert heijn'&&(t.includes(' ah ')||t.includes(' appie ')))return s}
 return null}
 function cleanItem(cmd,store){
-let c=cmd.toLowerCase();
-// Verwijder lijst-zinnen, ook verkeerd verstaan ("in de leest" e.d.)
-c=c.replace(/\b(in|op|aan|bij)\s+(de|het)\s+(lijst|leest|liest|lijstje)\b/g,' ');
-c=c.replace(/\b(lijst|leest)\b/g,' ');
+let c=String(cmd||'').toLowerCase();
+/* Verwijder lijst-zinnen in alle varianten, ook verkeerd verstaan. */
+c=stripListPhrase(c);
 if(store){const n=store.name.toLowerCase();
-c=c.replace(new RegExp('\\b(bij|in|van)\\s+'+n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','g'),' ');
-c=c.replace(new RegExp('\\b'+n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','g'),' ');
-if(n==='albert heijn')c=c.replace(/\b(bij|in|van)?\s*(ah|appie)\b/g,' ')}
+const esc=n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+c=c.replace(new RegExp('\\b(?:bij|in|van|naar)\\s+(?:de\\s+|het\\s+|een\\s+)?'+esc+'\\b','g'),' ');
+c=c.replace(new RegExp('\\b'+esc+'\\b','g'),' ');
+if(n==='albert heijn')c=c.replace(/\b(?:bij|in|van|naar)?\s*(?:de\s+)?(?:ah|appie)\b/g,' ')}
+c=stripTrailingVoiceVerb(c);
+c=c.replace(/^(?:de|het)\s+/,'').replace(/\s+(?:de|het)$/,'');
 c=c.replace(/[.!?]+$/,'').replace(/\s+/g,' ').trim();
 return c?c.charAt(0).toUpperCase()+c.slice(1):'';
 }
@@ -743,7 +774,7 @@ function handleVoice(raw){
  }else{
   const _tm=voiceTriggerMatch(text);const idx=_tm?_tm.index:-1;
   if(idx>=0){shown='zet'+original.slice(idx+_tm.length);cmdText=text.slice(idx+_tm.length).trim();}
-  else if(/\b(in|op|aan)\s+(de|het)\s+(lijst|leest|liest|lijstje)\b/.test(text)&&text.replace(/\b(in|op|aan)\s+(de|het)\s+(lijst|leest|liest|lijstje)\b/g,'').trim().length>=2){shown='zet '+original;cmdText=text;waitingForStore=false;pendingItem='';waitingForConfirm=false;pendingUnknownItem='';pendingUnknownStoreId=''}
+  else if(/\b(in|op|aan|bij|naar)\s+(de|het|een|mijn|onze)\s+(boodschappenlijstje|boodschappenlijst|lijstje|lijst|leest|liest)\b/.test(text)&&text.replace(/\b(in|op|aan|bij|naar)\s+(de|het|een|mijn|onze)\s+(boodschappenlijstje|boodschappenlijst|lijstje|lijst|leest|liest)\b/g,'').trim().length>=2){shown='zet '+original;cmdText=text;waitingForStore=false;pendingItem='';waitingForConfirm=false;pendingUnknownItem='';pendingUnknownStoreId=''}
   else if(voiceCapturing){shown=original;cmdText=text} /* vervolg na alleen "zet" */
   else return; /* geen "zet": niet meeluisteren, niets typen, geen antwoord */
  }
@@ -769,9 +800,10 @@ function handleVoice(raw){
   else{const ns=ensureStoreByName(text);if(ns){addItem(ns.id,pendingItem,'');addVoiceBubble('app','Winkel '+ns.name+' toegevoegd. '+pendingItem+' toegevoegd aan '+ns.name+'.');showToast(pendingItem+' toegevoegd aan '+ns.name);speak('Gedaan');waitingForStore=false;pendingItem='';voiceCapturing=false;var _bn2=document.getElementById('micBtn');if(_bn2)_bn2.classList.remove('capturing');setVoiceChatStatus('Wacht op “zet”…',true)}else addVoiceBubble('app','Die winkel ken ik niet. Zeg bijvoorbeeld: '+visibleStores().map(function(x){return x.name}).join(', ')+'.')}
   return;
  }
- let st=findStoreByText(cmdText);
- let cmdForItem=cmdText;
- if(!st){const ex=extractSpokenStore(cmdText);if(ex&&ex.rest){st=ensureStoreByName(ex.storeName);cmdForItem=ex.rest}}
+ let st=null;let cmdForItem=cmdText;
+ const ex=extractSpokenStore(cmdText);
+ if(ex&&ex.rest){st=ensureStoreByName(ex.storeName);if(st)cmdForItem=ex.rest}
+ if(!st)st=findStoreByText(cmdText);
  const spokenItem=cleanItem(cmdForItem,st);
  if(!spokenItem)return; /* alleen "zet" gezegd: blijf typen tot de opdracht af is */
  const item=findCatalogProduct(spokenItem);
