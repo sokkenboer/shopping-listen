@@ -17,10 +17,10 @@
     }
   ],
   "lang": "nl",
-  "name": "Shopping Listen",
+  "name": "Shopping List",
   "orientation": "portrait",
   "scope": ".",
-  "short_name": "Shopping Listen",
+  "short_name": "Shopping List",
   "start_url": ".",
   "theme_color": "#070b14"
 }

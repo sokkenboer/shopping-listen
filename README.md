@@ -1,4 +1,4 @@
-# Shopping Listen
+# Shopping List
 
 Gedeelde boodschappenlijst per winkel, met partner-sync via deelcode.
 Ontworpen door Robert Reestman.
