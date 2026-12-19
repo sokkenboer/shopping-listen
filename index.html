@@ -187,22 +187,23 @@ button:active{transform:scale(.96)}
 .muse-dots i:nth-child(2){animation-delay:.18s}.muse-dots i:nth-child(3){animation-delay:.36s}
 @keyframes museDot{0%,100%{transform:translateY(0);opacity:.45}50%{transform:translateY(-5px);opacity:1}}
 
-/* v5.5: Muse-animatie groot bovenin, zoals screenshot-kaart
+/* v6.2: bewegende Muse 50% kleiner (halve breedte en hoogte), gecentreerd */
+/* v5.5: Muse-animatie bovenin, zoals screenshot-kaart
    (roze kader relaxen, blauw kader bezig) */
 .voice-chat{max-height:min(80vh,700px)}
-.voice-chat-list{max-height:calc(min(80vh,700px) - 352px)}
+.voice-chat-list{max-height:calc(min(80vh,700px) - 218px)}
 .muse-stage{display:block;position:relative;padding:0 0 12px}
-.muse-wrap{width:100%;height:min(36vh,268px);border-radius:26px;padding:12px;background:linear-gradient(160deg,#fde7f3,#f9a8d4);box-shadow:0 14px 34px rgba(0,0,0,.45);transition:background .5s;overflow:hidden}
+.muse-wrap{width:50%;height:min(18vh,134px);margin:0 auto;border-radius:18px;padding:6px;background:linear-gradient(160deg,#fde7f3,#f9a8d4);box-shadow:0 14px 34px rgba(0,0,0,.45);transition:background .5s;overflow:hidden}
 .voice-chat.muse-typing .muse-wrap{background:linear-gradient(160deg,#e0f2fe,#93c5fd)}
-.muse-img{width:100%;height:100%;border-radius:18px;border:none;object-fit:cover;object-position:center 28%}
-.muse-video{inset:12px;width:calc(100% - 24px);height:calc(100% - 24px)}
+.muse-img{width:100%;height:100%;border-radius:12px;border:none;object-fit:cover;object-position:center 28%}
+.muse-video{inset:6px;width:calc(100% - 12px);height:calc(100% - 12px)}
 /* v5.8: geen 2de plaatje achter Muse — basisafbeelding weg, alleen actieve video */
 .muse-wrap>img.muse-img{display:none!important}
 .voice-chat.muse-typing .muse-img{animation:none}
 .muse-kb,.muse-hand{display:none!important}
-.muse-coffee{right:16px;bottom:14px}
-.muse-zzz{top:16px;right:20px}
-.muse-meta{position:absolute;left:24px;bottom:24px;background:rgba(255,255,255,.92);border-radius:16px;padding:7px 13px;box-shadow:0 8px 20px rgba(0,0,0,.3);max-width:78%}
+.muse-coffee{right:8px;bottom:7px}
+.muse-zzz{top:8px;right:10px}
+.muse-meta{position:absolute;left:calc(25% + 12px);bottom:24px;background:rgba(255,255,255,.92);border-radius:16px;padding:7px 13px;box-shadow:0 8px 20px rgba(0,0,0,.3);max-width:78%}
 .muse-name{color:#831843;font-size:1.05rem}
 .voice-chat.muse-typing .muse-name{color:#1e3a8a}
 .muse-state{color:#475569;font-size:.86rem}
@@ -234,7 +235,7 @@ button:active{transform:scale(.96)}
 <button id="deleteStoreBtn" class="btn-ghost" style="color:#fca5a5;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.12);align-self:center">🗑 Winkel verwijderen</button>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v6.1 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v6.2 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">Artikel toevoegen</h2>
@@ -664,6 +665,23 @@ if(n==='albert heijn')c=c.replace(/\b(bij|in|van)?\s*(ah|appie)\b/g,' ')}
 c=c.replace(/[.!?]+$/,'').replace(/\s+/g,' ').trim();
 return c?c.charAt(0).toUpperCase()+c.slice(1):'';
 }
+function parseConfirmAnswer(raw){
+ /* Echo van Muse's eigen vraag kan vóór Roberts antwoord in dezelfde
+    herkenning belanden: "nee ja" als hij alleen "ja" zegt. Daarom telt
+    het LAATSTE ja/nee-woord, niet "nee wint altijd". De vraag zelf
+    ("zeg ja of nee") wordt eerst weggehaald. */
+ var ans=String(raw||'').toLowerCase().replace(/[^a-zà-ÿ ]/g,' ').replace(/\s+/g,' ').trim();
+ ans=ans.replace(/\bproduct\b.*?\bniet gevonden\b/g,' ')
+  .replace(/\bmoet ik het toevoegen aan de lijst\b/g,' ')
+  .replace(/\b(?:zeg|antwoord)\s+ja\s+of\s+nee\b/g,' ')
+  .replace(/\bja\s+of\s+nee\b/g,' ')
+  .replace(/\s+/g,' ').trim();
+ var re=/\b(niet toevoegen|laat maar|annuleren|annuleer|neen|nee|niet|voeg toe|doe maar|ja graag|jawel|ja|graag|zeker|prima|oké|oke|toevoegen)\b/g,m,last='';
+ while((m=re.exec(ans))!==null)last=m[1];
+ if(!last)return{answer:'',shown:'',cleaned:ans};
+ var no=/^(niet toevoegen|laat maar|annuleren|annuleer|neen|nee|niet)$/.test(last);
+ return{answer:no?'no':'yes',shown:last,cleaned:ans};
+}
 function handleVoice(raw){
  const original=String(raw||'').trim();const text=original.toLowerCase();if(!text)return;
  if(/^(stop|stoppen|klaar)[.!?]*$/.test(text)||/\bstop\b/.test(text)&&!voiceCapturing&&!waitingForStore&&!waitingForConfirm){waitingForStore=false;pendingItem='';waitingForConfirm=false;pendingUnknownItem='';pendingUnknownStoreId='';voiceCapturing=false;stopMic();return} /* v5.8: stop werkt altijd, ook wachtend op zet */
@@ -678,12 +696,15 @@ function handleVoice(raw){
   else if(voiceCapturing){shown=original;cmdText=text} /* vervolg na alleen "zet" */
   else return; /* geen "zet": niet meeluisteren, niets typen, geen antwoord */
  }
+ var confirmParsed=confirmAnswer?parseConfirmAnswer(text):null;
+ if(confirmParsed&&confirmParsed.shown)shown=confirmParsed.shown;
  startVoiceCapture();addVoiceBubble('user',shown);
  if(confirmAnswer){
-  var ans=text.replace(/[^a-zà-ÿ ]/g,' ').replace(/\s+/g,' ').trim();
-  var isNo=/\b(nee|neen|niet|annuleer|annuleren)\b/.test(ans)||/laat maar/.test(ans);
-  var isYes=!isNo&&(/\b(ja|jawel|graag|zeker|prima|oke|oké|toevoegen)\b/.test(ans)||/voeg toe/.test(ans)||/doe maar/.test(ans));
-  if(!isYes&&!isNo){micActivity();setVoiceChatStatus('Toevoegen? Zeg ja of nee',true);speak('Zeg ja of nee.');return}
+  var isNo=confirmParsed.answer==='no';
+  var isYes=confirmParsed.answer==='yes';
+  if(!isYes&&!isNo){
+   if(!confirmParsed.cleaned)return; /* alleen echo van de eigen vraag */
+   micActivity();setVoiceChatStatus('Toevoegen? Zeg ja of nee',true);speak('Zeg ja of nee.');return}
   var unk=pendingUnknownItem,unkStoreId=pendingUnknownStoreId;
   waitingForConfirm=false;pendingUnknownItem='';pendingUnknownStoreId='';
   if(isNo){voiceCapturing=false;var _bn=document.getElementById('micBtn');if(_bn)_bn.classList.remove('capturing');setVoiceChatStatus('Wacht op “zet”…',true);showToast(unk+' niet toegevoegd');speak('Oké, niet toegevoegd.');return}
@@ -726,7 +747,8 @@ function startRecognition(){
  micInterim='';
  recognition.onstart=function(){if(!isListening||voiceChatClosed)return;micActivity();micBtn.classList.add('listening');setVoiceChatStatus(voiceCapturing?'Luisteren…':'Wacht op “zet”…',true);micStartedOnce=true};
  recognition.onresult=function(e){if(!isListening||voiceChatClosed)return;micActivity();micEmptyEnds=0;var finalT='';for(var i=e.resultIndex;i<e.results.length;i++){var r=e.results[i];if(r.isFinal)finalT+=r[0].transcript;else{var it=r[0].transcript||'';var zidx=voiceTriggerIndex(it);
-   if(waitingForStore||waitingForConfirm||voiceCapturing){micInterim=it;if(it.trim()){startVoiceCapture();addVoiceBubble('user',it.trim(),true)}}
+   if(waitingForConfirm){var _cp=parseConfirmAnswer(it);micInterim=_cp.shown;if(_cp.shown){startVoiceCapture();addVoiceBubble('user',_cp.shown,true)}else clearVoiceInterim()}
+   else if(waitingForStore||voiceCapturing){micInterim=it;if(it.trim()){startVoiceCapture();addVoiceBubble('user',it.trim(),true)}}
    else if(zidx>=0){micInterim=it.slice(zidx);startVoiceCapture();if(micInterim.trim())addVoiceBubble('user',micInterim.trim(),true)}
    else{if(/\bstop(pen)?\b/i.test(it)){stopMic();return}micInterim=''}}}
   if(finalT.trim()){micInterim='';handleVoiceOnce(finalT.trim())}};
