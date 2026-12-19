@@ -123,7 +123,7 @@ body.kb-open .app{padding-bottom:calc(24px + var(--kb))}
 <button id="deleteStoreBtn" class="btn-ghost" style="color:#fca5a5;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.12);align-self:center">🗑 Winkel verwijderen</button>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v3.5 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v3.6 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">Artikel toevoegen</h2>
@@ -453,8 +453,9 @@ function retailerKeyFromName(n){n=(n||'').toLowerCase();if(/albert heijn|^ah\b/.
 function distKm(a,b,c,d){const R=6371,t=x=>x*Math.PI/180;const h=Math.sin(t(c-a)/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(t(d-b)/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
 function euro(v){return '€ '+Number(v).toFixed(2).replace('.',',')}
 function offerStatus(m){document.getElementById('offerStatus').textContent=m}
-async function fetchJsonSafe(url,opts,timeoutMs){
+async function fetchJsonSafe(url,opts,timeoutMs,extSignal){
  const ctrl=(typeof AbortController!=='undefined')?new AbortController():null;
+ if(ctrl&&extSignal){if(extSignal.aborted)ctrl.abort();else extSignal.addEventListener('abort',()=>ctrl.abort(),{once:true})}
  const timer=ctrl?setTimeout(()=>ctrl.abort(),timeoutMs||15000):null;
  try{
   const r=await fetch(url,Object.assign({},opts||{},{signal:ctrl?ctrl.signal:undefined}));
@@ -465,25 +466,50 @@ async function fetchJsonSafe(url,opts,timeoutMs){
   try{return JSON.parse(clean)}catch(e){throw new Error('ongeldige JSON')}
  }finally{if(timer)clearTimeout(timer)}
 }
+// Snelheid v3.6: parallel racen (eerste goede antwoord wint, rest wordt
+// afgebroken) + cache, in plaats van servers/proxies een voor een af te
+// wachten met lange timeouts achter elkaar.
+function raceFirst(tasks){
+ return new Promise((resolve,reject)=>{
+  const ctrls=tasks.map(()=>typeof AbortController!=='undefined'?new AbortController():null);
+  let left=tasks.length,done=false,lastErr=null;
+  if(!left){reject(new Error('geen routes'));return}
+  tasks.forEach((fn,i)=>{
+   Promise.resolve().then(()=>fn(ctrls[i]?ctrls[i].signal:undefined)).then(v=>{
+    if(done)return;done=true;ctrls.forEach((c,j)=>{if(c&&j!==i)try{c.abort()}catch(e){}});resolve(v);
+   }).catch(e=>{lastErr=e;if(--left===0&&!done)reject(lastErr||new Error('mislukt'))});
+  });
+ });
+}
+const memCache={near:null,offers:{}};
+function cacheGet(key,ttl){try{const c=JSON.parse(localStorage.getItem(key)||'null');if(c&&Date.now()-c.ts<ttl)return c.data}catch(e){}return null}
+function cacheSet(key,data){try{localStorage.setItem(key,JSON.stringify({ts:Date.now(),data:data}))}catch(e){}}
 async function nearbyRetailers(lat,lon){
+ const cacheKey='shopping_list_near_'+lat.toFixed(2)+'_'+lon.toFixed(2);
+ if(memCache.near&&memCache.near.key===cacheKey)return memCache.near.data;
+ const cachedNear=cacheGet(cacheKey,7*24*3600*1000);
+ if(cachedNear&&Object.keys(cachedNear).length){memCache.near={key:cacheKey,data:cachedNear};return cachedNear}
  const near={};
  const add=(name,la,lo)=>{const key=retailerKeyFromName(name);if(!key||la==null||lo==null)return;const km=distKm(lat,lon,Number(la),Number(lo));if(km<=10&&(!near[key]||km<near[key]))near[key]=km};
- const q='[out:json][timeout:20];nwr["shop"~"supermarket|convenience|grocery"](around:10000,'+lat+','+lon+');out center tags;';
- const endpoints=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter','https://overpass.nchc.org.tw/api/interpreter'];
- for(const ep of endpoints){
-  try{
-   const d=await fetchJsonSafe(ep,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded','Accept':'application/json'}},8000);
-   (d.elements||[]).forEach(e=>{const t=e.tags||{};add((t.brand||'')+' '+(t.name||''),e.lat||(e.center&&e.center.lat),e.lon||(e.center&&e.center.lon))});
-   if(Object.keys(near).length)return near;
-  }catch(e){/* volgende server / fallback */}
- }
- // Fallback: Nominatim (OpenStreetMap) als Overpass XML-fout geeft of plat ligt
+ const q='[out:json][timeout:8];nwr["shop"~"supermarket|convenience|grocery"](around:10000,'+lat+','+lon+');out center tags;';
+ const endpoints=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
+ const vb=(lon-0.15)+','+(lat+0.09)+','+(lon+0.15)+','+(lat-0.09);
+ const nomUrl='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=50&bounded=1&viewbox='+encodeURIComponent(vb)+'&q='+encodeURIComponent('supermarket');
+ const tasks=endpoints.map(ep=>async signal=>{
+   const d=await fetchJsonSafe(ep,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded','Accept':'application/json'}},6000,signal);
+   const found={};const addF=(name,la,lo)=>{const key=retailerKeyFromName(name);if(!key||la==null||lo==null)return;const km=distKm(lat,lon,Number(la),Number(lo));if(km<=10&&(!found[key]||km<found[key]))found[key]=km};
+   (d.elements||[]).forEach(e=>{const t=e.tags||{};addF((t.brand||'')+' '+(t.name||''),e.lat||(e.center&&e.center.lat),e.lon||(e.center&&e.center.lon))});
+   if(!Object.keys(found).length)throw new Error('leeg');return found;
+ });
+ tasks.push(async signal=>{
+   const d=await fetchJsonSafe(nomUrl,{headers:{'Accept':'application/json'}},6000,signal);
+   const found={};const addF=(name,la,lo)=>{const key=retailerKeyFromName(name);if(!key||la==null||lo==null)return;const km=distKm(lat,lon,Number(la),Number(lo));if(km<=10&&(!found[key]||km<found[key]))found[key]=km};
+   (Array.isArray(d)?d:[]).forEach(e=>addF((e.name||'')+' '+(e.display_name||''),e.lat,e.lon));
+   if(!Object.keys(found).length)throw new Error('leeg');return found;
+ });
  try{
-  const vb=(lon-0.15)+','+(lat+0.09)+','+(lon+0.15)+','+(lat-0.09);
-  const url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=50&bounded=1&viewbox='+encodeURIComponent(vb)+'&q='+encodeURIComponent('supermarket');
-  const d=await fetchJsonSafe(url,{headers:{'Accept':'application/json'}},15000);
-  (Array.isArray(d)?d:[]).forEach(e=>add((e.name||'')+' '+(e.display_name||''),e.lat,e.lon));
-  if(Object.keys(near).length)return near;
+  const found=await raceFirst(tasks);
+  memCache.near={key:cacheKey,data:found};cacheSet(cacheKey,found);return found;
  }catch(e){}
  throw new Error('Winkels in de buurt zoeken lukte niet (kaartserver gaf een fout). Probeer het zo opnieuw.');
 }
@@ -497,38 +523,42 @@ function myCoords(force){
  return new Promise((resolve,reject)=>{
   try{localStorage.removeItem('shopping_list_loc_denied')}catch(e){}
   if(!force){try{const c=JSON.parse(localStorage.getItem('shopping_list_coords')||'null');if(c&&c.lat!=null&&c.lon!=null){resolve({lat:c.lat,lon:c.lon});return}}catch(e){}}
-  if(window.AndroidOffers&&AndroidOffers.location){pendingOffers={resolve:v=>{try{localStorage.setItem('shopping_list_coords',JSON.stringify(v))}catch(e){}resolve(v)},reject:e=>reject(locError(e))};AndroidOffers.location();setTimeout(()=>{if(pendingOffers){pendingOffers=null;reject(new Error('Locatie duurde te lang. Probeer opnieuw.'))}},25000);return}
+  if(window.AndroidOffers&&AndroidOffers.location){pendingOffers={resolve:v=>{try{localStorage.setItem('shopping_list_coords',JSON.stringify(v))}catch(e){}resolve(v)},reject:e=>reject(locError(e))};AndroidOffers.location();setTimeout(()=>{if(pendingOffers){pendingOffers=null;reject(new Error('Locatie duurde te lang. Probeer opnieuw.'))}},12000);return}
   if(!navigator.geolocation){reject(new Error('Dit toestel geeft geen locatie door.'));return}
-  navigator.geolocation.getCurrentPosition(p=>{try{localStorage.setItem('shopping_list_coords',JSON.stringify({lat:p.coords.latitude,lon:p.coords.longitude}))}catch(e){}resolve({lat:p.coords.latitude,lon:p.coords.longitude})},e=>reject(locError(e)),{enableHighAccuracy:false,timeout:20000,maximumAge:60000});
+  navigator.geolocation.getCurrentPosition(p=>{try{localStorage.setItem('shopping_list_coords',JSON.stringify({lat:p.coords.latitude,lon:p.coords.longitude}))}catch(e){}resolve({lat:p.coords.latitude,lon:p.coords.longitude})},e=>reject(locError(e)),{enableHighAccuracy:false,timeout:8000,maximumAge:300000});
  });
 }
 window.__locationEvent=function(ev){if(!pendingOffers)return;const p=pendingOffers;pendingOffers=null;if(ev.lat!=null)p.resolve({lat:ev.lat,lon:ev.lon});else p.reject(locError(ev.error==='locatie geweigerd'?{code:1}:new Error(ev.error||'Locatie lukte niet')))};
 async function fetchOffersWeb(term){
  const url='https://www.prijsprofeet.nl/api/v1/search?q='+encodeURIComponent(term)+'&page_size=50';
  const enc=encodeURIComponent(url);
- // PrijsProfeet geeft zelf geen CORS-header, dus via proxies. AllOrigins gaf
- // 'Failed to fetch'/522, daarom meerdere routes achter elkaar met retry.
+ // PrijsProfeet geeft zelf geen CORS-header, dus via proxies: alle drie
+ // tegelijk racen (8s), eerste goede antwoord wint.
  const routes=[
   'https://corsproxy.site/?url='+enc,
   'https://api.allorigins.win/raw?url='+enc,
-  'https://corsproxy.site/?url='+enc,
-  'https://api.codetabs.com/v1/proxy?quest='+enc,
-  'https://api.allorigins.win/raw?url='+enc,
-  url
+  'https://api.codetabs.com/v1/proxy?quest='+enc
  ];
- for(const route of routes){
-  try{
-   const d=await fetchJsonSafe(route,{headers:{'Accept':'application/json'}},18000);
+ try{
+  return await raceFirst(routes.map(route=>async signal=>{
+   const d=await fetchJsonSafe(route,{headers:{'Accept':'application/json'}},8000,signal);
    const data=(d&&d.data&&typeof d.data==='object'&&d.data.results)?d.data:d;
    if(data&&Array.isArray(data.results))return data;
-  }catch(e){/* volgende route */}
- }
+   throw new Error('geen resultaten');
+  }));
+ }catch(e){}
  throw new Error('Aanbiedingen ophalen lukte niet (verbinding met PrijsProfeet). Controleer je internet en probeer het zo opnieuw.');
 }
 window.__offersEvent=function(ev){const p=window.__offersPending;if(!p)return;window.__offersPending=null;if(ev.data)p.resolve(ev.data);else p.reject(new Error(ev.error||'zoeken lukte niet'))};
 function fetchOffers(term){
- if(window.AndroidOffers&&AndroidOffers.search)return new Promise((resolve,reject)=>{window.__offersPending={resolve,reject};AndroidOffers.search(term);setTimeout(()=>{if(window.__offersPending){window.__offersPending=null;reject(new Error('timeout'))}},30000)});
- return fetchOffersWeb(term);
+ const key=term.trim().toLowerCase();
+ if(memCache.offers[key]&&Date.now()-memCache.offers[key].ts<30*60*1000)return Promise.resolve(memCache.offers[key].data);
+ const cached=cacheGet('shopping_list_offers_'+key,30*60*1000);
+ if(cached&&Array.isArray(cached.results)){memCache.offers[key]={ts:Date.now(),data:cached};return Promise.resolve(cached)}
+ const p=(window.AndroidOffers&&AndroidOffers.search)
+  ?new Promise((resolve,reject)=>{window.__offersPending={resolve,reject};AndroidOffers.search(term);setTimeout(()=>{if(window.__offersPending){window.__offersPending=null;reject(new Error('Aanbiedingen ophalen duurde te lang. Probeer opnieuw.'))}},12000)})
+  :fetchOffersWeb(term);
+ return p.then(data=>{memCache.offers[key]={ts:Date.now(),data:data};cacheSet('shopping_list_offers_'+key,data);return data});
 }
 function addOffer(o){
  const shop=RETAILERS[o.retailer]||o.retailer;let store=visibleStores().find(s=>s.name.toLowerCase()===shop.toLowerCase());
@@ -539,15 +569,16 @@ async function searchOffers(){
  const term=document.getElementById('offerInput').value.trim();
  const box=document.getElementById('offerResults');box.innerHTML='';
  if(!term){offerStatus('Typ eerst een artikel, bv. kaas.');return}
- const seq=++offerSeq;offerStatus('Locatie en winkels binnen 10 km zoeken…');
+ const seq=++offerSeq;offerStatus('Aanbiedingen en winkels binnen 10 km zoeken…');
  try{
-  const coords=await myCoords();
-  const near=await nearbyRetailers(coords.lat,coords.lon);
+  // Parallel: aanbiedingen ophalen en locatie/winkels tegelijk, niet na elkaar.
+  const offersP=fetchOffers(term);
+  const nearP=myCoords().then(c=>nearbyRetailers(c.lat,c.lon));
+  const both=await Promise.all([offersP,nearP]);
+  const data=both[0],near=both[1];
   const keys=Object.keys(near);
   if(seq!==offerSeq)return;
   if(!keys.length){offerStatus('Geen bekende supermarkt binnen 10 km van je locatie gevonden.');return}
-  offerStatus('Aanbiedingen zoeken bij '+keys.map(k=>RETAILERS[k]).join(', ')+'…');
-  const data=await fetchOffers(term);if(seq!==offerSeq)return;
   let list=(data.results||[]).filter(o=>near[o.retailer]!=null);
   const kiloPrice=o=>{if(!(o.unit_price>0))return null;const u=String(o.unit||'').toLowerCase().replace(/\s/g,'');if(u==='kg'||u==='kilo')return o.unit_price;if(u==='100g'||u==='100gram')return o.unit_price*10;if(u==='g'||u==='gram')return o.unit_price*1000;if(u==='500g')return o.unit_price*2;return null};
   list.sort((a,b)=>{const ka=kiloPrice(a),kb=kiloPrice(b);if(ka!=null&&kb!=null)return ka-kb||((a.price||1e9)-(b.price||1e9));if(ka!=null)return -1;if(kb!=null)return 1;const ua=a.unit_price>0?a.unit_price:null,ub=b.unit_price>0?b.unit_price:null;if(ua!=null&&ub!=null)return ua-ub;if(ua!=null)return -1;if(ub!=null)return 1;return (a.price||1e9)-(b.price||1e9)});
@@ -560,11 +591,13 @@ async function searchOffers(){
   });
  }catch(e){if(seq===offerSeq)offerStatus(e&&e.message?e.message:'Zoeken lukte niet. Probeer opnieuw.')}
 }
-document.getElementById('offersBtn').addEventListener('click',()=>{document.getElementById('offersModal').classList.add('open');offerStatus('Locatie toestaan om winkels binnen 10 km te vinden…');myCoords(false).then(()=>offerStatus('Locatie gevonden. Typ een artikel en zoek.')).catch(e=>offerStatus(e.message));setTimeout(()=>document.getElementById('offerInput').focus(),50)});
+document.getElementById('offersBtn').addEventListener('click',()=>{document.getElementById('offersModal').classList.add('open');offerStatus('Locatie toestaan om winkels binnen 10 km te vinden…');myCoords(false).then(c=>{offerStatus('Locatie gevonden. Typ een artikel en zoek.');nearbyRetailers(c.lat,c.lon).catch(()=>{})}).catch(e=>offerStatus(e.message));setTimeout(()=>document.getElementById('offerInput').focus(),50)});
 document.getElementById('offerLocationBtn').addEventListener('click',()=>{offerStatus('Locatie vragen… kies Toestaan.');myCoords(true).then(()=>offerStatus('Locatie toegestaan. Typ een artikel en zoek.')).catch(e=>offerStatus(e.message))});
 document.getElementById('closeOffersModal').addEventListener('click',()=>document.getElementById('offersModal').classList.remove('open'));
 document.getElementById('offerSearchBtn').addEventListener('click',searchOffers);
 document.getElementById('offerInput').addEventListener('keydown',e=>{if(e.key==='Enter')searchOffers()});
+let offerPrefetchTimer=null;
+document.getElementById('offerInput').addEventListener('input',e=>{clearTimeout(offerPrefetchTimer);const t=e.target.value.trim();if(t.length>=3)offerPrefetchTimer=setTimeout(()=>{fetchOffers(t).catch(()=>{})},600)});
 
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
