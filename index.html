@@ -63,6 +63,17 @@ body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px 
 .modal{width:100%;max-width:380px;background:#10182b;border:1px solid var(--border);border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:12px}
 .modal-actions{display:flex;gap:10px}
 .footer{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;align-items:center;gap:8px;color:var(--text-muted);font-size:.78rem;background:rgba(15,23,42,.92);border:1px solid var(--border);border-radius:999px;padding:5px 14px 5px 6px;white-space:nowrap;max-width:94vw;box-shadow:0 6px 20px rgba(0,0,0,.35)}.blue-btn{font-size:1.6rem;font-weight:700;line-height:1}.scan-img{width:34px;height:34px;border-radius:10px;object-fit:cover;background:#fff;display:block}.sync-fab{width:28px;height:28px;border-radius:50%;border:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,var(--accent-cyan),var(--accent-blue),var(--accent-purple));box-shadow:0 3px 10px rgba(79,140,255,.45);flex-shrink:0;padding:0}
+.offers-bar{width:100%;border:1px solid rgba(34,197,94,.55);background:linear-gradient(135deg,rgba(22,163,74,.28),rgba(34,211,238,.16));color:var(--text);border-radius:20px;padding:10px 14px;display:flex;align-items:center;gap:12px;cursor:pointer;text-align:left}
+.pp-logo{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,#22c55e,#16a34a);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 6px 18px rgba(34,197,94,.4);position:relative}
+.pp-logo b{color:#fff;font-size:1.25rem;line-height:1}
+.pp-logo i{position:absolute;right:-4px;top:-6px;background:#f59e0b;color:#111;font-style:normal;font-weight:900;font-size:.62rem;border-radius:999px;padding:2px 5px}
+.offers-bar .ob-t{font-weight:800;font-size:1rem}.offers-bar .ob-s{color:var(--text-muted);font-size:.8rem;margin-top:1px}
+.offers-modal{max-width:560px;max-height:92vh;overflow-y:auto}
+.offer-card{display:flex;gap:12px;background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:16px;padding:10px;align-items:center}
+.offer-card img{width:64px;height:64px;object-fit:cover;border-radius:12px;background:#fff;flex-shrink:0}
+.offer-name{font-weight:700;font-size:.92rem}.offer-meta{color:var(--text-muted);font-size:.78rem;margin-top:2px}
+.offer-price{color:#4ade80;font-weight:900;font-size:1.05rem;white-space:nowrap}.offer-unit{color:var(--accent-cyan);font-size:.78rem;white-space:nowrap}
+.offer-add{border:none;border-radius:12px;padding:9px 11px;font-weight:800;color:#fff;background:linear-gradient(135deg,#22c55e,#16a34a);cursor:pointer;flex-shrink:0}
 </style>
 </head>
 <body>
@@ -79,6 +90,7 @@ body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px 
 <button id="micBtn" class="mic-btn" aria-label="Spraakbesturing"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg></button>
 </div>
 </header>
+<button id="offersBtn" class="offers-bar" aria-label="Aanbiedingen zoeken"><span class="pp-logo"><b>€</b><i>%</i></span><span><span class="ob-t">Aanbiedingen zoeken</span><div class="ob-s">PrijsProfeet · winkels binnen 10 km</div></span></button>
 <main id="homeView" style="display:flex;flex-direction:column;gap:14px">
 <div class="section-row"><span class="section-title">Winkels</span><button id="newStoreBtn" class="btn-ghost">+ Nieuwe winkel</button></div>
 <div id="storeGrid" class="store-grid"></div>
@@ -88,7 +100,7 @@ body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px 
 <div id="itemsList" class="items-list"></div>
 </section>
 <div id="installHint" class="card" style="display:none;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v1.5 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v1.6 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">Artikel toevoegen</h2>
@@ -114,6 +126,16 @@ body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px 
 <button id="joinSharedBtn" class="btn-ghost">Voer deelcode in</button>
 <button id="stopSharedBtn" class="btn-ghost" style="display:none;color:#fca5a5">Stop delen</button>
 <div class="modal-actions"><button id="closeSyncModal" class="btn-ghost" style="flex:1">Sluiten</button></div>
+</div></div>
+<div id="offersModal" class="modal-backdrop"><div class="modal offers-modal">
+<h2 style="font-size:1.1rem">🏷️ Aanbiedingen zoeken</h2>
+<p style="color:var(--text-muted);font-size:.86rem">Alleen winkels binnen <b style="color:var(--text)">10 km</b>. Aanbiedingen via <a href="https://www.prijsprofeet.nl" target="_blank" rel="noopener" style="color:var(--accent-cyan)">PrijsProfeet</a>, gesorteerd op kiloprijs.</p>
+<input id="offerInput" class="input" type="text" placeholder="Zoek artikel, bv. kaas of biefstuk" autocomplete="off" />
+<input id="offerPlaceInput" class="input" type="text" placeholder="Postcode of plaats (leeg = mijn locatie)" autocomplete="off" />
+<button id="offerSearchBtn" class="btn-primary">Zoek aanbiedingen</button>
+<p id="offerStatus" style="color:var(--text-muted);font-size:.86rem"></p>
+<div id="offerResults" style="display:flex;flex-direction:column;gap:8px"></div>
+<div class="modal-actions"><button id="closeOffersModal" class="btn-ghost" style="flex:1">Sluiten</button></div>
 </div></div>
 <div id="toast" class="toast"></div>
 <script src="sync.js"></script>
@@ -277,6 +299,80 @@ document.getElementById('newStoreBtn').addEventListener('click',()=>{newName.val
 document.getElementById('cancelStoreModal').addEventListener('click',()=>storeModal.classList.remove('open'));
 document.getElementById('saveStoreModal').addEventListener('click',()=>{const name=newName.value.trim();if(!name)return;stores.push({id:'store_'+Date.now(),name:name,items:[],updatedAt:Date.now()});saveState();storeModal.classList.remove('open');render();showToast('Winkel "'+name+'" toegevoegd')});
 }
+
+// ---- Aanbiedingen zoeken (PrijsProfeet, alleen winkels <=10 km) ----
+const RETAILERS={albert_heijn:'Albert Heijn',jumbo:'Jumbo',lidl:'Lidl',aldi:'Aldi',dirk:'Dirk',plus:'PLUS',spar:'Spar',coop:'Coop',hoogvliet:'Hoogvliet',vomar:'Vomar',dekamarkt:'DekaMarkt',poiesz:'Poiesz',nettorama:'Nettorama',boni:'Boni',ekoplaza:'Ekoplaza',mcd:'MCD',amazing_oriental:'Amazing Oriental',boons_markt:"Boon's Markt",dagwinkel:'Dagwinkel',gewoon_coop:'Gewoon Coop'};
+let offerSeq=0,pendingOffers=null;
+function retailerKeyFromName(n){n=(n||'').toLowerCase();if(/albert heijn|^ah\b/.test(n))return 'albert_heijn';for(const k in RETAILERS){if(n.includes(RETAILERS[k].toLowerCase().replace("'",""))||n.includes(k.replace(/_/g,' ')))return k}return null}
+function distKm(a,b,c,d){const R=6371,t=x=>x*Math.PI/180;const h=Math.sin(t(c-a)/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(t(d-b)/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+function euro(v){return '€ '+Number(v).toFixed(2).replace('.',',')}
+function offerStatus(m){document.getElementById('offerStatus').textContent=m}
+async function nearbyRetailers(lat,lon){
+ const q='[out:json][timeout:25];(node["shop"~"supermarket|convenience|grocery"](around:10000,'+lat+','+lon+');way["shop"~"supermarket|convenience|grocery"](around:10000,'+lat+','+lon+'););out center tags;';
+ let r=null;for(const ep of ['https://overpass.kumi.systems/api/interpreter','https://overpass-api.de/api/interpreter']){try{r=await fetch(ep,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});if(r.ok)break}catch(e){r=null}}
+ if(!r||!r.ok)throw new Error('overpass');
+ const d=await r.json();const near={};
+ (d.elements||[]).forEach(e=>{const t=e.tags||{};const key=retailerKeyFromName((t.brand||'')+' '+(t.name||''));if(!key)return;const la=e.lat||(e.center&&e.center.lat),lo=e.lon||(e.center&&e.center.lon);if(la==null)return;const km=distKm(lat,lon,la,lo);if(km<=10&&(!near[key]||km<near[key]))near[key]=km});
+ return near;
+}
+async function placeCoords(place){
+ const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=nl&q='+encodeURIComponent(place));
+ if(!r.ok)throw new Error('plaats');const d=await r.json();if(!d.length)throw new Error('plaats niet gevonden');
+ return {lat:parseFloat(d[0].lat),lon:parseFloat(d[0].lon)};
+}
+function myCoords(){
+ return new Promise((resolve,reject)=>{
+  if(window.AndroidOffers&&AndroidOffers.location){pendingOffers={resolve,reject};AndroidOffers.location();setTimeout(()=>{if(pendingOffers){pendingOffers=null;reject(new Error('locatie timeout'))}},20000);return}
+  if(!navigator.geolocation){reject(new Error('geen locatie'));return}
+  navigator.geolocation.getCurrentPosition(p=>resolve({lat:p.coords.latitude,lon:p.coords.longitude}),e=>reject(e),{timeout:15000,maximumAge:300000});
+ });
+}
+window.__locationEvent=function(ev){if(!pendingOffers)return;const p=pendingOffers;pendingOffers=null;if(ev.lat!=null)p.resolve({lat:ev.lat,lon:ev.lon});else p.reject(new Error(ev.error||'locatie geweigerd'))};
+async function fetchOffersWeb(term){
+ const url='https://www.prijsprofeet.nl/api/v1/search?q='+encodeURIComponent(term)+'&page_size=50';
+ try{const r=await fetch(url);if(r.ok)return await r.json()}catch(e){}
+ const r2=await fetch('https://api.allorigins.win/raw?url='+encodeURIComponent(url));
+ if(!r2.ok)throw new Error('prijsprofeet');return await r2.json();
+}
+window.__offersEvent=function(ev){const p=window.__offersPending;if(!p)return;window.__offersPending=null;if(ev.data)p.resolve(ev.data);else p.reject(new Error(ev.error||'zoeken lukte niet'))};
+function fetchOffers(term){
+ if(window.AndroidOffers&&AndroidOffers.search)return new Promise((resolve,reject)=>{window.__offersPending={resolve,reject};AndroidOffers.search(term);setTimeout(()=>{if(window.__offersPending){window.__offersPending=null;reject(new Error('timeout'))}},30000)});
+ return fetchOffersWeb(term);
+}
+function addOffer(o){
+ const shop=RETAILERS[o.retailer]||o.retailer;let store=visibleStores().find(s=>s.name.toLowerCase()===shop.toLowerCase());
+ if(!store){store={id:'store_'+Date.now(),name:shop,items:[],updatedAt:Date.now()};stores.push(store)}
+ if(addItem(store.id,o.name,o.quantity||''))showToast(o.name+' bij '+shop+' op je lijst');
+}
+async function searchOffers(){
+ const term=document.getElementById('offerInput').value.trim();const place=document.getElementById('offerPlaceInput').value.trim();
+ const box=document.getElementById('offerResults');box.innerHTML='';
+ if(!term){offerStatus('Typ eerst een artikel, bv. kaas.');return}
+ const seq=++offerSeq;offerStatus('Locatie en winkels binnen 10 km zoeken…');
+ try{
+  const coords=place?await placeCoords(place):await myCoords();
+  const near=await nearbyRetailers(coords.lat,coords.lon);
+  const keys=Object.keys(near);
+  if(seq!==offerSeq)return;
+  if(!keys.length){offerStatus('Geen bekende supermarkt binnen 10 km gevonden. Probeer een postcode of plaats.');return}
+  offerStatus('Aanbiedingen zoeken bij '+keys.map(k=>RETAILERS[k]).join(', ')+'…');
+  const data=await fetchOffers(term);if(seq!==offerSeq)return;
+  let list=(data.results||[]).filter(o=>near[o.retailer]!=null);
+  list.sort((a,b)=>{const ga=a.unit_price>0&&a.unit==='kg'?0:(a.unit_price>0?1:2),gb=b.unit_price>0&&b.unit==='kg'?0:(b.unit_price>0?1:2);return ga-gb||((a.unit_price||1e9)-(b.unit_price||1e9))||((a.price||1e9)-(b.price||1e9))});
+  if(!list.length){offerStatus('Geen aanbiedingen voor "'+term+'" bij winkels binnen 10 km.');return}
+  offerStatus(list.length+' aanbiedingen binnen 10 km — goedkoopste kiloprijs bovenaan');
+  list.forEach(o=>{
+   const div=document.createElement('div');div.className='offer-card';
+   div.innerHTML=(o.image_url?'<img src="'+escapeHtml(o.image_url)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">':'')+'<div style="flex:1;min-width:0"><div class="offer-name">'+escapeHtml(o.name)+'</div><div class="offer-meta">🏪 '+escapeHtml(RETAILERS[o.retailer]||o.retailer)+' · '+near[o.retailer].toFixed(1).replace('.',',')+' km'+(o.quantity?' · '+escapeHtml(o.quantity):'')+(o.valid_until?' · t/m '+escapeHtml(o.valid_until.slice(8,10)+'-'+o.valid_until.slice(5,7)):'')+'</div></div><div style="text-align:right">'+(o.unit_price>0?'<div class="offer-unit">'+euro(o.unit_price)+'/'+escapeHtml(o.unit||'')+'</div>':'')+(o.price>=0?'<div class="offer-price">'+euro(o.price)+'</div>':'')+'</div>';
+   const b=document.createElement('button');b.className='offer-add';b.textContent='+ Lijst';b.addEventListener('click',()=>addOffer(o));div.appendChild(b);box.appendChild(div);
+  });
+ }catch(e){if(seq===offerSeq)offerStatus('Zoeken lukte niet. Geef locatietoestemming of vul postcode/plaats in en probeer opnieuw.')}
+}
+document.getElementById('offersBtn').addEventListener('click',()=>{document.getElementById('offersModal').classList.add('open');setTimeout(()=>document.getElementById('offerInput').focus(),50)});
+document.getElementById('closeOffersModal').addEventListener('click',()=>document.getElementById('offersModal').classList.remove('open'));
+document.getElementById('offerSearchBtn').addEventListener('click',searchOffers);
+document.getElementById('offerInput').addEventListener('keydown',e=>{if(e.key==='Enter')searchOffers()});
+
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
