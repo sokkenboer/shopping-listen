@@ -234,7 +234,7 @@ button:active{transform:scale(.96)}
 <button id="deleteStoreBtn" class="btn-ghost" style="color:#fca5a5;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.12);align-self:center">🗑 Winkel verwijderen</button>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v5.8 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v5.9 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">Artikel toevoegen</h2>
@@ -690,7 +690,7 @@ function handleVoice(raw){
 var micRestartTimer=null,micInterim='',micLastHandled='',micLastAt=0,micStartedOnce=false;
 var micWatchdogTimer=null,micLastActivity=0;
 function micActivity(){micLastActivity=Date.now()}
-var micEmptyEnds=0;
+var micEmptyEnds=0,micSessionStart=0;
 function startMicWatchdog(){clearInterval(micWatchdogTimer);micActivity();micWatchdogTimer=setInterval(function(){if(!isListening||audioPlaying||micPausedForAudio)return;var now=Date.now();/* v5.8 rustig wachten: stilte is normaal. Geen geforceerde stop/herstart (dat gaf aan/uit-flikkering en uiteindelijk sluiten); alleen een lopende opdracht vervalt na 45s stilte, microfoon blijft rustig wachten op "zet". */if(voiceCapturing&&now-micLastActivity>45000){endVoiceCapture();waitingForStore=false;pendingItem=''}},10000)}
 function stopMicWatchdog(){clearInterval(micWatchdogTimer)}
 function isIOSDevice(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
@@ -702,7 +702,7 @@ function startRecognition(){
  const micBtn=document.getElementById('micBtn');
  /* iOS Safari: continuous=true stopt/fout stil; enkelvoudig + herstart werkt.
     Elke sessie een vers object (hergebruik na onend is onbetrouwbaar op iOS). */
- recognition=new SpeechRec();recognition.lang='nl-NL';
+ recognition=new SpeechRec();recognition.lang='nl-NL';micSessionStart=Date.now();
  recognition.continuous=!isIOSDevice();recognition.interimResults=true;
  try{recognition.maxAlternatives=3}catch(e){}
  micInterim='';
@@ -720,7 +720,7 @@ function startRecognition(){
  recognition.onend=function(){
   /* iOS levert soms alleen interim-resultaten: verwerk die alsnog. */
   if(isListening&&!audioPlaying&&!micPausedForAudio&&(voiceCapturing||waitingForStore)&&micInterim.trim()){var t=micInterim.trim();micInterim='';handleVoiceOnce(t)}
-  if(isListening&&!audioPlaying&&!micPausedForAudio){/* v5.8: herstart met oplopende pauze bij stilte, nooit sluiten */micEmptyEnds++;var _d=Math.min(600*micEmptyEnds,3000);clearTimeout(micRestartTimer);micRestartTimer=setTimeout(function(){if(isListening)try{startRecognition()}catch(e){}},_d)}};
+  if(isListening&&!audioPlaying&&!micPausedForAudio){/* v5.9: lange pauze tussen producten gaf 100x microfoon aan/uit door steeds herstarten. Sessie die lang liep = snel herstarten; herhaalde korte lege sessies = steeds langere pauze (max 5s), nooit sluiten. */if(Date.now()-micSessionStart>20000)micEmptyEnds=0;micEmptyEnds++;var _d=[400,900,1800,3200,5000][Math.min(micEmptyEnds-1,4)];clearTimeout(micRestartTimer);micRestartTimer=setTimeout(function(){if(isListening)try{startRecognition()}catch(e){}},_d)}};
  recognition.start();
 }
 function toggleMic(){
