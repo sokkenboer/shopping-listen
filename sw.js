@@ -1,6 +1,6 @@
 // Offline-cache voor de PWA. Sync-verkeer (npoint/Open Food Facts)
 // gaat altijd rechtstreeks naar het netwerk, nooit uit de cache.
-var CACHE = 'shopping-list-web-v15';
+var CACHE = 'shopping-list-web-v16';
 var ASSETS = [
   './',
   'index.html',
@@ -31,7 +31,7 @@ self.addEventListener('fetch', function (e) {
   var url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
   e.respondWith(
-    fetch(e.request).then(function (resp) {
+    fetch(e.request,{cache:'no-store'}).then(function (resp) {
       var copy = resp.clone();
       caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
       return resp;

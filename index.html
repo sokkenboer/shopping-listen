@@ -22,9 +22,9 @@ body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px 
 .back-btn{background:rgba(255,255,255,.08);border:1px solid var(--border);color:var(--text);width:38px;height:38px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
 .title-wrap h1{font-size:1.2rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .title-wrap p{font-size:.78rem;color:var(--text-muted);margin-top:2px}
-.header-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}.app-logo{width:44px;height:44px;border-radius:13px;object-fit:cover;background:#fff;flex-shrink:0;box-shadow:0 4px 14px rgba(79,140,255,.35)}
+.header-actions{display:flex;align-items:center;gap:14px;flex-shrink:0}.app-logo{width:44px;height:44px;border-radius:13px;object-fit:cover;background:#fff;flex-shrink:0;box-shadow:0 4px 14px rgba(79,140,255,.35)}
 .icon-btn{width:44px;height:44px;border-radius:50%;border:1px solid var(--border);background:rgba(255,255,255,.1);color:var(--text);font-size:1.5rem;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
-.mic-btn{width:46px;height:46px;border-radius:50%;border:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,var(--accent-cyan),var(--accent-blue),var(--accent-purple));box-shadow:0 6px 20px rgba(79,140,255,.45)}
+.mic-btn{width:42px;height:42px;border-radius:50%;border:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,var(--accent-cyan),var(--accent-blue),var(--accent-purple));box-shadow:0 6px 20px rgba(79,140,255,.45)}
 .mic-btn.listening{animation:pulseRing 1.4s infinite}
 @keyframes pulseRing{0%{box-shadow:0 0 0 0 rgba(34,211,238,.55)}70%{box-shadow:0 0 0 12px rgba(34,211,238,0)}100%{box-shadow:0 0 0 0 rgba(34,211,238,0)}}
 .section-row{display:flex;align-items:center;justify-content:space-between;padding:0 4px}
@@ -65,8 +65,8 @@ body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px 
 .modal-backdrop.open{display:flex}
 .modal{width:100%;max-width:380px;background:#10182b;border:1px solid var(--border);border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:12px}
 .modal-actions{display:flex;gap:10px}
-.footer{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;align-items:center;gap:56px;color:var(--text-muted);font-size:.78rem;background:rgba(15,23,42,.92);border:1px solid var(--border);border-radius:999px;padding:5px 14px 5px 6px;white-space:nowrap;max-width:94vw;box-shadow:0 6px 20px rgba(0,0,0,.35)}.blue-btn{font-size:1.6rem;font-weight:700;line-height:1}.scan-img{width:34px;height:34px;border-radius:10px;object-fit:cover;background:#fff;display:block}.sync-fab{width:28px;height:28px;border-radius:50%;border:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,var(--accent-cyan),var(--accent-blue),var(--accent-purple));box-shadow:0 3px 10px rgba(79,140,255,.45);flex-shrink:0;padding:0}
-.offers-bar{width:100%;border:1px solid rgba(79,140,255,.55);background:linear-gradient(135deg,rgba(34,211,238,.20),rgba(79,140,255,.22),rgba(155,109,255,.18));color:var(--text);border-radius:20px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;text-align:center}.search-img{width:40px;height:40px;border-radius:50%;object-fit:cover;display:block;box-shadow:0 4px 14px rgba(79,140,255,.5)}.offers-round{width:46px;height:46px;border-radius:50%;border:none;padding:3px;cursor:pointer;flex-shrink:0;background:linear-gradient(135deg,var(--accent-cyan),var(--accent-blue),var(--accent-purple));display:inline-flex;align-items:center;justify-content:center}
+.footer{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;align-items:center;gap:56px;color:var(--text-muted);font-size:.78rem;background:rgba(15,23,42,.92);border:1px solid var(--border);border-radius:999px;padding:5px 14px 5px 6px;white-space:nowrap;max-width:94vw;box-shadow:0 6px 20px rgba(0,0,0,.35)}.blue-btn{font-size:1.6rem;font-weight:700;line-height:1}.scan-img{width:30px;height:30px;border-radius:10px;object-fit:cover;background:#fff;display:block}.sync-fab{width:28px;height:28px;border-radius:50%;border:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,var(--accent-cyan),var(--accent-blue),var(--accent-purple));box-shadow:0 3px 10px rgba(79,140,255,.45);flex-shrink:0;padding:0}
+.offers-bar{width:100%;border:1px solid rgba(79,140,255,.55);background:linear-gradient(135deg,rgba(34,211,238,.20),rgba(79,140,255,.22),rgba(155,109,255,.18));color:var(--text);border-radius:20px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;text-align:center}.search-img{width:36px;height:36px;border-radius:50%;object-fit:cover;display:block;box-shadow:0 4px 14px rgba(79,140,255,.5)}.offers-round{width:42px;height:42px;border-radius:50%;border:none;padding:3px;cursor:pointer;flex-shrink:0;background:linear-gradient(135deg,var(--accent-cyan),var(--accent-blue),var(--accent-purple));display:inline-flex;align-items:center;justify-content:center}
 .pp-logo{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,#22c55e,#16a34a);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 6px 18px rgba(34,197,94,.4);position:relative}
 .pp-logo b{color:#fff;font-size:1.25rem;line-height:1}
 .pp-logo i{position:absolute;right:-4px;top:-6px;background:#f59e0b;color:#111;font-style:normal;font-weight:900;font-size:.62rem;border-radius:999px;padding:2px 5px}
@@ -102,7 +102,7 @@ body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px 
 <div id="itemsList" class="items-list"></div>
 </section>
 <div id="installHint" class="card" style="display:none;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v2.4 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v2.5 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">Artikel toevoegen</h2>
@@ -133,6 +133,7 @@ body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px 
 <h2 style="font-size:1.1rem">🏷️ Aanbiedingen zoeken</h2>
 <p style="color:var(--text-muted);font-size:.86rem">Alleen winkels binnen <b style="color:var(--text)">10 km</b>. Aanbiedingen via <a href="https://www.prijsprofeet.nl" target="_blank" rel="noopener" style="color:var(--accent-cyan)">PrijsProfeet</a>, gesorteerd op kiloprijs.</p>
 <div class="input-wrap"><input id="offerInput" class="input" type="text" placeholder="Zoek artikel, bv. kaas of biefstuk" autocomplete="on" autocorrect="on" autocapitalize="words" spellcheck="true" /><div id="offerSuggestions" class="suggestions"></div></div>
+<button id="offerLocationBtn" class="btn-ghost" style="width:100%">📍 Locatie toestaan</button>
 <button id="offerSearchBtn" class="btn-primary">Zoek aanbiedingen</button>
 <p id="offerStatus" style="color:var(--text-muted);font-size:.86rem"></p>
 <div id="offerResults" style="display:flex;flex-direction:column;gap:8px"></div>
@@ -359,16 +360,22 @@ async function nearbyRetailers(lat,lon){
  (d.elements||[]).forEach(e=>{const t=e.tags||{};const key=retailerKeyFromName((t.brand||'')+' '+(t.name||''));if(!key)return;const la=e.lat||(e.center&&e.center.lat),lo=e.lon||(e.center&&e.center.lon);if(la==null)return;const km=distKm(lat,lon,la,lo);if(km<=10&&(!near[key]||km<near[key]))near[key]=km});
  return near;
 }
-function myCoords(){
+function locError(e){
+ if(e&&e.code===1)return new Error('Locatie is geweigerd. Tik op 📍 Locatie toestaan en kies Toestaan. Staat er geen vraag, tik dan op het slotje in de adresbalk → Machtigingen → Locatie → Toestaan, en zoek opnieuw.');
+ if(e&&e.code===2)return new Error('Locatie niet beschikbaar. Zet locatie aan op je toestel en probeer opnieuw.');
+ if(e&&e.code===3)return new Error('Locatie duurde te lang. Probeer opnieuw.');
+ return e instanceof Error?e:new Error('Locatie lukte niet. Tik op 📍 Locatie toestaan.');
+}
+function myCoords(force){
  return new Promise((resolve,reject)=>{
-  try{const c=JSON.parse(localStorage.getItem('shopping_list_coords')||'null');if(c&&c.lat!=null&&c.lon!=null){resolve({lat:c.lat,lon:c.lon});return}}catch(e){}
-  if(window.AndroidOffers&&AndroidOffers.location){pendingOffers={resolve:v=>{try{localStorage.setItem('shopping_list_coords',JSON.stringify(v))}catch(e){}resolve(v)},reject};AndroidOffers.location();setTimeout(()=>{if(pendingOffers){pendingOffers=null;reject(new Error('locatie timeout'))}},20000);return}
-  try{if(localStorage.getItem('shopping_list_loc_denied')==='1'){reject(new Error('locatie geweigerd'));return}}catch(e){}
-  if(!navigator.geolocation){reject(new Error('geen locatie'));return}
-  navigator.geolocation.getCurrentPosition(p=>{try{localStorage.removeItem('shopping_list_loc_denied');localStorage.setItem('shopping_list_coords',JSON.stringify({lat:p.coords.latitude,lon:p.coords.longitude}))}catch(e){}resolve({lat:p.coords.latitude,lon:p.coords.longitude})},e=>{try{if(e&&e.code===1)localStorage.setItem('shopping_list_loc_denied','1')}catch(_){}reject(e)},{timeout:15000,maximumAge:300000});
+  try{localStorage.removeItem('shopping_list_loc_denied')}catch(e){}
+  if(!force){try{const c=JSON.parse(localStorage.getItem('shopping_list_coords')||'null');if(c&&c.lat!=null&&c.lon!=null){resolve({lat:c.lat,lon:c.lon});return}}catch(e){}}
+  if(window.AndroidOffers&&AndroidOffers.location){pendingOffers={resolve:v=>{try{localStorage.setItem('shopping_list_coords',JSON.stringify(v))}catch(e){}resolve(v)},reject:e=>reject(locError(e))};AndroidOffers.location();setTimeout(()=>{if(pendingOffers){pendingOffers=null;reject(new Error('Locatie duurde te lang. Probeer opnieuw.'))}},25000);return}
+  if(!navigator.geolocation){reject(new Error('Dit toestel geeft geen locatie door.'));return}
+  navigator.geolocation.getCurrentPosition(p=>{try{localStorage.setItem('shopping_list_coords',JSON.stringify({lat:p.coords.latitude,lon:p.coords.longitude}))}catch(e){}resolve({lat:p.coords.latitude,lon:p.coords.longitude})},e=>reject(locError(e)),{enableHighAccuracy:false,timeout:20000,maximumAge:60000});
  });
 }
-window.__locationEvent=function(ev){if(!pendingOffers)return;const p=pendingOffers;pendingOffers=null;if(ev.lat!=null)p.resolve({lat:ev.lat,lon:ev.lon});else p.reject(new Error(ev.error||'locatie geweigerd'))};
+window.__locationEvent=function(ev){if(!pendingOffers)return;const p=pendingOffers;pendingOffers=null;if(ev.lat!=null)p.resolve({lat:ev.lat,lon:ev.lon});else p.reject(locError(ev.error==='locatie geweigerd'?{code:1}:new Error(ev.error||'Locatie lukte niet')))};
 async function fetchOffersWeb(term){
  const url='https://www.prijsprofeet.nl/api/v1/search?q='+encodeURIComponent(term)+'&page_size=50';
  try{const r=await fetch(url);if(r.ok)return await r.json()}catch(e){}
@@ -407,9 +414,10 @@ async function searchOffers(){
    div.innerHTML=(o.image_url?'<img src="'+escapeHtml(o.image_url)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">':'')+'<div style="flex:1;min-width:0"><div class="offer-name">'+escapeHtml(o.name)+'</div><div class="offer-meta">🏪 '+escapeHtml(RETAILERS[o.retailer]||o.retailer)+' · '+near[o.retailer].toFixed(1).replace('.',',')+' km'+(o.quantity?' · '+escapeHtml(o.quantity):'')+(o.valid_until?' · t/m '+escapeHtml(o.valid_until.slice(8,10)+'-'+o.valid_until.slice(5,7)):'')+'</div></div><div style="text-align:right">'+(o.unit_price>0?'<div class="offer-unit">'+euro(o.unit_price)+'/'+escapeHtml(o.unit||'')+'</div>':'')+(o.price>=0?'<div class="offer-price">'+euro(o.price)+'</div>':'')+'</div>';
    const b=document.createElement('button');b.className='offer-add';b.textContent='+ Lijst';b.addEventListener('click',()=>addOffer(o));div.appendChild(b);box.appendChild(div);
   });
- }catch(e){if(seq===offerSeq)offerStatus('Zoeken lukte niet. Sta locatie één keer toe in je toestelinstellingen en probeer opnieuw.')}
+ }catch(e){if(seq===offerSeq)offerStatus(e&&e.message?e.message:'Zoeken lukte niet. Probeer opnieuw.')}
 }
-document.getElementById('offersBtn').addEventListener('click',()=>{document.getElementById('offersModal').classList.add('open');myCoords().catch(()=>{});setTimeout(()=>document.getElementById('offerInput').focus(),50)});
+document.getElementById('offersBtn').addEventListener('click',()=>{document.getElementById('offersModal').classList.add('open');offerStatus('Locatie toestaan om winkels binnen 10 km te vinden…');myCoords(false).then(()=>offerStatus('Locatie gevonden. Typ een artikel en zoek.')).catch(e=>offerStatus(e.message));setTimeout(()=>document.getElementById('offerInput').focus(),50)});
+document.getElementById('offerLocationBtn').addEventListener('click',()=>{offerStatus('Locatie vragen… kies Toestaan.');myCoords(true).then(()=>offerStatus('Locatie toegestaan. Typ een artikel en zoek.')).catch(e=>offerStatus(e.message))});
 document.getElementById('closeOffersModal').addEventListener('click',()=>document.getElementById('offersModal').classList.remove('open'));
 document.getElementById('offerSearchBtn').addEventListener('click',searchOffers);
 document.getElementById('offerInput').addEventListener('keydown',e=>{if(e.key==='Enter')searchOffers()});
@@ -418,7 +426,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=25',{updateViaCache:'none'}).catch(function(){})})}
 (function(){var standalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
 var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 if(isIOS&&!standalone){var h=document.getElementById('installHint');if(h)h.style.display='block'}})();
