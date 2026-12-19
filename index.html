@@ -562,7 +562,7 @@ function micActivity(){micLastActivity=Date.now()}
 function startMicWatchdog(){clearInterval(micWatchdogTimer);micActivity();micWatchdogTimer=setInterval(function(){if(!isListening||audioPlaying||micPausedForAudio)return;if(Date.now()-micLastActivity>14000){micActivity();addVoiceBubble('app','Microfoon reageerde niet. Ik start opnieuw.');try{if(recognition)recognition.stop()}catch(e){}setTimeout(function(){if(isListening)try{startRecognition()}catch(e){}},450)}},4000)}
 function stopMicWatchdog(){clearInterval(micWatchdogTimer)}
 function isIOSDevice(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
-function stopMic(){stopMicWatchdog();stopFeedbackAudio();clearVoiceInterim();setVoiceChatStatus('Spraak uit',false);if(isListening){isListening=false;addVoiceBubble('app','Microfoon uit.');scheduleVoiceChatClose(9000);clearTimeout(micRestartTimer);document.getElementById('micBtn').classList.remove('listening');try{if(recognition)recognition.stop()}catch(e){}showToast('Microfoon uit')}}
+function stopMic(){stopMicWatchdog();stopFeedbackAudio();clearVoiceInterim();setVoiceChatStatus('Spraak uit',false);if(isListening){isListening=false;var _vc=voiceChatEl();if(_vc)_vc.classList.remove('open');clearTimeout(micRestartTimer);document.getElementById('micBtn').classList.remove('listening');try{if(recognition)recognition.stop()}catch(e){}showToast('Microfoon uit')}}
 function handleVoiceOnce(t){var now=Date.now();if(t===micLastHandled&&now-micLastAt<4000)return;micLastHandled=t;micLastAt=now;handleVoice(t)}
 function startRecognition(){
  if(audioPlaying)return;
