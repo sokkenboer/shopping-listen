@@ -97,7 +97,34 @@ to{transform:translateY(1.8%) translateX(1.2%)}}
 .suggestions.up{top:auto;bottom:calc(100% + 4px)}
 body.kb-open .footer{display:none}
 body.kb-open .app{padding-bottom:calc(24px + var(--kb))}
- /* v3.9: iPhone bovenkant geblurd + app lager (safe-area) */ body{padding-top:calc(30px + env(safe-area-inset-top,0px))} body::after{content:"";position:fixed;top:0;left:0;right:0;height:calc(env(safe-area-inset-top,0px) + 20px);z-index:40;pointer-events:none;-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);background:linear-gradient(to bottom,rgba(10,24,48,.55),rgba(10,24,48,0));-webkit-mask-image:linear-gradient(to bottom,#000 55%,transparent);mask-image:linear-gradient(to bottom,#000 55%,transparent)}  /* v4.1: soepel slepen */ .store-card.drag-shift{transition:transform .22s cubic-bezier(.2,.8,.25,1)} .store-card.drag-settle{transition:transform .22s cubic-bezier(.2,.8,.25,1)} .store-card.dragging{will-change:transform;transition:box-shadow .18s ease,border-color .18s ease} /* v4.0: iconenbalk zelfde kleur als andere balken */ .icon-bar{background:var(--bg-card);border:1px solid var(--border);border-radius:22px;padding:12px 18px;display:flex;align-items:center;} .icon-bar .header-actions{width:100%;justify-content:space-between;gap:14px} </style>
+ /* v3.9: iPhone bovenkant geblurd + app lager (safe-area) */ body{padding-top:calc(30px + env(safe-area-inset-top,0px))} body::after{content:"";position:fixed;top:0;left:0;right:0;height:calc(env(safe-area-inset-top,0px) + 20px);z-index:40;pointer-events:none;-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);background:linear-gradient(to bottom,rgba(10,24,48,.55),rgba(10,24,48,0));-webkit-mask-image:linear-gradient(to bottom,#000 55%,transparent);mask-image:linear-gradient(to bottom,#000 55%,transparent)}  /* v4.1: soepel slepen */ .store-card.drag-shift{transition:transform .22s cubic-bezier(.2,.8,.25,1)} .store-card.drag-settle{transition:transform .22s cubic-bezier(.2,.8,.25,1)} .store-card.dragging{will-change:transform;transition:box-shadow .18s ease,border-color .18s ease} /* v4.0: iconenbalk zelfde kleur als andere balken */ .icon-bar{background:var(--bg-card);border:1px solid var(--border);border-radius:22px;padding:12px 18px;display:flex;align-items:center;} .icon-bar .header-actions{width:100%;justify-content:space-between;gap:14px} 
+/* v4.7: gebruiksvriendelijker + tekstballonnen voor spraak */
+.icon-bar{padding:12px 18px 30px}
+.icon-bar .mic-btn,.icon-bar .offers-round{width:48px;height:48px;position:relative;flex-shrink:0}
+.icon-bar [data-label]::after{content:attr(data-label);position:absolute;top:calc(100% + 5px);left:50%;transform:translateX(-50%);width:84px;text-align:center;font-size:.72rem;font-weight:700;color:var(--text-muted);pointer-events:none}
+#micBtn.listening::after{content:"Luistert…";color:#fca5a5}
+.btn-ghost{min-height:40px}
+.btn-primary{min-height:50px}
+.voice-chat{position:fixed;left:50%;transform:translateX(-50%) translateY(16px);bottom:calc(58px + env(safe-area-inset-bottom,0px));width:min(620px,94vw);max-height:min(42vh,360px);z-index:95;background:rgba(10,18,36,.94);border:1px solid rgba(34,211,238,.45);border-radius:22px;box-shadow:0 18px 50px rgba(0,0,0,.5);padding:12px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.voice-chat.open{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0)}
+.voice-chat-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 2px 8px;color:var(--text-muted);font-size:.8rem;font-weight:800;letter-spacing:.02em}
+.voice-chat-head .vc-status{display:flex;align-items:center;gap:7px}
+.vc-dot{width:9px;height:9px;border-radius:50%;background:#64748b}
+.voice-chat.listening .vc-dot{background:#ef4444;animation:vcPulse 1.2s infinite}
+@keyframes vcPulse{0%{box-shadow:0 0 0 0 rgba(239,68,68,.55)}70%{box-shadow:0 0 0 8px rgba(239,68,68,0)}100%{box-shadow:0 0 0 0 rgba(239,68,68,0)}}
+.vc-close{width:34px;height:34px;border-radius:50%;border:1px solid var(--border);background:rgba(255,255,255,.08);color:var(--text);font-size:1rem;cursor:pointer;flex-shrink:0}
+.voice-chat-list{display:flex;flex-direction:column;gap:8px;overflow-y:auto;max-height:calc(min(42vh,360px) - 52px);padding:2px;scroll-behavior:smooth}
+.vc-row{display:flex;flex-direction:column;max-width:86%}
+.vc-row.user{align-self:flex-end;align-items:flex-end}
+.vc-row.app{align-self:flex-start;align-items:flex-start}
+.vc-name{font-size:.68rem;font-weight:800;color:var(--text-muted);margin:0 6px 3px}
+.vc-bubble{padding:10px 13px;border-radius:18px;font-size:1rem;line-height:1.35;overflow-wrap:anywhere;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.vc-row.user .vc-bubble{background:linear-gradient(135deg,#0ea5e9,#2563eb,#7c3aed);color:#fff;border-bottom-right-radius:6px}
+.vc-row.app .vc-bubble{background:rgba(255,255,255,.11);border:1px solid rgba(255,255,255,.14);color:var(--text);border-bottom-left-radius:6px}
+.vc-row.interim .vc-bubble{opacity:.75;font-style:italic}
+body.kb-open .voice-chat{display:none}
+@media (prefers-reduced-motion:reduce){.voice-chat{transition:none}.voice-chat.listening .vc-dot{animation:none}}
+</style>
 </head>
 <body>
 <div class="app">
@@ -109,9 +136,9 @@ body.kb-open .app{padding-bottom:calc(24px + var(--kb))}
 </div>
 </header>
 <nav class="icon-bar" aria-label="Acties"><div class="header-actions">
-<button id="scanBtn" class="mic-btn blue-btn" aria-label="QR of barcode scannen" title="QR of barcode scannen"><img class="scan-img" src="icons/scan.svg" alt="" /></button><button id="offersBtn" class="offers-round" aria-label="Aanbiedingen zoeken" title="Aanbiedingen zoeken"><img class="search-img" src="icons/search.svg" alt="" /></button>
-<button id="headerAddBtn" class="mic-btn blue-btn" aria-label="Artikel toevoegen" title="Artikel toevoegen">+</button>
-<button id="micBtn" class="mic-btn" aria-label="Spraakbesturing"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg></button>
+<button id="scanBtn" data-label="Scannen" class="mic-btn blue-btn" aria-label="QR of barcode scannen" title="QR of barcode scannen"><img class="scan-img" src="icons/scan.svg" alt="" /></button><button id="offersBtn" data-label="Aanbiedingen" class="offers-round" aria-label="Aanbiedingen zoeken" title="Aanbiedingen zoeken"><img class="search-img" src="icons/search.svg" alt="" /></button>
+<button id="headerAddBtn" data-label="Toevoegen" class="mic-btn blue-btn" aria-label="Artikel toevoegen" title="Artikel toevoegen">+</button>
+<button id="micBtn" data-label="Spraak" class="mic-btn" aria-label="Spraakbesturing"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg></button>
 </div></nav>
 <main id="homeView" style="display:flex;flex-direction:column;gap:14px">
 <div class="section-row"><span class="section-title">Winkels</span><button id="newStoreBtn" class="btn-ghost">+ Nieuwe winkel</button></div>
@@ -123,7 +150,7 @@ body.kb-open .app{padding-bottom:calc(24px + var(--kb))}
 <button id="deleteStoreBtn" class="btn-ghost" style="color:#fca5a5;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.12);align-self:center">🗑 Winkel verwijderen</button>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v4.6 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v4.7 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">Artikel toevoegen</h2>
@@ -159,6 +186,10 @@ body.kb-open .app{padding-bottom:calc(24px + var(--kb))}
 <div class="modal-actions"><button id="closeOffersModal" class="btn-ghost" style="flex:1">Sluiten</button></div>
 </div></div>
 <div id="storeMenu" class="store-menu" role="menu"><div class="sm-title" id="storeMenuTitle"></div><div class="sm-hint">Sleep om te verplaatsen, of:</div><button id="storeMenuDelete" class="sm-del">🗑 Winkel verwijderen</button><button id="storeMenuCancel" class="sm-cancel">Annuleren</button></div>
+<section id="voiceChat" class="voice-chat" aria-live="polite" aria-label="Gesprek met spraak">
+<div class="voice-chat-head"><span class="vc-status"><span class="vc-dot"></span><span id="voiceChatStatus">Spraak</span></span><button id="voiceChatClose" class="vc-close" type="button" aria-label="Tekstballonnen sluiten">✕</button></div>
+<div id="voiceChatList" class="voice-chat-list"></div>
+</section>
 <div id="toast" class="toast"></div>
 <script src="sync.js"></script>
 <script>
@@ -256,6 +287,37 @@ function openSyncModal(){refreshSyncModal();document.getElementById('syncModal')
 window.__syncEvent=function(ev){try{if(ev.code!==undefined&&ev.code!==null)shareCode=ev.code||'';if(ev.payload){applyingSync=true;const d=JSON.parse(ev.payload);if(Array.isArray(d.stores)&&d.stores.length)stores=d.stores;if(Array.isArray(d.customProducts))customProducts=d.customProducts;migrate();try{localStorage.setItem(STORAGE_KEY_STORES,JSON.stringify(stores));localStorage.setItem(STORAGE_KEY_PRODUCTS,JSON.stringify(customProducts))}catch(e){}applyingSync=false;render()}refreshSyncModal();if(ev.message){setSyncInfo(ev.message);showToast(ev.message)}}catch(e){applyingSync=false}};
 window.__scanEvent=function(ev){try{const code=(ev.code||'').trim();const clean=code.replace(/[^A-Za-z0-9]/g,'').toUpperCase();if(/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/.test(clean)&&!ev.name){openSyncModal();document.getElementById('joinCodeInput').value=prettyCode(clean);setSyncInfo('Deelcode gescand. Tik op Voer deelcode in.');return}openAddModal(ev.name||'');if(ev.name)showToast(ev.name+' gescand — kies winkel');else showToast('Code '+code+' niet gevonden — typ de naam')}catch(e){}};
 function showToast(msg){const el=document.getElementById('toast');if(!el)return;el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2600)}
+/* v4.7: tekstballonnen — gebruiker rechts, app links. */
+var voiceChatTimer=null,voiceInterimRow=null;
+function voiceChatEl(){return document.getElementById('voiceChat')}
+function openVoiceChat(){var el=voiceChatEl();if(!el)return;el.classList.add('open');clearTimeout(voiceChatTimer)}
+function scheduleVoiceChatClose(ms){clearTimeout(voiceChatTimer);voiceChatTimer=setTimeout(function(){if(!isListening){var el=voiceChatEl();if(el)el.classList.remove('open')}},ms||9000)}
+function setVoiceChatStatus(text,listening){var el=voiceChatEl(),s=document.getElementById('voiceChatStatus');if(s)s.textContent=text;if(el)el.classList.toggle('listening',!!listening)}
+function addVoiceBubble(who,text,interim){
+ text=String(text||'').trim();if(!text)return null;
+ openVoiceChat();
+ var list=document.getElementById('voiceChatList');if(!list)return null;
+ if(interim&&voiceInterimRow&&voiceInterimRow.parentNode===list){
+  voiceInterimRow.querySelector('.vc-bubble').textContent=text;
+ }else{
+  if(!interim&&who==='user'&&voiceInterimRow&&voiceInterimRow.parentNode===list){
+   voiceInterimRow.classList.remove('interim');
+   voiceInterimRow.querySelector('.vc-bubble').textContent=text;
+   voiceInterimRow=null;
+   list.scrollTop=list.scrollHeight;return null;
+  }
+  var row=document.createElement('div');row.className='vc-row '+(who==='user'?'user':'app')+(interim?' interim':'');
+  var name=document.createElement('div');name.className='vc-name';name.textContent=who==='user'?'Jij':'Shopping List';
+  var bubble=document.createElement('div');bubble.className='vc-bubble';bubble.textContent=text;
+  row.appendChild(name);row.appendChild(bubble);list.appendChild(row);
+  if(interim)voiceInterimRow=row;
+ }
+ while(list.children.length>8)list.removeChild(list.firstChild);
+ list.scrollTop=list.scrollHeight;
+ return null;
+}
+function clearVoiceInterim(){if(voiceInterimRow&&voiceInterimRow.parentNode)voiceInterimRow.parentNode.removeChild(voiceInterimRow);voiceInterimRow=null}
+
 /* v4.6 iOS-audio: vaste zinnen zijn echte audiobestanden (ingebed), geen
    speechSynthesis. iOS Safari/PWA slikt speechSynthesis vaak stil in,
    zeker terwijl de microfoon de audiosessie bezet. Daarom: eerst
@@ -291,6 +353,7 @@ function playFeedbackClip(key,after,pauseMic){
   setTimeout(finish,6000);
  }catch(e){finish()}}
 function speak(text){
+ addVoiceBubble('app',text);
  var key={'Gedaan':'gedaan','Bij welke winkel?':'winkel','Product niet gevonden. Zeg opnieuw.':'nietgevonden','Ik luister.':'luisteren'}[text];
  /* Android-app heeft native TTS via de shim; web/iPhone gebruikt clips. */
  if(key&&!window.AndroidTts){playFeedbackClip(key,null,true);return}
@@ -436,7 +499,7 @@ grid.appendChild(card)});
 homeView.style.display='none';storeView.style.display='flex';backBtn.style.display='none';headerTitle.textContent=store.name;
 const open=visibleItems(store).filter(i=>!i.done).length;headerSub.style.display='block';headerSub.textContent=open+' openstaand';
 const list=document.getElementById('itemsList');list.innerHTML='';
-if(!visibleItems(store).length){const e=document.createElement('div');e.className='card';e.style.textAlign='center';e.style.color='#9aa7c2';e.textContent='Nog geen artikelen in '+store.name+'.';list.appendChild(e)}
+if(!visibleItems(store).length){const e=document.createElement('div');e.className='card';e.style.textAlign='center';e.style.color='#9aa7c2';e.textContent='Nog geen artikelen in '+store.name+'. Tik op + of gebruik Spraak.';list.appendChild(e)}
 else visibleItems(store).forEach(item=>{const row=document.createElement('div');row.className='item-row';
 const left=document.createElement('div');left.className='item-left';
 left.innerHTML='<span class="checkbox'+(item.done?' checked':'')+'">'+(item.done?'✓':'')+'</span><span class="item-text'+(item.done?' checked':'')+'">'+escapeHtml(item.name)+(item.qty?'<span class="item-qty">'+escapeHtml(item.qty)+'</span>':'')+'</span>';
@@ -462,26 +525,26 @@ c=c.replace(/[.!?]+$/,'').replace(/\s+/g,' ').trim();
 return c?c.charAt(0).toUpperCase()+c.slice(1):'';
 }
 function handleVoice(raw){
-const text=(raw||'').toLowerCase().trim();if(!text)return;
+const text=(raw||'').toLowerCase().trim();if(!text)return;addVoiceBubble('user',raw);
 if(text==='stop'||text==='klaar'||text==='stoppen'){waitingForStore=false;pendingItem='';stopMic();return}
 if(waitingForStore&&pendingItem){const st=findStoreByText(text);
-if(st){addItem(st.id,pendingItem,'');speak('Gedaan');waitingForStore=false;pendingItem=''}
+if(st){addItem(st.id,pendingItem,'');showToast(pendingItem+' toegevoegd aan '+st.name);speak('Gedaan');waitingForStore=false;pendingItem=''}
 else if(text.includes('zet ')){/* nieuwe opdracht gaat voor */}
-else return;
+else{addVoiceBubble('app','Die winkel ken ik niet. Zeg bijvoorbeeld: '+visibleStores().map(function(x){return x.name}).join(', ')+'.');return}
 if(!waitingForStore)return}
-const m=text.match(/\bzet\b/);if(!m)return;
+const m=text.match(/\bzet\b/);if(!m){if(!waitingForStore)addVoiceBubble('app','Zeg bijvoorbeeld: zet melk in de lijst.');return}
 let cmd=text.slice(m.index+3).trim();
 const st=findStoreByText(cmd);
 const spokenItem=cleanItem(cmd,st);
 if(!spokenItem)return;
 const item=findCatalogProduct(spokenItem);
 if(!item){showToast('Product niet gevonden: "'+spokenItem+'". Zeg opnieuw.');speak('Product niet gevonden. Zeg opnieuw.');return}
-if(st){addItem(st.id,item,'');speak('Gedaan');return}
+if(st){addItem(st.id,item,'');showToast(item+' toegevoegd aan '+st.name);speak('Gedaan');return}
 pendingItem=item;waitingForStore=true;showToast('Bij welke winkel?');speak('Bij welke winkel?');
 }
 var micRestartTimer=null,micInterim='',micLastHandled='',micLastAt=0,micStartedOnce=false;
 function isIOSDevice(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
-function stopMic(){stopFeedbackAudio();if(isListening){isListening=false;clearTimeout(micRestartTimer);document.getElementById('micBtn').classList.remove('listening');try{if(recognition)recognition.stop()}catch(e){}showToast('Microfoon uit')}}
+function stopMic(){stopFeedbackAudio();clearVoiceInterim();setVoiceChatStatus('Spraak uit',false);if(isListening){isListening=false;addVoiceBubble('app','Microfoon uit.');scheduleVoiceChatClose(9000);clearTimeout(micRestartTimer);document.getElementById('micBtn').classList.remove('listening');try{if(recognition)recognition.stop()}catch(e){}showToast('Microfoon uit')}}
 function handleVoiceOnce(t){var now=Date.now();if(t===micLastHandled&&now-micLastAt<4000)return;micLastHandled=t;micLastAt=now;handleVoice(t)}
 function startRecognition(){
  if(audioPlaying)return;
@@ -493,13 +556,13 @@ function startRecognition(){
  recognition.continuous=!isIOSDevice();recognition.interimResults=true;
  try{recognition.maxAlternatives=3}catch(e){}
  micInterim='';
- recognition.onstart=function(){micBtn.classList.add('listening');if(!micStartedOnce){micStartedOnce=true;showToast('Luisteren… zeg "zet … in de lijst"')}};
- recognition.onresult=function(e){var finalT='';for(var i=e.resultIndex;i<e.results.length;i++){var r=e.results[i];if(r.isFinal)finalT+=r[0].transcript;else micInterim=r[0].transcript}
+ recognition.onstart=function(){micBtn.classList.add('listening');setVoiceChatStatus('Luisteren…',true);if(!micStartedOnce){micStartedOnce=true;addVoiceBubble('app','Ik luister. Zeg: zet melk in de lijst.');showToast('Luisteren… zeg "zet … in de lijst"')}};
+ recognition.onresult=function(e){var finalT='';for(var i=e.resultIndex;i<e.results.length;i++){var r=e.results[i];if(r.isFinal)finalT+=r[0].transcript;else{micInterim=r[0].transcript;if(micInterim.trim())addVoiceBubble('user',micInterim.trim(),true)}}
   if(finalT.trim()){micInterim='';handleVoiceOnce(finalT.trim())}};
  recognition.onerror=function(e){var err=e&&e.error;
   if(err==='not-allowed'||err==='service-not-allowed'){isListening=false;clearTimeout(micRestartTimer);micBtn.classList.remove('listening');
-   showToast(isIOSDevice()?'Microfoon geweigerd: sta microfoon toe in Safari (aA → Website-instellingen) en probeer opnieuw':'Geen microfoon-toestemming')}
-  else if(err==='audio-capture'){showToast('Geen microfoon gevonden')}
+   var m=isIOSDevice()?'Microfoon geweigerd. Sta microfoon toe in Safari: aA → Website-instellingen → Microfoon.':'Geen microfoon-toestemming. Sta de microfoon toe en probeer opnieuw.';addVoiceBubble('app',m);setVoiceChatStatus('Microfoon geweigerd',false);showToast(m)}
+  else if(err==='audio-capture'){addVoiceBubble('app','Geen microfoon gevonden.');showToast('Geen microfoon gevonden')}
   /* no-speech / aborted / network: onend herstart vanzelf */};
  recognition.onend=function(){
   /* iOS levert soms alleen interim-resultaten: verwerk die alsnog. */
@@ -514,18 +577,18 @@ function toggleMic(){
  if(!SpeechRec){
   /* iPhone-beginscherm-app heeft vaak geen spraakherkenning: val terug op
      dicteren via het iOS-toetsenbord in het toevoegveld. */
-  openAddModal('');showToast('Tik op 🎙 op het toetsenbord en spreek het product in');return}
- try{isListening=true;micStartedOnce=false;document.getElementById('micBtn').classList.add('listening');
-  if(isIOSDevice()&&!window.AndroidTts){showToast('Ik luister… zeg "zet … in de lijst"');playFeedbackClip('luisteren',function(){if(isListening)try{startRecognition()}catch(e){isListening=false;document.getElementById('micBtn').classList.remove('listening')}},false)}
+  addVoiceBubble('app','Spraakherkenning werkt hier niet. Tik op 🎙 op het toetsenbord en spreek het product in.');openAddModal('');showToast('Tik op 🎙 op het toetsenbord en spreek het product in');return}
+ try{isListening=true;micStartedOnce=false;openVoiceChat();setVoiceChatStatus('Luisteren…',true);document.getElementById('micBtn').classList.add('listening');
+  if(isIOSDevice()&&!window.AndroidTts){micStartedOnce=true;addVoiceBubble('app','Ik luister. Zeg: zet melk in de lijst.');showToast('Ik luister… zeg "zet … in de lijst"');playFeedbackClip('luisteren',function(){if(isListening)try{startRecognition()}catch(e){isListening=false;document.getElementById('micBtn').classList.remove('listening')}},false)}
   else startRecognition()}
- catch(e){isListening=false;document.getElementById('micBtn').classList.remove('listening');showToast('Microfoon starten lukte niet, probeer opnieuw')}
+ catch(e){isListening=false;document.getElementById('micBtn').classList.remove('listening');addVoiceBubble('app','Microfoon starten lukte niet. Probeer opnieuw.');setVoiceChatStatus('Spraak uit',false);showToast('Microfoon starten lukte niet, probeer opnieuw')}
 }
 function init(){
 try{loadState();render()}catch(err){console.error(err);render()}
 bindAutocomplete(document.getElementById('modalItemInput'),document.getElementById('modalSuggestions'));
 bindAutocomplete(document.getElementById('offerInput'),document.getElementById('offerSuggestions'));
 document.getElementById('backBtn').addEventListener('click',()=>{activeStoreId=null;render()}); document.getElementById('homeBtn').addEventListener('click',()=>{document.querySelectorAll('.modal-backdrop.open').forEach(m=>m.classList.remove('open'));if(typeof closeStoreMenu==='function')closeStoreMenu();activeStoreId=null;render();window.scrollTo({top:0,behavior:'smooth'})});
-document.getElementById('micBtn').addEventListener('click',toggleMic);
+document.getElementById('micBtn').addEventListener('click',toggleMic);document.getElementById('voiceChatClose').addEventListener('click',function(){var el=voiceChatEl();if(el)el.classList.remove('open')});
 const modal=document.getElementById('addItemModal'),sel=document.getElementById('modalStoreSelect'),mItem=document.getElementById('modalItemInput'),mQty=document.getElementById('modalQtyInput');
 window.openAddModal=function(prefill){sel.innerHTML='';visibleStores().forEach(s=>{const o=document.createElement('option');o.value=s.id;o.textContent=s.name;if(activeStoreId&&s.id===activeStoreId)o.selected=true;sel.appendChild(o)});mItem.value=prefill||'';mQty.value='';modal.classList.add('open');setTimeout(()=>mItem.focus(),50)};
 document.getElementById('headerAddBtn').addEventListener('click',()=>openAddModal(''));
@@ -713,7 +776,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=33',{updateViaCache:'none'}).catch(function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=38',{updateViaCache:'none'}).catch(function(){})})}
 (function(){var standalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
 var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 if(isIOS&&!standalone){var h=document.getElementById('installHint');if(h)h.style.display='block'}})();
