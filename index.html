@@ -191,7 +191,7 @@ button:active{transform:scale(.96)}
 /* v5.5: Muse-animatie bovenin, zoals screenshot-kaart
    (roze kader relaxen, blauw kader bezig) */
 .voice-chat{max-height:min(80vh,700px)}
-/* v6.4: ballontekst onder de avatar, niet in/over het beeld */
+/* v6.5: ballontekst onder de avatar, niet in/over het beeld */
 .voice-chat-list{max-height:calc(min(80vh,700px) - 292px)}
 .muse-stage{display:block;position:relative;padding:0 0 12px}
 .muse-wrap{width:50%;height:min(18vh,134px);margin:0 auto;border-radius:18px;padding:6px;background:linear-gradient(160deg,#fde7f3,#f9a8d4);box-shadow:0 14px 34px rgba(0,0,0,.45);transition:background .5s;overflow:hidden}
@@ -236,7 +236,7 @@ button:active{transform:scale(.96)}
 <button id="deleteStoreBtn" class="btn-ghost" style="color:#fca5a5;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.12);align-self:center">🗑 Winkel verwijderen</button>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v6.4 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v6.5 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">Artikel toevoegen</h2>
@@ -384,7 +384,9 @@ var voiceChatTimer=null,voiceInterimRow=null,voiceChatClosed=true;
    niet getypt, geen ballon, geen antwoord. Typen alleen vanaf "zet"
    tot en met "Gedaan" (inclusief het antwoord op "Bij welke winkel?"). */
 var voiceCapturing=false;
-function voiceTriggerIndex(text){var m=String(text||'').toLowerCase().match(/\bzet\b/);return m?m.index:-1}
+/* v6.5 coulance: "set"/slissen telt ook als "zet" */
+function voiceTriggerMatch(text){var m=String(text||'').toLowerCase().match(/\b(zet|set|sed|zeth|seth|zjet|sjet|tsjet|zette|sette|zed)\b/);return m?{index:m.index,length:m[1].length}:null}
+function voiceTriggerIndex(text){var m=voiceTriggerMatch(text);return m?m.index:-1}
 function startVoiceCapture(){voiceCapturing=true;var b=document.getElementById('micBtn');if(b)b.classList.add('capturing');museTyping();setVoiceChatStatus('Luisteren…',true)}
 function endVoiceCapture(){voiceCapturing=false;var b=document.getElementById('micBtn');if(b)b.classList.remove('capturing');clearVoiceInterim();if(isListening&&!voiceChatClosed){setMuseState('idle');setVoiceChatStatus('Wacht op “zet”…',true)}}
 function voiceChatEl(){return document.getElementById('voiceChat')}
@@ -468,8 +470,16 @@ var FEEDBACK_CLIPS={gedaan:'data:audio/mpeg;base64,SUQzBAAAAAAIKVRYWFgAAAAWAAADY
 function pickVoice(){try{var vs=window.speechSynthesis?speechSynthesis.getVoices():[];nlVoice=vs.filter(function(v){return /^nl/i.test(v.lang)})[0]||null}catch(e){}}
 if('speechSynthesis' in window){pickVoice();try{speechSynthesis.onvoiceschanged=pickVoice}catch(e){}}
 function ensureFeedbackAudio(){if(!feedbackAudio){feedbackAudio=new Audio();feedbackAudio.preload='auto';feedbackAudio.playsInline=true;try{feedbackAudio.setAttribute('playsinline','')}catch(e){}}return feedbackAudio}
+/* v6.5 iOS: Muse begon pas later te praten omdat het eerste geluid pas
+   bij de tik werd geladen/gedecodeerd. Nu worden alle vaste zinnen bij
+   het openen al gedecodeerd (WebAudio) en speelt de eerste zin direct
+   in de tik zelf. */
+var feedbackBuffers={},feedbackSource=null;
+function ensureAudioCtx(){try{var AC=window.AudioContext||window.webkitAudioContext;if(AC&&!audioCtx)audioCtx=new AC()}catch(e){}return audioCtx}
+function preloadFeedbackClips(){var ctx=ensureAudioCtx();if(!ctx||!ctx.decodeAudioData)return;Object.keys(FEEDBACK_CLIPS).forEach(function(k){if(feedbackBuffers[k])return;try{var b64=String(FEEDBACK_CLIPS[k]).split(',')[1]||'';var bin=atob(b64);var buf=new ArrayBuffer(bin.length);var view=new Uint8Array(buf);for(var i=0;i<bin.length;i++)view[i]=bin.charCodeAt(i);var pr=ctx.decodeAudioData(buf,function(decoded){feedbackBuffers[k]=decoded},function(){});if(pr&&pr.then)pr.then(function(decoded){if(decoded)feedbackBuffers[k]=decoded}).catch(function(){})}catch(e){}})}
+setTimeout(preloadFeedbackClips,0);
 function unlockAudio(){
- try{var AC=window.AudioContext||window.webkitAudioContext;if(AC){if(!audioCtx)audioCtx=new AC();if(audioCtx.state==='suspended'&&audioCtx.resume)audioCtx.resume()}}catch(e){}
+ try{ensureAudioCtx();if(audioCtx&&audioCtx.state==='suspended'&&audioCtx.resume)audioCtx.resume();preloadFeedbackClips()}catch(e){}
  try{if('speechSynthesis' in window)speechSynthesis.resume()}catch(e){}
  /* Geen stille utterance meer: die bleef op iOS in de wachtrij hangen
     en blokkeerde daarna de echte zin. Het eerste echte geluid is
@@ -479,17 +489,19 @@ document.addEventListener('pointerdown',unlockAudio);
 document.addEventListener('touchend',unlockAudio);
 function pauseMicForAudio(){if(isListening&&!micPausedForAudio){micPausedForAudio=true;clearTimeout(micRestartTimer);try{if(recognition)recognition.stop()}catch(e){}}}
 function resumeMicAfterAudio(){if(micPausedForAudio){micPausedForAudio=false;if(isListening){clearTimeout(micRestartTimer);micRestartTimer=setTimeout(function(){if(isListening&&!audioPlaying)try{startRecognition()}catch(e){}},180)}}}
-function stopFeedbackAudio(){audioPlaying=false;micPausedForAudio=false;try{if(feedbackAudio){feedbackAudio.pause();feedbackAudio.removeAttribute('src');feedbackAudio.load()}}catch(e){}}
+function stopFeedbackAudio(){audioPlaying=false;micPausedForAudio=false;try{if(feedbackSource){feedbackSource.onended=null;feedbackSource.stop();feedbackSource=null}}catch(e){}try{if(feedbackAudio){feedbackAudio.pause();feedbackAudio.removeAttribute('src');feedbackAudio.load()}}catch(e){}}
 function playFeedbackClip(key,after,pauseMic){
  var src=FEEDBACK_CLIPS[key];if(!src){if(after)after();return}
  if(pauseMic)pauseMicForAudio();
  var a=ensureFeedbackAudio(),done=false;
  audioPlaying=true;
  var finish=function(){if(done)return;done=true;audioPlaying=false;try{a.onended=null;a.onerror=null}catch(e){}if(pauseMic)resumeMicAfterAudio();if(after)after()};
- try{a.pause();a.src=src;a.volume=0.9;a.muted=false;a.currentTime=0;
+ var ctx=ensureAudioCtx();
+ if(ctx&&feedbackBuffers[key]){try{if(ctx.state==='suspended'&&ctx.resume)ctx.resume();var gain=ctx.createGain();gain.gain.value=0.95;gain.connect(ctx.destination);feedbackSource=ctx.createBufferSource();feedbackSource.buffer=feedbackBuffers[key];feedbackSource.connect(gain);feedbackSource.onended=finish;feedbackSource.start(0);setTimeout(finish,(feedbackBuffers[key].duration||2)*1000+1500);return}catch(e){}}
+ preloadFeedbackClips();
+ try{a.pause();if(a.src!==src)a.src=src;a.volume=0.95;a.muted=false;if(a.readyState>=1)try{a.currentTime=0}catch(e){}
   a.onended=finish;a.onerror=finish;
-  var p=a.play();if(p&&p.catch)p.catch(function(){finish()});
-  /* Veiligheid: nooit blijven hangen als ended uitblijft. */
+  var p=a.play();if(p&&p.catch)p.catch(function(){setTimeout(function(){try{var p2=a.play();if(p2&&p2.catch)p2.catch(function(){finish()})}catch(e){finish()}},180)});
   setTimeout(finish,6000);
  }catch(e){finish()}}
 function speak(text){
@@ -500,7 +512,7 @@ function speak(text){
  if(key&&!window.AndroidTts){playFeedbackClip(key,null,true);return}
  if(window.AndroidTts){try{speechSynthesis.speak(new SpeechSynthesisUtterance(text))}catch(e){}return}
  try{if(!('speechSynthesis' in window))return;pickVoice();pauseMicForAudio();
-  var say=function(){try{speechSynthesis.resume();var u=new SpeechSynthesisUtterance(text);u.lang='nl-NL';if(nlVoice)u.voice=nlVoice;u.rate=1;u.volume=1;lastUtterance=u;u.onend=function(){resumeMicAfterAudio()};u.onerror=function(){resumeMicAfterAudio()};speechSynthesis.speak(u);setTimeout(resumeMicAfterAudio,5000)}catch(e){resumeMicAfterAudio()}};
+  var say=function(){try{speechSynthesis.resume();var u=new SpeechSynthesisUtterance(text);u.lang='nl-NL';if(nlVoice)u.voice=nlVoice;u.rate=1;u.volume=1;lastUtterance=u;u.onend=function(){resumeMicAfterAudio()};u.onerror=function(){resumeMicAfterAudio()};speechSynthesis.speak(u);setTimeout(function(){try{if(!speechSynthesis.speaking&&!speechSynthesis.pending&&isListening)speechSynthesis.speak(u)}catch(e){}},450);setTimeout(resumeMicAfterAudio,6000)}catch(e){resumeMicAfterAudio()}};
   if(speechSynthesis.speaking||speechSynthesis.pending){speechSynthesis.cancel();setTimeout(say,120)}else say();
  }catch(e){resumeMicAfterAudio()}}
 function escapeHtml(str){return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
@@ -599,7 +611,8 @@ function addProductToCatalog(name){const c=(name||'').trim();if(!c)return;if(!ge
 // Spraak: alleen bestaande catalogusproducten toevoegen, nooit zelf verzinnen.
 // "mag gi" -> Maggi (spaties/leestekens weg), kleine uitspraakfout -> catalogusnaam.
 function normalizeProductKey(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'')}
-function productEditDistance(a,b){const m=a.length,n=b.length;if(Math.abs(m-n)>2)return 99;let prev=[];for(let j=0;j<=n;j++)prev[j]=j;for(let i=1;i<=m;i++){let cur=[i];for(let j=1;j<=n;j++){cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1))}prev=cur}return prev[n]}
+function phoneticKey(s){return normalizeProductKey(s).replace(/ph/g,'f').replace(/th/g,'t').replace(/ch/g,'g').replace(/ij/g,'ei').replace(/ou/g,'au').replace(/z/g,'s').replace(/v/g,'f').replace(/d$/,'t').replace(/c(?=[aou])/g,'k').replace(/c/g,'s').replace(/(.)\1+/g,'$1')}
+function productEditDistance(a,b){const m=a.length,n=b.length;if(Math.abs(m-n)>3)return 99;let prev=[];for(let j=0;j<=n;j++)prev[j]=j;for(let i=1;i<=m;i++){let cur=[i];for(let j=1;j<=n;j++){cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1))}prev=cur}return prev[n]}
 function findCatalogProduct(spoken){
  const key=normalizeProductKey(spoken);if(!key)return '';
  const all=getAllProducts();
@@ -608,10 +621,13 @@ function findCatalogProduct(spoken){
  const stripped=String(spoken||'').toLowerCase().replace(/^\s*(\d+|een|twee|drie|vier|vijf|zes|zeven|acht|negen|tien)\s+(pak|pakken|fles|flessen|blik|blikken|zak|zakken|doos|dozen|stuk|stuks)?\s*/,'');
  const key2=normalizeProductKey(stripped);
  if(key2&&key2!==key){for(const p of all){if(normalizeProductKey(p)===key2)return p}}
+ // Coulance slissen/moeilijker praten: klankgelijk (s/z, f/v, ij/ei) telt.
+ const pk=phoneticKey(spoken);const phon=all.filter(p=>phoneticKey(p)===pk);
+ if(phon.length===1)return phon[0];
  // Kleine herkenningsfout: alleen unieke dichtstbijzijnde catalogusnaam.
  let best='',bestDist=99,secondDist=99;
- for(const p of all){const d=productEditDistance(key,normalizeProductKey(p));if(d<bestDist){secondDist=bestDist;bestDist=d;best=p}else if(d<secondDist){secondDist=d}}
- const maxDist=key.length<=4?1:(key.length<=8?2:2);
+ for(const p of all){const d=Math.min(productEditDistance(key,normalizeProductKey(p)),productEditDistance(pk,phoneticKey(p)));if(d<bestDist){secondDist=bestDist;bestDist=d;best=p}else if(d<secondDist){secondDist=d}}
+ const maxDist=key.length<=4?1:(key.length<=7?2:3);
  if(best&&bestDist<=maxDist&&bestDist<secondDist)return best;
  return '';
 }
@@ -661,6 +677,9 @@ function cleanSpokenStoreName(raw){
  if(!n||/^(ja|nee|neen|stop|lijst|de lijst)$/.test(n))return '';
  const canon=CANONICAL_STORES[normStoreName(n)];
  if(canon)return canon;
+ /* coulance: sjumbo/lidel/sbar -> bekende winkel */
+ var _nk=normStoreName(n).replace(/sj/g,'j').replace(/z/g,'s');
+ for(var _k in CANONICAL_STORES){var _ck=_k.replace(/z/g,'s');if(Math.abs(_ck.length-_nk.length)<=1&&productEditDistance(_nk,_ck)<=1&&_nk.length>=4)return CANONICAL_STORES[_k]}
  return n.split(' ').slice(0,4).map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
 }
 function ensureStoreByName(raw){
@@ -707,10 +726,10 @@ function parseConfirmAnswer(raw){
   .replace(/\b(?:zeg|antwoord)\s+ja\s+of\s+nee\b/g,' ')
   .replace(/\bja\s+of\s+nee\b/g,' ')
   .replace(/\s+/g,' ').trim();
- var re=/\b(niet toevoegen|laat maar|annuleren|annuleer|neen|nee|niet|voeg toe|doe maar|ja graag|jawel|ja|graag|zeker|prima|oké|oke|toevoegen)\b/g,m,last='';
+ var re=/\b(niet toevoegen|laat maar|annuleren|annuleer|neen|nee|neeh|ne|niet|voeg toe|doe maar|ja graag|jawel|sja|tja|jah|ja|graag|zeker|prima|oké|oke|toevoegen)\b/g,m,last='';
  while((m=re.exec(ans))!==null)last=m[1];
  if(!last)return{answer:'',shown:'',cleaned:ans};
- var no=/^(niet toevoegen|laat maar|annuleren|annuleer|neen|nee|niet)$/.test(last);
+ var no=/^(niet toevoegen|laat maar|annuleren|annuleer|neen|nee|neeh|ne|niet)$/.test(last);
  return{answer:no?'no':'yes',shown:last,cleaned:ans};
 }
 function handleVoice(raw){
@@ -722,8 +741,8 @@ function handleVoice(raw){
  }else if(waitingForStore&&pendingItem&&voiceTriggerIndex(text)<0){
   shown=original; /* antwoord op "Bij welke winkel?" hoort bij de opdracht */
  }else{
-  const idx=voiceTriggerIndex(text);
-  if(idx>=0){shown=original.slice(idx);cmdText=text.slice(idx+3).trim();waitingForStore=false;pendingItem='';waitingForConfirm=false;pendingUnknownItem='';pendingUnknownStoreId=''}
+  const _tm=voiceTriggerMatch(text);const idx=_tm?_tm.index:-1;
+  if(idx>=0){shown='zet'+original.slice(idx+_tm.length);cmdText=text.slice(idx+_tm.length).trim();waitingForStore=false;pendingItem='';waitingForConfirm=false;pendingUnknownItem='';pendingUnknownStoreId=''}
   else if(voiceCapturing){shown=original;cmdText=text} /* vervolg na alleen "zet" */
   else return; /* geen "zet": niet meeluisteren, niets typen, geen antwoord */
  }
@@ -779,10 +798,11 @@ function startRecognition(){
  try{recognition.maxAlternatives=3}catch(e){}
  micInterim='';
  recognition.onstart=function(){if(!isListening||voiceChatClosed)return;micActivity();micBtn.classList.add('listening');setVoiceChatStatus(voiceCapturing?'Luisteren…':'Wacht op “zet”…',true);micStartedOnce=true};
- recognition.onresult=function(e){if(!isListening||voiceChatClosed)return;micActivity();micEmptyEnds=0;var finalT='';for(var i=e.resultIndex;i<e.results.length;i++){var r=e.results[i];if(r.isFinal)finalT+=r[0].transcript;else{var it=r[0].transcript||'';var zidx=voiceTriggerIndex(it);
+ function pickAlt(r){var best=(r[0]&&r[0].transcript)||'',bs=-1;for(var j=0;j<r.length;j++){var t=(r[j]&&r[j].transcript)||'';var sc=0;if(voiceTriggerIndex(t)>=0)sc+=4;if(waitingForConfirm&&parseConfirmAnswer(t).answer)sc+=4;if(waitingForStore&&findStoreByText(t.toLowerCase()))sc+=3;if(/\bstop(pen)?\b/i.test(t))sc+=2;if(sc>bs){bs=sc;best=t}}return best}
+ recognition.onresult=function(e){if(!isListening||voiceChatClosed)return;micActivity();micEmptyEnds=0;var finalT='';for(var i=e.resultIndex;i<e.results.length;i++){var r=e.results[i];if(r.isFinal)finalT+=pickAlt(r);else{var it=pickAlt(r)||'';var zidx=voiceTriggerIndex(it);
    if(waitingForConfirm){var _cp=parseConfirmAnswer(it);micInterim=_cp.shown;if(_cp.shown){startVoiceCapture();addVoiceBubble('user',_cp.shown,true)}else clearVoiceInterim()}
    else if(waitingForStore||voiceCapturing){micInterim=it;if(it.trim()){startVoiceCapture();addVoiceBubble('user',it.trim(),true)}}
-   else if(zidx>=0){micInterim=it.slice(zidx);startVoiceCapture();if(micInterim.trim())addVoiceBubble('user',micInterim.trim(),true)}
+   else if(zidx>=0){var _zm=voiceTriggerMatch(it);micInterim='zet'+it.slice(zidx+(_zm?_zm.length:3));startVoiceCapture();if(micInterim.trim())addVoiceBubble('user',micInterim.trim(),true)}
    else{if(/\bstop(pen)?\b/i.test(it)){stopMic();return}micInterim=''}}}
   if(finalT.trim()){micInterim='';handleVoiceOnce(finalT.trim())}};
  recognition.onerror=function(e){if(!isListening||voiceChatClosed)return;var err=e&&e.error;
