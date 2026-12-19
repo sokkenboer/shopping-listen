@@ -100,11 +100,11 @@ body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px 
 <div id="itemsList" class="items-list"></div>
 </section>
 <div id="installHint" class="card" style="display:none;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v1.8 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v1.9 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">Artikel toevoegen</h2>
-<div class="input-wrap"><input id="modalItemInput" class="input" type="text" placeholder="Typ artikel (met voorspelling)..." autocomplete="off" /><div id="modalSuggestions" class="suggestions"></div></div>
+<div class="input-wrap"><input id="modalItemInput" class="input" type="text" placeholder="Typ artikel (met voorspelling)..." autocomplete="on" autocorrect="on" autocapitalize="words" spellcheck="true" /><div id="modalSuggestions" class="suggestions"></div></div>
 <input id="modalQtyInput" class="input" type="text" placeholder="Aantal (optioneel)" autocomplete="off" />
 <select id="modalStoreSelect" class="select"></select>
 <div class="modal-actions"><button id="cancelAddItemModal" class="btn-ghost" style="flex:1">Annuleren</button><button id="saveAddItemModal" class="btn-primary" style="flex:1">Toevoegen</button></div>
@@ -130,7 +130,7 @@ body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px 
 <div id="offersModal" class="modal-backdrop"><div class="modal offers-modal">
 <h2 style="font-size:1.1rem">🏷️ Aanbiedingen zoeken</h2>
 <p style="color:var(--text-muted);font-size:.86rem">Alleen winkels binnen <b style="color:var(--text)">10 km</b>. Aanbiedingen via <a href="https://www.prijsprofeet.nl" target="_blank" rel="noopener" style="color:var(--accent-cyan)">PrijsProfeet</a>, gesorteerd op kiloprijs.</p>
-<input id="offerInput" class="input" type="text" placeholder="Zoek artikel, bv. kaas of biefstuk" autocomplete="off" />
+<div class="input-wrap"><input id="offerInput" class="input" type="text" placeholder="Zoek artikel, bv. kaas of biefstuk" autocomplete="on" autocorrect="on" autocapitalize="words" spellcheck="true" /><div id="offerSuggestions" class="suggestions"></div></div>
 <input id="offerPlaceInput" class="input" type="text" placeholder="Postcode of plaats (leeg = mijn locatie)" autocomplete="off" />
 <button id="offerSearchBtn" class="btn-primary">Zoek aanbiedingen</button>
 <p id="offerStatus" style="color:var(--text-muted);font-size:.86rem"></p>
@@ -197,7 +197,7 @@ function addProductToCatalog(name){const c=(name||'').trim();if(!c)return;if(!ge
 function bindAutocomplete(inputEl,listEl){
 function update(){const q=inputEl.value.trim().toLowerCase();listEl.innerHTML='';if(!q){listEl.classList.remove('open');return}
 const all=getAllProducts();
-all.filter(p=>p.toLowerCase().includes(q)).slice(0,8).forEach(m=>{const d=document.createElement('div');d.className='suggestion-item';d.textContent=m;d.addEventListener('click',()=>{inputEl.value=m;listEl.classList.remove('open');inputEl.focus()});listEl.appendChild(d)});
+all.filter(p=>p.toLowerCase().includes(q)).sort((a,b)=>(a.toLowerCase().startsWith(q)?0:1)-(b.toLowerCase().startsWith(q)?0:1)).slice(0,8).forEach(m=>{const d=document.createElement('div');d.className='suggestion-item';d.textContent=m;d.addEventListener('click',()=>{inputEl.value=m;listEl.classList.remove('open');inputEl.focus()});listEl.appendChild(d)});
 if(!all.some(p=>p.toLowerCase()===q)){const d=document.createElement('div');d.className='suggestion-item';d.innerHTML='<span>'+escapeHtml(inputEl.value.trim())+'</span><span class="suggestion-badge">+ aan lijst</span>';d.addEventListener('click',()=>{addProductToCatalog(inputEl.value.trim());listEl.classList.remove('open');showToast('Toegevoegd aan voorspellingen')});listEl.appendChild(d)}
 listEl.classList.add('open')}
 inputEl.addEventListener('input',update);inputEl.addEventListener('focus',update);
@@ -275,6 +275,7 @@ catch(e){isListening=false;micBtn.classList.remove('listening')}
 function init(){
 try{loadState();render()}catch(err){console.error(err);render()}
 bindAutocomplete(document.getElementById('modalItemInput'),document.getElementById('modalSuggestions'));
+bindAutocomplete(document.getElementById('offerInput'),document.getElementById('offerSuggestions'));
 document.getElementById('backBtn').addEventListener('click',()=>{activeStoreId=null;render()});
 document.getElementById('micBtn').addEventListener('click',toggleMic);
 const modal=document.getElementById('addItemModal'),sel=document.getElementById('modalStoreSelect'),mItem=document.getElementById('modalItemInput'),mQty=document.getElementById('modalQtyInput');
@@ -322,10 +323,11 @@ async function placeCoords(place){
 }
 function myCoords(){
  return new Promise((resolve,reject)=>{
-  if(window.AndroidOffers&&AndroidOffers.location){pendingOffers={resolve,reject};AndroidOffers.location();setTimeout(()=>{if(pendingOffers){pendingOffers=null;reject(new Error('locatie timeout'))}},20000);return}
+  try{const c=JSON.parse(localStorage.getItem('shopping_list_coords')||'null');if(c&&c.lat!=null&&c.lon!=null){resolve({lat:c.lat,lon:c.lon});return}}catch(e){}
+  if(window.AndroidOffers&&AndroidOffers.location){pendingOffers={resolve:v=>{try{localStorage.setItem('shopping_list_coords',JSON.stringify(v))}catch(e){}resolve(v)},reject};AndroidOffers.location();setTimeout(()=>{if(pendingOffers){pendingOffers=null;reject(new Error('locatie timeout'))}},20000);return}
   try{if(localStorage.getItem('shopping_list_loc_denied')==='1'){reject(new Error('locatie geweigerd'));return}}catch(e){}
   if(!navigator.geolocation){reject(new Error('geen locatie'));return}
-  navigator.geolocation.getCurrentPosition(p=>{try{localStorage.removeItem('shopping_list_loc_denied')}catch(e){}resolve({lat:p.coords.latitude,lon:p.coords.longitude})},e=>{try{if(e&&e.code===1)localStorage.setItem('shopping_list_loc_denied','1')}catch(_){}reject(e)},{timeout:15000,maximumAge:300000});
+  navigator.geolocation.getCurrentPosition(p=>{try{localStorage.removeItem('shopping_list_loc_denied');localStorage.setItem('shopping_list_coords',JSON.stringify({lat:p.coords.latitude,lon:p.coords.longitude}))}catch(e){}resolve({lat:p.coords.latitude,lon:p.coords.longitude})},e=>{try{if(e&&e.code===1)localStorage.setItem('shopping_list_loc_denied','1')}catch(_){}reject(e)},{timeout:15000,maximumAge:300000});
  });
 }
 window.__locationEvent=function(ev){if(!pendingOffers)return;const p=pendingOffers;pendingOffers=null;if(ev.lat!=null)p.resolve({lat:ev.lat,lon:ev.lon});else p.reject(new Error(ev.error||'locatie geweigerd'))};
