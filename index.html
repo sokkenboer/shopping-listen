@@ -389,10 +389,13 @@ function itemGroup(name){
  const n=String(name||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
  /* diepvries eerst: diepvriespizza hoort niet bij brood/pasta */
  const order=[10,9,8,11,12,13,5,7,1,2,3,0,4,6];
- for(const gi of order){const g=ITEM_GROUPS[gi];for(const k of g[1]){const kk=k.normalize('NFD').replace(/[\u0300-\u036f]/g,'');if(n.includes(kk))return gi}}
- return 14;
+ for(const gi of order){const g=ITEM_GROUPS[gi];for(const k of g[1]){const kk=k.normalize('NFD').replace(/[\u0300-\u036f]/g,'');if(n.includes(kk))return ITEM_GROUP_RANK[gi]}}
+ return 7;
 }
-const ITEM_GROUP_NAMES=ITEM_GROUPS.map(g=>g[0]).concat(['📦 Overig']);
+/* Roberts volgorde: groente & fruit, vlees, brood, zuivel, diepvries,
+   snacks, drank, diversen (rest, alfabetisch) */
+const ITEM_GROUP_RANK={0:0,3:1,1:2,2:3,10:4,7:5,8:6,9:6,4:7,5:7,6:7,11:7,12:7,13:7};
+const ITEM_GROUP_NAMES=['🥦 Groente & fruit','🥩 Vlees, vis & vega','🍞 Brood & bakkerij','🥛 Zuivel, kaas & eieren','❄️ Diepvries','🍫 Snacks, snoep & koek','🥤 Drank','📦 Diversen'];
 function visibleItems(s){return s.items.filter(i=>!i.deleted).slice().sort((a,b)=>(itemGroup(a.name)-itemGroup(b.name))||String(a.name||'').localeCompare(String(b.name||''),'nl',{sensitivity:'base'})||String(a.qty||'').localeCompare(String(b.qty||''),'nl'))}
 function payloadJson(){return JSON.stringify({v:1,stores:stores,customProducts:customProducts})}
 function scheduleSync(){if(!shareCode||applyingSync||!window.AndroidSync)return;clearTimeout(syncTimer);syncTimer=setTimeout(()=>doSync(false),1200)}
