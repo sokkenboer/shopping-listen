@@ -54,6 +54,7 @@ body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px 
 .suggestion-badge{font-size:.72rem;color:var(--accent-cyan)}
 .btn-primary{width:100%;padding:12px 16px;border:none;border-radius:14px;font-size:.96rem;font-weight:700;color:#fff;cursor:pointer;background:linear-gradient(135deg,var(--accent-cyan),var(--accent-blue),var(--accent-purple))}
 .items-list{display:flex;flex-direction:column;gap:8px}
+.item-group{font-weight:800;color:#7dd3fc;margin:14px 2px 2px;font-size:15px}
 .item-row{background:var(--bg-card);border:1px solid var(--border);border-radius:16px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .item-left{display:flex;align-items:center;gap:12px;flex:1;min-width:0;cursor:pointer}
 .checkbox{width:24px;height:24px;border-radius:8px;border:2px solid rgba(255,255,255,.3);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
@@ -367,7 +368,32 @@ function attachStoreDrag(card,store){
  card.addEventListener('pointerup',finish);
  card.addEventListener('pointercancel',finish);
 }
-function visibleItems(s){return s.items.filter(i=>!i.deleted)}
+/* v6.6: groeperen per soort, alfabetisch binnen de groep */
+const ITEM_GROUPS=[
+ ['🥦 Groente & fruit',['aardappel','aardbei','abrikoos','abrikozen','ananas','andijvie','appel','asperge','aubergine','augurk','avocado','banaan','bananen','bes','bessen','biet','bleekselderij','bloemkool','boerenkool','broccoli','champignon','citroen','courgette','dadel','doperwt','druif','druiven','framboos','frambozen','gember','grapefruit','kiwi','knoflook','komkommer','kropsla','lente-ui','limoen','mais','mandarijn','mango','meloen','nectarine','olijf','olijven','paksoi','papaja','paprika','pastinaak','peer','peren','perzik','peterselie','pompoen','prei','radijs','rode kool','rucola','sjalot','sla','snijbonen','spinazie','spruitjes','tomaat','tomaten','tuinbonen','ui','uien','veldsla','venkel','witlof','wortel','zoete aardappel','zuurkool','cherrytomaat','vleestomaat','ijsbergsla','groene bonen','bruine bonen','witte bonen','zwarte bonen','kersen','sinaasappel','granaatappel','basilicum','bieslook','munt','koriander','dille','rozemarijn','tijm','salie']],
+ ['🍞 Brood & bakkerij',['brood','bolletjes','beschuit','ciabatta','croissant','krentenbol','pita','stokbrood','tijgerbrood','volkorenbrood','witbrood','wraps','tortilla','kaasbroodjes','saucijzenbroodjes','eierkoeken','ontbijtkoek','kerststol','crackers','rijstwafels','maiswafels','knackebrod','knäckebröd','wasa','bolletje','peijnenburg','sultana','evergreen','liga']],
+ ['🥛 Zuivel, kaas & eieren',['melk','yoghurt','kwark','vla','room','slagroom','boter','halvarine','margarine','kaas','eieren','eier','karnemelk','kefir','feta','mozzarella','camembert','brie','ricotta','mascarpone','burrata','hüttenkäse','huttenkase','smeerkaas','roomkaas','cheddar','emmentaler','gruyere','gruyère','edammer','boerenkaas','geitenkaas','schapenkaas','halloumi','gorgonzola','parmezaan','creme fraiche','crème fraîche','zure room','fristi','yoghurtdrink','drink yoghurt','amandelmelk','havermelk','sojamelk','kokosmelk','kokosroom','pudding','rijstepap','aardbeienvla','vanillevla']],
+ ['🥩 Vlees, vis & vega',['biefstuk','gehakt','kip','vlees','ham','spek','worst','salami','bacon','hamburger','schnitzel','rib','entrecote','ribeye','ossenhaas','sukade','stoofvlees','shoarma','kebab','frikandel','kroket','bitterballen','cordon bleu','blinde vinken','tartaar','rosbief','leverworst','metworst','cervelaat','chorizo','pepperoni','prosciutto','serrano','parma','filet americain','ossenworst','varkens','runder','kalkoen','eendenborst','zalm','tonijn','haring','paling','makreel','sardines','kabeljauw','tilapia','forel','schol','lekkerbek','kibbeling','vissticks','garnalen','gamba','mosselen','oesters','kreeft','krab','inktvis','scampi','surimi','ansjovis','pangasius','falafel','tofu','tempeh','seitan','vega','vegetarisch','quorn','valess','hummus']],
+ ['🍝 Pasta, rijst & droog',['pasta','spaghetti','penne','macaroni','tagliatelle','tortellini','cannelloni','noedels','ramen','udon','rijst','bulgur','couscous','quinoa','gnocchi','lasagne','mie','vermicelli','linzen','kikkererwten','bonen','couscous','spatzle','spätzle','panko','paneermeel','bloem','meel','maizena','maïzena','havermout','muesli','granola','cornflakes','ontbijtgranen','brinta','weetabix','cruesli','chiazaad','sesamzaad','zemelen','couscous']],
+ ['🥫 Soep, saus & conserven',['soep','saus','ketchup','mayonaise','mosterd','ketjap','sambal','sriracha','pesto','passata','tomatenpuree','gepelde tomaten','bouillon','maggi','knorr','honig','unox','cup-a-soup','tabasco','curry','salsa','tzatziki','sandwichspread','kaasspread','jam','marmelade','honing','pindakaas','nutella','hagelslag','vlokken','stroop','appelstroop','hazelnootpasta','amandelpasta','gestampte muisjes','augurken','olijfolie','zonnebloemolie','kokosolie','sesamolie','azijn','dressing','jus','curry']],
+ ['🧂 Bakken & kruiden',['suiker','zout','peper','kaneel','kruid','kerrie','paprikapoeder','kurkuma','komijn','nootmuskaat','laurier','cayenne','gist','bakpoeder','baking soda','vanillesuiker','poedersuiker','basterdsuiker','rietsuiker','cacaopoeder','bakpapier','zelfrijzend','amandelmeel','roggemeel','tarwemeel','maizena']],
+ ['🍫 Snoep, koek & snacks',['chocolade','chips','koek','cake','taart','snoep','drop','bonbon','lolly','kauwgom','noten','pinda','cashew','amandel','walnoten','paranoten','studentenhaver','popcorn','cracker','tuc','doritos','pringles','cheetos','nibb','lay','speculaas','stroopwafel','wafels','sprits','kletskoppen','gevulde koeken','donuts','cheesecake','appeltaart','slagroomtaart','kruidnoten','winegums','gummibeertjes','karamel','milka','kitkat','snickers','mars','twix','bounty','m&m','cote','côte','zoutjes','tortillachips','cassavechips','paprikachips','rozijnen','gedroogde','dadels']],
+ ['🥤 Dranken',['cola','sinas','cassis','limonade','sap','water','bruiswater','mineraalwater','spa rood','ijsthee','thee','koffie','espresso','cappuccino','chocolademelk','energiedrank','red bull','tonic','bitter lemon','jus d','appelsap','sinaasappelsap','ananassap','tomatensap','citroensap','multivitaminesap','frisdrank']],
+ ['🍺 Alcohol',['bier','wijn','rose','rosé','prosecco','cava','champagne','jenever','tequila','whisky','vodka','rum','gin','likeur','port','vermouth','sherry','pils','ipa','radler','heineken','amstel','grolsch','hertog jan','jupiler','bavaria','desperados']],
+ ['❄️ Diepvries',['diepvries','frites','friet','pizza','ijs','ijsjes','roomijs','yoghurtijs','loempia','gyoza','kroketten','frikandellen','bitterballen','kipnuggets','vissticks','stamppot','lasagne kant','quiche','pannenkoeken']],
+ ['🧴 Verzorging',['shampoo','conditioner','douchegel','zeep','handzeep','handgel','deodorant','tandpasta','mondwater','flosdraad','bodylotion','creme','crème','gezicht','nachtcreme','zonnebrand','scheergel','scheermesjes','haarlak','haarmasker','mascara','foundation','parfum','maandverband','tampons','inlegkruisjes','luiers','billencreme','billencrème','babyshampoo','babyvoeding','opvolgmelk','paracetamol','ibuprofen','hoestsiroop','vitamine','multivitaminen','verband','wattenstaafjes']],
+ ['🧽 Huishouden',['afwasmiddel','allesreiniger','badkamerreiniger','bleekmiddel','glasreiniger','vloerreiniger','ovenreiniger','ontstopper','wasmiddel','waspods','wasverzachter','wolwasmiddel','vaatwas','keukenpapier','toiletpapier','tissues','vuilniszakken','gft-zakken','boterhamzakjes','vershoudfolie','aluminiumfolie','batterijen','kaarsen','lucifers','ledlampen','lijm','pennen','stiften','enveloppen','schrijfblok','insectenspray','planten','plantenvoeding']],
+ ['🐾 Huisdieren',['honden','katten','konijnenvoer','vogelzaad','natvoer','ontwormingsmiddel','kattenbakvulling','kattenkruid']]
+];
+function itemGroup(name){
+ const n=String(name||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ /* diepvries eerst: diepvriespizza hoort niet bij brood/pasta */
+ const order=[10,9,8,11,12,13,5,7,1,2,3,0,4,6];
+ for(const gi of order){const g=ITEM_GROUPS[gi];for(const k of g[1]){const kk=k.normalize('NFD').replace(/[\u0300-\u036f]/g,'');if(n.includes(kk))return gi}}
+ return 14;
+}
+const ITEM_GROUP_NAMES=ITEM_GROUPS.map(g=>g[0]).concat(['📦 Overig']);
+function visibleItems(s){return s.items.filter(i=>!i.deleted).slice().sort((a,b)=>(itemGroup(a.name)-itemGroup(b.name))||String(a.name||'').localeCompare(String(b.name||''),'nl',{sensitivity:'base'})||String(a.qty||'').localeCompare(String(b.qty||''),'nl'))}
 function payloadJson(){return JSON.stringify({v:1,stores:stores,customProducts:customProducts})}
 function scheduleSync(){if(!shareCode||applyingSync||!window.AndroidSync)return;clearTimeout(syncTimer);syncTimer=setTimeout(()=>doSync(false),1200)}
 function doSync(manual){if(!window.AndroidSync){showToast('Synchroniseren lukte niet');return}if(!shareCode){openSyncModal();return}setSyncInfo('Synchroniseren…');AndroidSync.syncNow(payloadJson())}
@@ -658,13 +684,13 @@ homeView.style.display='none';storeView.style.display='flex';backBtn.style.displ
 const open=visibleItems(store).filter(i=>!i.done).length;headerSub.style.display='block';headerSub.textContent=open+' openstaand';
 const list=document.getElementById('itemsList');list.innerHTML='';
 if(!visibleItems(store).length){const e=document.createElement('div');e.className='card';e.style.textAlign='center';e.style.color='#9aa7c2';e.textContent='Nog geen artikelen in '+store.name+'. Tik op + of gebruik Spraak.';list.appendChild(e)}
-else visibleItems(store).forEach(item=>{const row=document.createElement('div');row.className='item-row';
+else{let _lastGroup=-1;visibleItems(store).forEach(item=>{const _g=itemGroup(item.name);if(_g!==_lastGroup){_lastGroup=_g;const h=document.createElement('div');h.className='item-group';h.textContent=ITEM_GROUP_NAMES[_g];list.appendChild(h)}const row=document.createElement('div');row.className='item-row';
 const left=document.createElement('div');left.className='item-left';
 left.innerHTML='<span class="checkbox'+(item.done?' checked':'')+'">'+(item.done?'✓':'')+'</span><span class="item-text'+(item.done?' checked':'')+'">'+escapeHtml(item.name)+(item.qty?'<span class="item-qty">'+escapeHtml(item.qty)+'</span>':'')+'</span>';
 left.addEventListener('click',()=>{item.done=!item.done;item.updatedAt=Date.now();saveState();render()});
 const del=document.createElement('button');del.type='button';del.className='del-btn';del.textContent='✕';
 del.addEventListener('click',()=>{item.deleted=true;item.updatedAt=Date.now();saveState();render()});
-row.appendChild(left);row.appendChild(del);list.appendChild(row)});
+row.appendChild(left);row.appendChild(del);list.appendChild(row)});}
 }}
 
 /* v6.3: winkel noemen die nog niet in de lijst staat = automatisch toevoegen,
