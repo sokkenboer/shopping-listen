@@ -191,7 +191,8 @@ button:active{transform:scale(.96)}
 /* v5.5: Muse-animatie bovenin, zoals screenshot-kaart
    (roze kader relaxen, blauw kader bezig) */
 .voice-chat{max-height:min(80vh,700px)}
-.voice-chat-list{max-height:calc(min(80vh,700px) - 218px)}
+/* v6.4: ballontekst onder de avatar, niet in/over het beeld */
+.voice-chat-list{max-height:calc(min(80vh,700px) - 292px)}
 .muse-stage{display:block;position:relative;padding:0 0 12px}
 .muse-wrap{width:50%;height:min(18vh,134px);margin:0 auto;border-radius:18px;padding:6px;background:linear-gradient(160deg,#fde7f3,#f9a8d4);box-shadow:0 14px 34px rgba(0,0,0,.45);transition:background .5s;overflow:hidden}
 .voice-chat.muse-typing .muse-wrap{background:linear-gradient(160deg,#e0f2fe,#93c5fd)}
@@ -203,11 +204,11 @@ button:active{transform:scale(.96)}
 .muse-kb,.muse-hand{display:none!important}
 .muse-coffee{right:8px;bottom:7px}
 .muse-zzz{top:8px;right:10px}
-.muse-meta{position:absolute;left:calc(25% + 12px);bottom:24px;background:rgba(255,255,255,.92);border-radius:16px;padding:7px 13px;box-shadow:0 8px 20px rgba(0,0,0,.3);max-width:78%}
+.muse-meta{position:relative;left:auto;bottom:auto;margin:10px auto 0;width:fit-content;max-width:92%;text-align:center;background:rgba(255,255,255,.94);border-radius:16px;padding:7px 16px;box-shadow:0 8px 20px rgba(0,0,0,.3)}
 .muse-name{color:#831843;font-size:1.05rem}
 .voice-chat.muse-typing .muse-name{color:#1e3a8a}
 .muse-state{color:#475569;font-size:.86rem}
-.muse-dots{margin-top:5px}
+.muse-dots{margin-top:5px;justify-content:center}
 @media (prefers-reduced-motion:reduce){.voice-chat .muse-kb i,.voice-chat .muse-hand,.voice-chat .muse-zzz,.muse-dots i{animation:none!important}}
 </style>
 </head>
@@ -235,7 +236,7 @@ button:active{transform:scale(.96)}
 <button id="deleteStoreBtn" class="btn-ghost" style="color:#fca5a5;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.12);align-self:center">🗑 Winkel verwijderen</button>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v6.3 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v6.4 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">Artikel toevoegen</h2>
