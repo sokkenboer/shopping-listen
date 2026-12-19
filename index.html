@@ -100,7 +100,7 @@ body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px 
 <div id="itemsList" class="items-list"></div>
 </section>
 <div id="installHint" class="card" style="display:none;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v1.7 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v1.8 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">Artikel toevoegen</h2>
@@ -323,8 +323,9 @@ async function placeCoords(place){
 function myCoords(){
  return new Promise((resolve,reject)=>{
   if(window.AndroidOffers&&AndroidOffers.location){pendingOffers={resolve,reject};AndroidOffers.location();setTimeout(()=>{if(pendingOffers){pendingOffers=null;reject(new Error('locatie timeout'))}},20000);return}
+  try{if(localStorage.getItem('shopping_list_loc_denied')==='1'){reject(new Error('locatie geweigerd'));return}}catch(e){}
   if(!navigator.geolocation){reject(new Error('geen locatie'));return}
-  navigator.geolocation.getCurrentPosition(p=>resolve({lat:p.coords.latitude,lon:p.coords.longitude}),e=>reject(e),{timeout:15000,maximumAge:300000});
+  navigator.geolocation.getCurrentPosition(p=>{try{localStorage.removeItem('shopping_list_loc_denied')}catch(e){}resolve({lat:p.coords.latitude,lon:p.coords.longitude})},e=>{try{if(e&&e.code===1)localStorage.setItem('shopping_list_loc_denied','1')}catch(_){}reject(e)},{timeout:15000,maximumAge:300000});
  });
 }
 window.__locationEvent=function(ev){if(!pendingOffers)return;const p=pendingOffers;pendingOffers=null;if(ev.lat!=null)p.resolve({lat:ev.lat,lon:ev.lon});else p.reject(new Error(ev.error||'locatie geweigerd'))};
