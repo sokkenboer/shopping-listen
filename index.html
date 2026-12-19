@@ -196,7 +196,7 @@ button:active{transform:scale(.96)}
 .voice-chat.muse-typing .muse-wrap{background:linear-gradient(160deg,#e0f2fe,#93c5fd)}
 .muse-img{width:100%;height:100%;border-radius:18px;border:none;object-fit:cover;object-position:center 28%}
 .muse-video{inset:12px;width:calc(100% - 24px);height:calc(100% - 24px)}
-/* v5.7: geen 2de plaatje achter Muse — basisafbeelding weg, alleen actieve video */
+/* v5.8: geen 2de plaatje achter Muse — basisafbeelding weg, alleen actieve video */
 .muse-wrap>img.muse-img{display:none!important}
 .voice-chat.muse-typing .muse-img{animation:none}
 .muse-kb,.muse-hand{display:none!important}
@@ -234,7 +234,7 @@ button:active{transform:scale(.96)}
 <button id="deleteStoreBtn" class="btn-ghost" style="color:#fca5a5;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.12);align-self:center">🗑 Winkel verwijderen</button>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v5.7 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v5.8 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">Artikel toevoegen</h2>
@@ -662,7 +662,7 @@ return c?c.charAt(0).toUpperCase()+c.slice(1):'';
 }
 function handleVoice(raw){
  const original=String(raw||'').trim();const text=original.toLowerCase();if(!text)return;
- if(text==='stop'||text==='klaar'||text==='stoppen'){waitingForStore=false;pendingItem='';voiceCapturing=false;stopMic();return}
+ if(/^(stop|stoppen|klaar)[.!?]*$/.test(text)||/\bstop\b/.test(text)&&!voiceCapturing&&!waitingForStore){waitingForStore=false;pendingItem='';voiceCapturing=false;stopMic();return} /* v5.8: stop werkt altijd, ook wachtend op zet */
  let shown='',cmdText=null;
  if(waitingForStore&&pendingItem&&voiceTriggerIndex(text)<0){
   shown=original; /* antwoord op "Bij welke winkel?" hoort bij de opdracht */
@@ -690,7 +690,8 @@ function handleVoice(raw){
 var micRestartTimer=null,micInterim='',micLastHandled='',micLastAt=0,micStartedOnce=false;
 var micWatchdogTimer=null,micLastActivity=0;
 function micActivity(){micLastActivity=Date.now()}
-function startMicWatchdog(){clearInterval(micWatchdogTimer);micActivity();micWatchdogTimer=setInterval(function(){if(!isListening||audioPlaying||micPausedForAudio)return;var now=Date.now();if(voiceCapturing&&now-micLastActivity>20000){endVoiceCapture();waitingForStore=false;pendingItem='';showToast('Gestopt met typen — zeg “zet …” om opnieuw te beginnen');return}if(now-micLastActivity>14000){micActivity();try{if(recognition)recognition.stop()}catch(e){}setTimeout(function(){if(isListening)try{startRecognition()}catch(e){}},450)}},4000)}
+var micEmptyEnds=0;
+function startMicWatchdog(){clearInterval(micWatchdogTimer);micActivity();micWatchdogTimer=setInterval(function(){if(!isListening||audioPlaying||micPausedForAudio)return;var now=Date.now();/* v5.8 rustig wachten: stilte is normaal. Geen geforceerde stop/herstart (dat gaf aan/uit-flikkering en uiteindelijk sluiten); alleen een lopende opdracht vervalt na 45s stilte, microfoon blijft rustig wachten op "zet". */if(voiceCapturing&&now-micLastActivity>45000){endVoiceCapture();waitingForStore=false;pendingItem=''}},10000)}
 function stopMicWatchdog(){clearInterval(micWatchdogTimer)}
 function isIOSDevice(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
 function stopMic(){var wasListening=isListening;isListening=false;voiceCapturing=false;waitingForStore=false;pendingItem='';micInterim='';stopMicWatchdog();stopFeedbackAudio();clearVoiceInterim();clearTimeout(micRestartTimer);closeVoiceChat();setVoiceChatStatus('Spraak uit',false);document.getElementById('micBtn').classList.remove('listening');try{if(recognition)recognition.stop()}catch(e){}if(wasListening)showToast('Microfoon uit')}
@@ -706,10 +707,10 @@ function startRecognition(){
  try{recognition.maxAlternatives=3}catch(e){}
  micInterim='';
  recognition.onstart=function(){if(!isListening||voiceChatClosed)return;micActivity();micBtn.classList.add('listening');setVoiceChatStatus(voiceCapturing?'Luisteren…':'Wacht op “zet”…',true);micStartedOnce=true};
- recognition.onresult=function(e){if(!isListening||voiceChatClosed)return;micActivity();var finalT='';for(var i=e.resultIndex;i<e.results.length;i++){var r=e.results[i];if(r.isFinal)finalT+=r[0].transcript;else{var it=r[0].transcript||'';var zidx=voiceTriggerIndex(it);
+ recognition.onresult=function(e){if(!isListening||voiceChatClosed)return;micActivity();micEmptyEnds=0;var finalT='';for(var i=e.resultIndex;i<e.results.length;i++){var r=e.results[i];if(r.isFinal)finalT+=r[0].transcript;else{var it=r[0].transcript||'';var zidx=voiceTriggerIndex(it);
    if(waitingForStore||voiceCapturing){micInterim=it;if(it.trim()){startVoiceCapture();addVoiceBubble('user',it.trim(),true)}}
    else if(zidx>=0){micInterim=it.slice(zidx);startVoiceCapture();if(micInterim.trim())addVoiceBubble('user',micInterim.trim(),true)}
-   else micInterim=''}}
+   else{if(/\bstop(pen)?\b/i.test(it)){stopMic();return}micInterim=''}}
   if(finalT.trim()){micInterim='';handleVoiceOnce(finalT.trim())}};
  recognition.onerror=function(e){if(!isListening||voiceChatClosed)return;var err=e&&e.error;
   if(err==='not-allowed'||err==='service-not-allowed'){isListening=false;clearTimeout(micRestartTimer);micBtn.classList.remove('listening');
@@ -719,7 +720,7 @@ function startRecognition(){
  recognition.onend=function(){
   /* iOS levert soms alleen interim-resultaten: verwerk die alsnog. */
   if(isListening&&!audioPlaying&&!micPausedForAudio&&(voiceCapturing||waitingForStore)&&micInterim.trim()){var t=micInterim.trim();micInterim='';handleVoiceOnce(t)}
-  if(isListening&&!audioPlaying&&!micPausedForAudio){clearTimeout(micRestartTimer);micRestartTimer=setTimeout(function(){if(isListening)try{startRecognition()}catch(e){}},isIOSDevice()?300:120)}};
+  if(isListening&&!audioPlaying&&!micPausedForAudio){/* v5.8: herstart met oplopende pauze bij stilte, nooit sluiten */micEmptyEnds++;var _d=Math.min(600*micEmptyEnds,3000);clearTimeout(micRestartTimer);micRestartTimer=setTimeout(function(){if(isListening)try{startRecognition()}catch(e){}},_d)}};
  recognition.start();
 }
 function toggleMic(){
