@@ -16,7 +16,7 @@
 :root{--bg:#070b14;--bg-card:rgba(18,25,43,.85);--bg-card-hover:rgba(26,36,61,.95);--border:rgba(255,255,255,.12);--text:#f3f6fc;--text-muted:#9aa7c2;--accent-blue:#4f8cff;--accent-purple:#9b6dff;--accent-cyan:#22d3ee;--danger:#ef4444;--success:#10b981}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px + env(safe-area-inset-bottom));font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;background:radial-gradient(circle at 15% 10%,rgba(79,140,255,.22),transparent 40%),radial-gradient(circle at 85% 5%,rgba(155,109,255,.20),transparent 38%),var(--bg);color:var(--text);min-height:100vh;padding:16px;display:flex;justify-content:center}
-.app{width:100%;max-width:640px;display:flex;flex-direction:column;gap:16px;padding-bottom:40px}
+.app{width:100%;max-width:640px;display:flex;flex-direction:column;gap:16px;padding-bottom:88px}
 .header{background:var(--bg-card);border:1px solid var(--border);border-radius:22px;padding:12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .header-left{display:flex;align-items:center;gap:10px;min-width:0}
 .back-btn{background:rgba(255,255,255,.08);border:1px solid var(--border);color:var(--text);width:38px;height:38px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
@@ -62,22 +62,21 @@ body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px 
 .modal-backdrop.open{display:flex}
 .modal{width:100%;max-width:380px;background:#10182b;border:1px solid var(--border);border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:12px}
 .modal-actions{display:flex;gap:10px}
-.footer{text-align:center;color:var(--text-muted);font-size:.78rem;padding-top:4px}
+.footer{text-align:center;color:var(--text-muted);font-size:.78rem;padding-top:4px;width:100%;margin-top:auto}.blue-btn{font-size:1.6rem;font-weight:700;line-height:1}.scan-img{width:34px;height:34px;border-radius:10px;object-fit:cover;background:#fff;display:block}.sync-fab{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:60;width:54px;height:54px;border-radius:50%;border:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,var(--accent-cyan),var(--accent-blue),var(--accent-purple));box-shadow:0 6px 20px rgba(79,140,255,.45)}
 </style>
 </head>
 <body>
 <div class="app">
 <header class="header">
 <div class="header-left">
+<img class="app-logo" src="icons/icon.svg" alt="Shopping List logo" />
 <button id="backBtn" class="back-btn" style="display:none" aria-label="Terug"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
 <div class="title-wrap"><h1 id="headerTitle">Shopping List</h1><p id="headerSub">Overzicht van winkels</p></div>
 </div>
 <div class="header-actions">
-<button id="syncBtn" class="icon-btn" style="width:38px;height:38px;font-size:1.05rem" aria-label="Synchroniseren met partner" title="Synchroniseren met partner">🔄</button>
-<button id="scanBtn" class="icon-btn" style="width:38px;height:38px;font-size:1.05rem" aria-label="QR of barcode scannen" title="QR of barcode scannen">📷</button>
-<button id="headerAddBtn" class="icon-btn" aria-label="Artikel toevoegen">+</button>
+<button id="scanBtn" class="mic-btn blue-btn" aria-label="QR of barcode scannen" title="QR of barcode scannen"><img class="scan-img" src="icons/scan.svg" alt="" /></button>
+<button id="headerAddBtn" class="mic-btn blue-btn" aria-label="Artikel toevoegen" title="Artikel toevoegen">+</button>
 <button id="micBtn" class="mic-btn" aria-label="Spraakbesturing"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg></button>
-<img class="app-logo" src="icons/icon.svg" alt="Shopping List logo" />
 </div>
 </header>
 <main id="homeView" style="display:flex;flex-direction:column;gap:14px">
@@ -89,7 +88,8 @@ body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px 
 <div id="itemsList" class="items-list"></div>
 </section>
 <div id="installHint" class="card" style="display:none;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer">Ontworpen door Robert Reestman · v1.3 web</div>
+<div class="footer">Ontworpen door Robert Reestman · v1.4 web</div>
+<button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">Artikel toevoegen</h2>
