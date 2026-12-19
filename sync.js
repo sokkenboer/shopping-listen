@@ -205,7 +205,7 @@
         var ls = storesById[rs.id];
         if (!ls) { storesById[rs.id] = rs; outStores.push(rs); return; }
         if ((rs.updatedAt || 0) > (ls.updatedAt || 0)) {
-          ls.name = rs.name; ls.deleted = !!rs.deleted; ls.updatedAt = rs.updatedAt;
+          ls.name = rs.name; ls.deleted = !!rs.deleted; ls.updatedAt = rs.updatedAt; if (typeof rs.pos === 'number') ls.pos = rs.pos;
         }
         var itemsById = {}, outItems = [];
         (ls.items || []).forEach(function (it) { itemsById[it.id] = it; outItems.push(it); });
@@ -219,6 +219,7 @@
         });
         ls.items = outItems;
       });
+      outStores.sort(function (a, b) { return (a.pos || 0) - (b.pos || 0); });
       local.stores = outStores;
       var seen = {}, products = [];
       (local.customProducts || []).concat(remote.customProducts || []).forEach(function (p) {

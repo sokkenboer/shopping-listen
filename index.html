@@ -63,7 +63,7 @@ body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px 
 .modal{width:100%;max-width:380px;background:#10182b;border:1px solid var(--border);border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:12px}
 .modal-actions{display:flex;gap:10px}
 .footer{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;align-items:center;gap:56px;color:var(--text-muted);font-size:.78rem;background:rgba(15,23,42,.92);border:1px solid var(--border);border-radius:999px;padding:5px 14px 5px 6px;white-space:nowrap;max-width:94vw;box-shadow:0 6px 20px rgba(0,0,0,.35)}.blue-btn{font-size:1.6rem;font-weight:700;line-height:1}.scan-img{width:34px;height:34px;border-radius:10px;object-fit:cover;background:#fff;display:block}.sync-fab{width:28px;height:28px;border-radius:50%;border:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,var(--accent-cyan),var(--accent-blue),var(--accent-purple));box-shadow:0 3px 10px rgba(79,140,255,.45);flex-shrink:0;padding:0}
-.offers-bar{width:100%;border:1px solid rgba(79,140,255,.55);background:linear-gradient(135deg,rgba(34,211,238,.20),rgba(79,140,255,.22),rgba(155,109,255,.18));color:var(--text);border-radius:20px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;text-align:center}.search-img{width:72px;height:72px;border-radius:18px;object-fit:cover;display:block;box-shadow:0 8px 24px rgba(79,140,255,.45)}
+.move-btns{margin-left:auto;display:flex;gap:6px;flex-shrink:0}.move-btn{width:34px;height:34px;border-radius:50%;border:none;cursor:pointer;color:#fff;font-size:1rem;background:linear-gradient(135deg,var(--accent-cyan),var(--accent-blue),var(--accent-purple));box-shadow:0 3px 10px rgba(79,140,255,.45)}.move-btn:disabled{opacity:.25}.offers-bar{width:100%;border:1px solid rgba(79,140,255,.55);background:linear-gradient(135deg,rgba(34,211,238,.20),rgba(79,140,255,.22),rgba(155,109,255,.18));color:var(--text);border-radius:20px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;text-align:center}.search-img{width:72px;height:72px;border-radius:18px;object-fit:cover;display:block;box-shadow:0 8px 24px rgba(79,140,255,.45)}
 .pp-logo{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,#22c55e,#16a34a);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 6px 18px rgba(34,197,94,.4);position:relative}
 .pp-logo b{color:#fff;font-size:1.25rem;line-height:1}
 .pp-logo i{position:absolute;right:-4px;top:-6px;background:#f59e0b;color:#111;font-style:normal;font-weight:900;font-size:.62rem;border-radius:999px;padding:2px 5px}
@@ -100,7 +100,7 @@ body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px 
 <div id="itemsList" class="items-list"></div>
 </section>
 <div id="installHint" class="card" style="display:none;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v2.0 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v2.1 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">Artikel toevoegen</h2>
@@ -151,10 +151,11 @@ let stores=JSON.parse(JSON.stringify(DEFAULT_STORES));
 let customProducts=[];let activeStoreId=null;let toastTimer=null;
 let recognition=null;let isListening=false;let waitingForStore=false;let pendingItem='';
 let shareCode='';let syncTimer=null;let applyingSync=false;
-function migrate(){stores.forEach(s=>{if(!s.updatedAt)s.updatedAt=1;if(!Array.isArray(s.items))s.items=[];s.items.forEach(i=>{if(!i.updatedAt)i.updatedAt=1})})}
+function migrate(){stores.forEach((s,idx)=>{if(typeof s.pos!=='number')s.pos=idx*10;if(!s.updatedAt)s.updatedAt=1;if(!Array.isArray(s.items))s.items=[];s.items.forEach(i=>{if(!i.updatedAt)i.updatedAt=1})})}
 function loadState(){try{const s=localStorage.getItem(STORAGE_KEY_STORES);if(s){const p=JSON.parse(s);if(Array.isArray(p)&&p.length)stores=p}const p2=localStorage.getItem(STORAGE_KEY_PRODUCTS);if(p2){const pp=JSON.parse(p2);if(Array.isArray(pp))customProducts=pp}}catch(e){}migrate()}
 function saveState(){try{localStorage.setItem(STORAGE_KEY_STORES,JSON.stringify(stores));localStorage.setItem(STORAGE_KEY_PRODUCTS,JSON.stringify(customProducts))}catch(e){}scheduleSync()}
-function visibleStores(){return stores.filter(s=>!s.deleted)}
+function visibleStores(){return stores.filter(s=>!s.deleted).slice().sort((a,b)=>(a.pos||0)-(b.pos||0))}
+function moveStore(id,dir){const vis=visibleStores();const i=vis.findIndex(s=>s.id===id);const j=i+dir;if(i<0||j<0||j>=vis.length)return;const a=vis[i],b=vis[j];const pa=a.pos;a.pos=b.pos;b.pos=pa;const now=Date.now();a.updatedAt=now;b.updatedAt=now+1;stores.sort((x,y)=>(x.pos||0)-(y.pos||0));saveState();render();showToast(a.name+' verplaatst')}
 function visibleItems(s){return s.items.filter(i=>!i.deleted)}
 function payloadJson(){return JSON.stringify({v:1,stores:stores,customProducts:customProducts})}
 function scheduleSync(){if(!shareCode||applyingSync||!window.AndroidSync)return;clearTimeout(syncTimer);syncTimer=setTimeout(()=>doSync(false),1200)}
@@ -211,9 +212,11 @@ function render(){
 const homeView=document.getElementById('homeView'),storeView=document.getElementById('storeView'),backBtn=document.getElementById('backBtn'),headerTitle=document.getElementById('headerTitle'),headerSub=document.getElementById('headerSub');
 if(!activeStoreId){homeView.style.display='flex';storeView.style.display='none';backBtn.style.display='none';headerTitle.textContent='Shopping List';headerSub.textContent='Overzicht van winkels';
 const grid=document.getElementById('storeGrid');grid.innerHTML='';
-visibleStores().forEach(store=>{const open=visibleItems(store).filter(i=>!i.done).length;const card=document.createElement('button');card.type='button';card.className='store-card';
-card.innerHTML='<div class="store-logo">'+getStoreLogoSvg(store)+'</div><div><div class="store-name">'+escapeHtml(store.name)+'</div><div class="store-count">'+open+(open===1?' artikel':' artikelen')+'</div></div>';
-card.addEventListener('click',()=>{activeStoreId=store.id;render()});grid.appendChild(card)});
+const visStores=visibleStores();visStores.forEach((store,idx)=>{const open=visibleItems(store).filter(i=>!i.done).length;const card=document.createElement('div');card.className='store-card';card.setAttribute('role','button');
+card.innerHTML='<div class="store-logo">'+getStoreLogoSvg(store)+'</div><div><div class="store-name">'+escapeHtml(store.name)+'</div><div class="store-count">'+open+(open===1?' artikel':' artikelen')+'</div></div><span class="move-btns"><button type="button" class="move-btn" data-dir="-1" aria-label="'+escapeHtml(store.name)+' naar voren" '+(idx===0?'disabled':'')+'>◀</button><button type="button" class="move-btn" data-dir="1" aria-label="'+escapeHtml(store.name)+' naar achteren" '+(idx===visStores.length-1?'disabled':'')+'>▶</button></span>';
+card.addEventListener('click',()=>{activeStoreId=store.id;render()});
+card.querySelectorAll('.move-btn').forEach(btn=>btn.addEventListener('click',e=>{e.stopPropagation();moveStore(store.id,parseInt(btn.dataset.dir,10))}));
+grid.appendChild(card)});
 }else{const store=stores.find(s=>s.id===activeStoreId);if(!store){activeStoreId=null;render();return}
 homeView.style.display='none';storeView.style.display='flex';backBtn.style.display='inline-flex';headerTitle.textContent=store.name;
 const open=visibleItems(store).filter(i=>!i.done).length;headerSub.textContent=open+' openstaand';
@@ -298,7 +301,7 @@ document.getElementById('clearDoneBtn').addEventListener('click',()=>{const s=st
 const storeModal=document.getElementById('storeModal'),newName=document.getElementById('newStoreNameInput');
 document.getElementById('newStoreBtn').addEventListener('click',()=>{newName.value='';storeModal.classList.add('open');setTimeout(()=>newName.focus(),50)});
 document.getElementById('cancelStoreModal').addEventListener('click',()=>storeModal.classList.remove('open'));
-document.getElementById('saveStoreModal').addEventListener('click',()=>{const name=newName.value.trim();if(!name)return;stores.push({id:'store_'+Date.now(),name:name,items:[],updatedAt:Date.now()});saveState();storeModal.classList.remove('open');render();showToast('Winkel "'+name+'" toegevoegd')});
+document.getElementById('saveStoreModal').addEventListener('click',()=>{const name=newName.value.trim();if(!name)return;stores.push({id:'store_'+Date.now(),name:name,items:[],updatedAt:Date.now(),pos:stores.reduce((m,s)=>Math.max(m,s.pos||0),-10)+10});saveState();storeModal.classList.remove('open');render();showToast('Winkel "'+name+'" toegevoegd')});
 }
 
 // ---- Aanbiedingen zoeken (PrijsProfeet, alleen winkels <=10 km) ----
@@ -344,7 +347,7 @@ function fetchOffers(term){
 }
 function addOffer(o){
  const shop=RETAILERS[o.retailer]||o.retailer;let store=visibleStores().find(s=>s.name.toLowerCase()===shop.toLowerCase());
- if(!store){store={id:'store_'+Date.now(),name:shop,items:[],updatedAt:Date.now()};stores.push(store)}
+ if(!store){store={id:'store_'+Date.now(),name:shop,items:[],updatedAt:Date.now(),pos:stores.reduce((m,s)=>Math.max(m,s.pos||0),-10)+10};stores.push(store)}
  if(addItem(store.id,o.name,o.quantity||''))showToast(o.name+' bij '+shop+' op je lijst');
 }
 async function searchOffers(){
