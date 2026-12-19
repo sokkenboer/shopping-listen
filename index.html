@@ -102,7 +102,8 @@ body.kb-open .app{padding-bottom:calc(24px + var(--kb))}
 .icon-bar{padding:12px 18px 30px}
 .icon-bar .mic-btn,.icon-bar .offers-round{width:48px;height:48px;position:relative;flex-shrink:0}
 .icon-bar [data-label]::after{content:attr(data-label);position:absolute;top:calc(100% + 5px);left:50%;transform:translateX(-50%);width:84px;text-align:center;font-size:.72rem;font-weight:700;color:var(--text-muted);pointer-events:none}
-#micBtn.listening::after{content:"Luistert…";color:#fca5a5}
+#micBtn.listening::after{content:"Wacht op zet";color:#fca5a5}
+#micBtn.listening.capturing::after{content:"Luistert…"}
 .btn-ghost{min-height:40px}
 .btn-primary{min-height:50px}
 .voice-chat{position:fixed;left:50%;transform:translateX(-50%) translateY(16px);bottom:calc(58px + env(safe-area-inset-bottom,0px));width:min(620px,94vw);max-height:min(42vh,360px);z-index:95;background:rgba(10,18,36,.94);border:1px solid rgba(34,211,238,.45);border-radius:22px;box-shadow:0 18px 50px rgba(0,0,0,.5);padding:12px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
@@ -201,7 +202,7 @@ button:active{transform:scale(.96)}
 <button id="deleteStoreBtn" class="btn-ghost" style="color:#fca5a5;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.12);align-self:center">🗑 Winkel verwijderen</button>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v5.1 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v5.2 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">Artikel toevoegen</h2>
@@ -239,7 +240,7 @@ button:active{transform:scale(.96)}
 <div id="storeMenu" class="store-menu" role="menu"><div class="sm-title" id="storeMenuTitle"></div><div class="sm-hint">Sleep om te verplaatsen, of:</div><button id="storeMenuDelete" class="sm-del">🗑 Winkel verwijderen</button><button id="storeMenuCancel" class="sm-cancel">Annuleren</button></div>
 <section id="voiceChat" class="voice-chat muse-typing" aria-live="polite" aria-label="Gesprek met spraak">
 <div class="voice-chat-head"><span class="vc-status"><span class="vc-dot"></span><span id="voiceChatStatus">Spraak</span></span><button id="voiceChatClose" class="vc-close" type="button" aria-label="Tekstballonnen sluiten">✕</button></div>
-<div class="muse-stage"><div class="muse-wrap"><img class="muse-img" src="icons/muse.svg" alt="Muse" /><span class="muse-zzz">z z</span><span class="muse-hand l"></span><span class="muse-hand r"></span><span class="muse-kb" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="muse-coffee" aria-hidden="true">☕</span></div><div class="muse-meta"><div class="muse-name">Muse</div><div id="museStateText" class="muse-state">Ik typ mee…</div><div class="muse-dots" aria-hidden="true"><i></i><i></i><i></i></div></div></div>
+<div class="muse-stage"><div class="muse-wrap"><img class="muse-img" src="icons/muse.svg" alt="Muse" /><span class="muse-zzz">z z</span><span class="muse-hand l"></span><span class="muse-hand r"></span><span class="muse-kb" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="muse-coffee" aria-hidden="true">☕</span></div><div class="muse-meta"><div class="muse-name">Muse</div><div id="museStateText" class="muse-state">Ik wacht op “zet”…</div><div class="muse-dots" aria-hidden="true"><i></i><i></i><i></i></div></div></div>
 <div id="voiceChatList" class="voice-chat-list"></div>
 </section>
 <div id="toast" class="toast"></div>
@@ -341,30 +342,37 @@ window.__scanEvent=function(ev){try{const code=(ev.code||'').trim();const clean=
 function showToast(msg){const el=document.getElementById('toast');if(!el)return;el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2600)}
 /* v4.7: tekstballonnen — gebruiker rechts, app links. */
 var voiceChatTimer=null,voiceInterimRow=null,voiceChatClosed=true;
+/* v5.2: niet meeluisteren — alles vóór het woord "zet" wordt weggegooid:
+   niet getypt, geen ballon, geen antwoord. Typen alleen vanaf "zet"
+   tot en met "Gedaan" (inclusief het antwoord op "Bij welke winkel?"). */
+var voiceCapturing=false;
+function voiceTriggerIndex(text){var m=String(text||'').toLowerCase().match(/\bzet\b/);return m?m.index:-1}
+function startVoiceCapture(){voiceCapturing=true;var b=document.getElementById('micBtn');if(b)b.classList.add('capturing');museTyping();setVoiceChatStatus('Luisteren…',true)}
+function endVoiceCapture(){voiceCapturing=false;var b=document.getElementById('micBtn');if(b)b.classList.remove('capturing');clearVoiceInterim();if(isListening&&!voiceChatClosed){setMuseState('idle');setVoiceChatStatus('Wacht op “zet”…',true)}}
 function voiceChatEl(){return document.getElementById('voiceChat')}
-function openVoiceChat(){if(voiceChatClosed)return;var el=voiceChatEl();if(!el)return;el.classList.add('open');clearTimeout(voiceChatTimer);museTyping()}
-function closeVoiceChat(){voiceChatClosed=true;clearTimeout(voiceChatTimer);clearTimeout(museRelaxTimer);museRelaxUntil=0;voiceInterimRow=null;var el=voiceChatEl();if(el){el.classList.remove('open');el.classList.remove('listening')}var list=document.getElementById('voiceChatList');if(list)list.innerHTML=''}
+function openVoiceChat(){if(voiceChatClosed)return;var el=voiceChatEl();if(!el)return;el.classList.add('open');clearTimeout(voiceChatTimer);if(!voiceCapturing)setMuseState('idle')}
+function closeVoiceChat(){voiceChatClosed=true;voiceCapturing=false;var _mb=document.getElementById('micBtn');if(_mb)_mb.classList.remove('capturing');clearTimeout(voiceChatTimer);clearTimeout(museRelaxTimer);museRelaxUntil=0;voiceInterimRow=null;var el=voiceChatEl();if(el){el.classList.remove('open');el.classList.remove('listening')}var list=document.getElementById('voiceChatList');if(list)list.innerHTML=''}
 function scheduleVoiceChatClose(ms){clearTimeout(voiceChatTimer);voiceChatTimer=setTimeout(function(){if(!isListening){var el=voiceChatEl();if(el)el.classList.remove('open')}},ms||9000)}
-function setVoiceChatStatus(text,listening){var el=voiceChatEl(),s=document.getElementById('voiceChatStatus');if(s)s.textContent=text;if(el)el.classList.toggle('listening',!!listening);if(listening)museTyping()}
+function setVoiceChatStatus(text,listening){var el=voiceChatEl(),s=document.getElementById('voiceChatStatus');if(s)s.textContent=text;if(el)el.classList.toggle('listening',!!listening)}
 /* v5.1: Muse typen/relaxen */
 var museRelaxUntil=0,museRelaxTimer=null;
 function setMuseState(state){
  var el=voiceChatEl();if(!el)return;
  el.classList.toggle('muse-typing',state==='typing');
- el.classList.toggle('muse-relax',state==='relax');
+ el.classList.toggle('muse-relax',state==='relax'||state==='idle');
  var t=document.getElementById('museStateText');
- if(t)t.textContent=state==='relax'?'Klaar! Even relaxen ☕':'Ik typ mee…';
+ if(t)t.textContent=state==='relax'?'Klaar! Even relaxen ☕':state==='typing'?'Ik typ mee…':'Ik wacht op “zet”…';
 }
 function museTyping(){if(Date.now()<museRelaxUntil)return;setMuseState('typing')}
 function museRelax(ms){
  museRelaxUntil=Date.now()+(ms||4200);setMuseState('relax');
  clearTimeout(museRelaxTimer);
- museRelaxTimer=setTimeout(function(){museRelaxUntil=0;if(isListening&&!voiceChatClosed)setMuseState('typing')},ms||4200);
+ museRelaxTimer=setTimeout(function(){museRelaxUntil=0;if(isListening&&!voiceChatClosed&&!voiceCapturing)setMuseState('idle')},ms||4200);
 }
 
 function addVoiceBubble(who,text,interim){
  text=String(text||'').trim();if(!text||voiceChatClosed)return null;
- if(who==='user')museTyping();
+ if(who==='user'&&voiceCapturing)museTyping();
  openVoiceChat();
  var list=document.getElementById('voiceChatList');if(!list)return null;
  if(interim&&voiceInterimRow&&voiceInterimRow.parentNode===list){
@@ -423,7 +431,7 @@ function playFeedbackClip(key,after,pauseMic){
   setTimeout(finish,6000);
  }catch(e){finish()}}
 function speak(text){
- if(text==='Gedaan')museRelax(4200);else museTyping();
+ if(text==='Gedaan')museRelax(4200);else if(text==='Bij welke winkel?'||voiceCapturing)museTyping();else setMuseState('idle');
  addVoiceBubble('app',text);
  var key={'Gedaan':'gedaan','Bij welke winkel?':'winkel','Product niet gevonden. Zeg opnieuw.':'nietgevonden','Ik luister.':'luisteren'}[text];
  /* Android-app heeft native TTS via de shim; web/iPhone gebruikt clips. */
@@ -597,30 +605,39 @@ c=c.replace(/[.!?]+$/,'').replace(/\s+/g,' ').trim();
 return c?c.charAt(0).toUpperCase()+c.slice(1):'';
 }
 function handleVoice(raw){
-const text=(raw||'').toLowerCase().trim();if(!text)return;addVoiceBubble('user',raw);
-if(text==='stop'||text==='klaar'||text==='stoppen'){waitingForStore=false;pendingItem='';stopMic();return}
-if(waitingForStore&&pendingItem){const st=findStoreByText(text);
-if(st){addItem(st.id,pendingItem,'');addVoiceBubble('app',pendingItem+' toegevoegd aan '+st.name+'.');showToast(pendingItem+' toegevoegd aan '+st.name);speak('Gedaan');waitingForStore=false;pendingItem='';setVoiceChatStatus('Luisteren…',true)}
-else if(text.includes('zet ')){/* nieuwe opdracht gaat voor */}
-else{addVoiceBubble('app','Die winkel ken ik niet. Zeg bijvoorbeeld: '+visibleStores().map(function(x){return x.name}).join(', ')+'.');return}
-if(!waitingForStore)return}
-const m=text.match(/\bzet\b/);if(!m){if(!waitingForStore)addVoiceBubble('app','Zeg bijvoorbeeld: zet melk in de lijst.');return}
-let cmd=text.slice(m.index+3).trim();
-const st=findStoreByText(cmd);
-const spokenItem=cleanItem(cmd,st);
-if(!spokenItem)return;
-const item=findCatalogProduct(spokenItem);
-if(!item){showToast('Product niet gevonden: "'+spokenItem+'". Zeg opnieuw.');speak('Product niet gevonden. Zeg opnieuw.');return}
-if(st){addItem(st.id,item,'');addVoiceBubble('app',item+' toegevoegd aan '+st.name+'.');showToast(item+' toegevoegd aan '+st.name);speak('Gedaan');return}
-pendingItem=item;waitingForStore=true;micActivity();setVoiceChatStatus('Bij welke winkel?',true);showToast(item+' — bij welke winkel?');speak('Bij welke winkel?');
+ const original=String(raw||'').trim();const text=original.toLowerCase();if(!text)return;
+ if(text==='stop'||text==='klaar'||text==='stoppen'){waitingForStore=false;pendingItem='';voiceCapturing=false;stopMic();return}
+ let shown='',cmdText=null;
+ if(waitingForStore&&pendingItem&&voiceTriggerIndex(text)<0){
+  shown=original; /* antwoord op "Bij welke winkel?" hoort bij de opdracht */
+ }else{
+  const idx=voiceTriggerIndex(text);
+  if(idx>=0){shown=original.slice(idx);cmdText=text.slice(idx+3).trim();waitingForStore=false;pendingItem=''}
+  else if(voiceCapturing){shown=original;cmdText=text} /* vervolg na alleen "zet" */
+  else return; /* geen "zet": niet meeluisteren, niets typen, geen antwoord */
+ }
+ startVoiceCapture();addVoiceBubble('user',shown);
+ if(cmdText===null){
+  const st=findStoreByText(text);
+  if(st){addItem(st.id,pendingItem,'');addVoiceBubble('app',pendingItem+' toegevoegd aan '+st.name+'.');showToast(pendingItem+' toegevoegd aan '+st.name);speak('Gedaan');waitingForStore=false;pendingItem='';voiceCapturing=false;var _b=document.getElementById('micBtn');if(_b)_b.classList.remove('capturing');setVoiceChatStatus('Wacht op “zet”…',true)}
+  else addVoiceBubble('app','Die winkel ken ik niet. Zeg bijvoorbeeld: '+visibleStores().map(function(x){return x.name}).join(', ')+'.');
+  return;
+ }
+ const st=findStoreByText(cmdText);
+ const spokenItem=cleanItem(cmdText,st);
+ if(!spokenItem)return; /* alleen "zet" gezegd: blijf typen tot de opdracht af is */
+ const item=findCatalogProduct(spokenItem);
+ if(!item){showToast('Product niet gevonden: "'+spokenItem+'". Zeg opnieuw.');speak('Product niet gevonden. Zeg opnieuw.');voiceCapturing=false;var _b2=document.getElementById('micBtn');if(_b2)_b2.classList.remove('capturing');setMuseState('idle');setVoiceChatStatus('Wacht op “zet”…',true);return}
+ if(st){addItem(st.id,item,'');addVoiceBubble('app',item+' toegevoegd aan '+st.name+'.');showToast(item+' toegevoegd aan '+st.name);speak('Gedaan');voiceCapturing=false;var _b3=document.getElementById('micBtn');if(_b3)_b3.classList.remove('capturing');setVoiceChatStatus('Wacht op “zet”…',true);return}
+ pendingItem=item;waitingForStore=true;micActivity();setVoiceChatStatus('Bij welke winkel?',true);showToast(item+' — bij welke winkel?');speak('Bij welke winkel?');
 }
 var micRestartTimer=null,micInterim='',micLastHandled='',micLastAt=0,micStartedOnce=false;
 var micWatchdogTimer=null,micLastActivity=0;
 function micActivity(){micLastActivity=Date.now()}
-function startMicWatchdog(){clearInterval(micWatchdogTimer);micActivity();micWatchdogTimer=setInterval(function(){if(!isListening||audioPlaying||micPausedForAudio)return;if(Date.now()-micLastActivity>14000){micActivity();addVoiceBubble('app','Microfoon reageerde niet. Ik start opnieuw.');try{if(recognition)recognition.stop()}catch(e){}setTimeout(function(){if(isListening)try{startRecognition()}catch(e){}},450)}},4000)}
+function startMicWatchdog(){clearInterval(micWatchdogTimer);micActivity();micWatchdogTimer=setInterval(function(){if(!isListening||audioPlaying||micPausedForAudio)return;var now=Date.now();if(voiceCapturing&&now-micLastActivity>20000){endVoiceCapture();waitingForStore=false;pendingItem='';showToast('Gestopt met typen — zeg “zet …” om opnieuw te beginnen');return}if(now-micLastActivity>14000){micActivity();try{if(recognition)recognition.stop()}catch(e){}setTimeout(function(){if(isListening)try{startRecognition()}catch(e){}},450)}},4000)}
 function stopMicWatchdog(){clearInterval(micWatchdogTimer)}
 function isIOSDevice(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
-function stopMic(){var wasListening=isListening;isListening=false;waitingForStore=false;pendingItem='';micInterim='';stopMicWatchdog();stopFeedbackAudio();clearVoiceInterim();clearTimeout(micRestartTimer);closeVoiceChat();setVoiceChatStatus('Spraak uit',false);document.getElementById('micBtn').classList.remove('listening');try{if(recognition)recognition.stop()}catch(e){}if(wasListening)showToast('Microfoon uit')}
+function stopMic(){var wasListening=isListening;isListening=false;voiceCapturing=false;waitingForStore=false;pendingItem='';micInterim='';stopMicWatchdog();stopFeedbackAudio();clearVoiceInterim();clearTimeout(micRestartTimer);closeVoiceChat();setVoiceChatStatus('Spraak uit',false);document.getElementById('micBtn').classList.remove('listening');try{if(recognition)recognition.stop()}catch(e){}if(wasListening)showToast('Microfoon uit')}
 function handleVoiceOnce(t){var now=Date.now();if(t===micLastHandled&&now-micLastAt<4000)return;micLastHandled=t;micLastAt=now;handleVoice(t)}
 function startRecognition(){
  if(audioPlaying)return;
@@ -632,17 +649,20 @@ function startRecognition(){
  recognition.continuous=!isIOSDevice();recognition.interimResults=true;
  try{recognition.maxAlternatives=3}catch(e){}
  micInterim='';
- recognition.onstart=function(){if(!isListening||voiceChatClosed)return;micActivity();micBtn.classList.add('listening');setVoiceChatStatus('Luisteren…',true);if(!micStartedOnce){micStartedOnce=true;addVoiceBubble('app','Ik luister. Zeg: zet melk in de lijst.');showToast('Luisteren… zeg "zet … in de lijst"')}};
- recognition.onresult=function(e){if(!isListening||voiceChatClosed)return;micActivity();var finalT='';for(var i=e.resultIndex;i<e.results.length;i++){var r=e.results[i];if(r.isFinal)finalT+=r[0].transcript;else{micInterim=r[0].transcript;if(micInterim.trim())addVoiceBubble('user',micInterim.trim(),true)}}
+ recognition.onstart=function(){if(!isListening||voiceChatClosed)return;micActivity();micBtn.classList.add('listening');setVoiceChatStatus(voiceCapturing?'Luisteren…':'Wacht op “zet”…',true);micStartedOnce=true};
+ recognition.onresult=function(e){if(!isListening||voiceChatClosed)return;micActivity();var finalT='';for(var i=e.resultIndex;i<e.results.length;i++){var r=e.results[i];if(r.isFinal)finalT+=r[0].transcript;else{var it=r[0].transcript||'';var zidx=voiceTriggerIndex(it);
+   if(waitingForStore||voiceCapturing){micInterim=it;if(it.trim()){startVoiceCapture();addVoiceBubble('user',it.trim(),true)}}
+   else if(zidx>=0){micInterim=it.slice(zidx);startVoiceCapture();if(micInterim.trim())addVoiceBubble('user',micInterim.trim(),true)}
+   else micInterim=''}}
   if(finalT.trim()){micInterim='';handleVoiceOnce(finalT.trim())}};
  recognition.onerror=function(e){if(!isListening||voiceChatClosed)return;var err=e&&e.error;
   if(err==='not-allowed'||err==='service-not-allowed'){isListening=false;clearTimeout(micRestartTimer);micBtn.classList.remove('listening');
-   var m=isIOSDevice()?'Microfoon geweigerd. Sta microfoon toe in Safari: aA → Website-instellingen → Microfoon.':'Geen microfoon-toestemming. Sta de microfoon toe en probeer opnieuw.';addVoiceBubble('app',m);setVoiceChatStatus('Microfoon geweigerd',false);showToast(m);closeVoiceChat()}
-  else if(err==='audio-capture'){addVoiceBubble('app','Geen microfoon gevonden.');showToast('Geen microfoon gevonden')}
+   var m=isIOSDevice()?'Microfoon geweigerd. Sta microfoon toe in Safari: aA → Website-instellingen → Microfoon.':'Geen microfoon-toestemming. Sta de microfoon toe en probeer opnieuw.';setVoiceChatStatus('Microfoon geweigerd',false);showToast(m);closeVoiceChat()}
+  else if(err==='audio-capture'){showToast('Geen microfoon gevonden')}
   /* no-speech / aborted / network: onend herstart vanzelf */};
  recognition.onend=function(){
   /* iOS levert soms alleen interim-resultaten: verwerk die alsnog. */
-  if(isListening&&!audioPlaying&&!micPausedForAudio&&micInterim.trim()){var t=micInterim.trim();micInterim='';handleVoiceOnce(t)}
+  if(isListening&&!audioPlaying&&!micPausedForAudio&&(voiceCapturing||waitingForStore)&&micInterim.trim()){var t=micInterim.trim();micInterim='';handleVoiceOnce(t)}
   if(isListening&&!audioPlaying&&!micPausedForAudio){clearTimeout(micRestartTimer);micRestartTimer=setTimeout(function(){if(isListening)try{startRecognition()}catch(e){}},isIOSDevice()?300:120)}};
  recognition.start();
 }
@@ -654,8 +674,8 @@ function toggleMic(){
   /* iPhone-beginscherm-app heeft vaak geen spraakherkenning: val terug op
      dicteren via het iOS-toetsenbord in het toevoegveld. */
   voiceChatClosed=false;addVoiceBubble('app','Spraakherkenning werkt hier niet. Tik op 🎙 op het toetsenbord en spreek het product in.');openAddModal('');showToast('Tik op 🎙 op het toetsenbord en spreek het product in');return}
- try{isListening=true;voiceChatClosed=false;micStartedOnce=false;startMicWatchdog();openVoiceChat();setVoiceChatStatus('Luisteren…',true);document.getElementById('micBtn').classList.add('listening');
-  if(isIOSDevice()&&!window.AndroidTts){micStartedOnce=true;addVoiceBubble('app','Ik luister. Zeg: zet melk in de lijst.');showToast('Ik luister… zeg "zet … in de lijst"');playFeedbackClip('luisteren',function(){if(isListening)try{startRecognition()}catch(e){isListening=false;document.getElementById('micBtn').classList.remove('listening')}},false)}
+ try{isListening=true;voiceChatClosed=false;micStartedOnce=false;startMicWatchdog();openVoiceChat();setVoiceChatStatus('Wacht op “zet”…',true);document.getElementById('micBtn').classList.add('listening');
+  if(isIOSDevice()&&!window.AndroidTts){micStartedOnce=true;showToast('Zeg "zet … in de lijst"');playFeedbackClip('luisteren',function(){if(isListening)try{startRecognition()}catch(e){isListening=false;document.getElementById('micBtn').classList.remove('listening')}},false)}
   else startRecognition()}
  catch(e){isListening=false;document.getElementById('micBtn').classList.remove('listening');closeVoiceChat();setVoiceChatStatus('Spraak uit',false);showToast('Microfoon starten lukte niet, probeer opnieuw')}
 }
@@ -852,7 +872,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=40',{updateViaCache:'none'}).catch(function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=43',{updateViaCache:'none'}).catch(function(){})})}
 (function(){var standalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
 var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 if(isIOS&&!standalone){var h=document.getElementById('installHint');if(h)h.style.display='block'}})();
