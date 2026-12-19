@@ -149,6 +149,9 @@ button:active{transform:scale(.96)}
 /* v5.3: bewegende Muse-avatar (idle-animatie) tijdens relaxen/wachten */
 .muse-video{position:absolute;inset:0;opacity:0;transition:opacity .45s;background:#000;pointer-events:none}
 .voice-chat.muse-relax .muse-video{opacity:1;border-color:rgba(52,211,153,.75)}
+/* v5.5: relaxter en echt bewegend — trage video + zachte wieg */
+.voice-chat.muse-relax .muse-relax-video{animation:museRelaxSway 5.5s ease-in-out infinite alternate}
+@keyframes museRelaxSway{from{transform:scale(1.08) rotate(-2deg) translateY(1px)}to{transform:scale(1.08) rotate(2deg) translateY(-3px)}}
 /* v5.4: bewegende Muse met laptop + koptelefoon als ze bezig is */
 .voice-chat.muse-typing .muse-work-video{opacity:1}
 .voice-chat.muse-typing .muse-kb,.voice-chat.muse-typing .muse-hand{opacity:0!important;animation:none!important}
@@ -181,7 +184,26 @@ button:active{transform:scale(.96)}
 .muse-dots i{width:8px;height:8px;border-radius:50%;background:#22d3ee;animation:museDot 1s ease-in-out infinite}
 .muse-dots i:nth-child(2){animation-delay:.18s}.muse-dots i:nth-child(3){animation-delay:.36s}
 @keyframes museDot{0%,100%{transform:translateY(0);opacity:.45}50%{transform:translateY(-5px);opacity:1}}
-@media (prefers-reduced-motion:reduce){.voice-chat .muse-video{display:none}.voice-chat .muse-img,.voice-chat .muse-kb i,.voice-chat .muse-hand,.voice-chat .muse-zzz,.muse-dots i{animation:none!important}}
+
+/* v5.5: Muse-animatie groot bovenin, zoals screenshot-kaart
+   (roze kader relaxen, blauw kader bezig) */
+.voice-chat{max-height:min(80vh,700px)}
+.voice-chat-list{max-height:calc(min(80vh,700px) - 352px)}
+.muse-stage{display:block;position:relative;padding:0 0 12px}
+.muse-wrap{width:100%;height:min(36vh,268px);border-radius:26px;padding:12px;background:linear-gradient(160deg,#fde7f3,#f9a8d4);box-shadow:0 14px 34px rgba(0,0,0,.45);transition:background .5s;overflow:hidden}
+.voice-chat.muse-typing .muse-wrap{background:linear-gradient(160deg,#e0f2fe,#93c5fd)}
+.muse-img{width:100%;height:100%;border-radius:18px;border:none;object-fit:cover;object-position:center 28%}
+.muse-video{inset:12px;width:calc(100% - 24px);height:calc(100% - 24px)}
+.voice-chat.muse-typing .muse-img{animation:none}
+.muse-kb,.muse-hand{display:none!important}
+.muse-coffee{right:16px;bottom:14px}
+.muse-zzz{top:16px;right:20px}
+.muse-meta{position:absolute;left:24px;bottom:24px;background:rgba(255,255,255,.92);border-radius:16px;padding:7px 13px;box-shadow:0 8px 20px rgba(0,0,0,.3);max-width:78%}
+.muse-name{color:#831843;font-size:1.05rem}
+.voice-chat.muse-typing .muse-name{color:#1e3a8a}
+.muse-state{color:#475569;font-size:.86rem}
+.muse-dots{margin-top:5px}
+@media (prefers-reduced-motion:reduce){.voice-chat .muse-kb i,.voice-chat .muse-hand,.voice-chat .muse-zzz,.muse-dots i{animation:none!important}}
 </style>
 </head>
 <body>
@@ -208,7 +230,7 @@ button:active{transform:scale(.96)}
 <button id="deleteStoreBtn" class="btn-ghost" style="color:#fca5a5;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.12);align-self:center">🗑 Winkel verwijderen</button>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v5.4 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v5.5 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">Artikel toevoegen</h2>
@@ -246,7 +268,7 @@ button:active{transform:scale(.96)}
 <div id="storeMenu" class="store-menu" role="menu"><div class="sm-title" id="storeMenuTitle"></div><div class="sm-hint">Sleep om te verplaatsen, of:</div><button id="storeMenuDelete" class="sm-del">🗑 Winkel verwijderen</button><button id="storeMenuCancel" class="sm-cancel">Annuleren</button></div>
 <section id="voiceChat" class="voice-chat muse-typing" aria-live="polite" aria-label="Gesprek met spraak">
 <div class="voice-chat-head"><span class="vc-status"><span class="vc-dot"></span><span id="voiceChatStatus">Spraak</span></span><button id="voiceChatClose" class="vc-close" type="button" aria-label="Tekstballonnen sluiten">✕</button></div>
-<div class="muse-stage"><div class="muse-wrap"><img class="muse-img" src="icons/muse.svg" alt="Muse" /><video id="museRelaxVideo" class="muse-img muse-video" muted loop playsinline preload="auto" poster="icons/muse.svg" aria-hidden="true"></video><video id="museWorkVideo" class="muse-img muse-video muse-work-video" muted loop playsinline preload="auto" poster="icons/muse.svg" aria-hidden="true"></video><span class="muse-zzz">z z</span><span class="muse-hand l"></span><span class="muse-hand r"></span><span class="muse-kb" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="muse-coffee" aria-hidden="true">☕</span></div><div class="muse-meta"><div class="muse-name">Muse</div><div id="museStateText" class="muse-state">Ik wacht op “zet”…</div><div class="muse-dots" aria-hidden="true"><i></i><i></i><i></i></div></div></div>
+<div class="muse-stage"><div class="muse-wrap"><img class="muse-img" src="icons/muse.svg" alt="Muse" /><video id="museRelaxVideo" class="muse-img muse-video muse-relax-video" src="icons/muse-relax2.mp4" muted autoplay loop playsinline preload="auto" poster="icons/muse.jpg" aria-hidden="true"></video><video id="museWorkVideo" class="muse-img muse-video muse-work-video" src="icons/muse-working.mp4" muted autoplay loop playsinline preload="auto" poster="icons/muse.jpg" aria-hidden="true"></video><span class="muse-zzz">z z</span><span class="muse-hand l"></span><span class="muse-hand r"></span><span class="muse-kb" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="muse-coffee" aria-hidden="true">☕</span></div><div class="muse-meta"><div class="muse-name">Muse</div><div id="museStateText" class="muse-state">Ik wacht op “zet”…</div><div class="muse-dots" aria-hidden="true"><i></i><i></i><i></i></div></div></div>
 <div id="voiceChatList" class="voice-chat-list"></div>
 </section>
 <div id="toast" class="toast"></div>
@@ -365,16 +387,24 @@ var museRelaxUntil=0,museRelaxTimer=null;
 /* v5.3/v5.4: bewegende Muse — laptop+koptelefoon als ze bezig is,
    idle-animatie als ze relaxet/wacht (geluidloos in een lus) */
 function museVideoDir(){var img=document.querySelector('img.muse-img');var p=img?(img.getAttribute('src')||''):'';return p.indexOf('/')>=0?p.slice(0,p.lastIndexOf('/')+1):''}
-function playMuseVideo(v,file){if(!v)return;if(!v.getAttribute('src'))v.src=museVideoDir()+file;if(v.error||v.readyState===0){try{v.load()}catch(e){}}try{var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})}catch(e){}}
+var museStateNow='idle';
+function playMuseVideo(v,file,rate){if(!v)return;v.muted=true;v.loop=true;v.playsInline=true;try{v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','')}catch(e){}if(!v.getAttribute('src'))v.src=museVideoDir()+file;try{v.playbackRate=rate||1}catch(e){}var tries=0;var go=function(){try{var pr=v.play();if(pr&&pr.catch)pr.catch(function(){if(++tries<4)setTimeout(go,700)})}catch(e){}};if(v.readyState>=2)go();else{v.addEventListener('canplay',go,{once:true});try{v.load()}catch(e){}setTimeout(go,400)}}
 function pauseMuseVideo(v){if(v)try{v.pause()}catch(e){}}
 function syncMuseVideos(state){
  var relaxV=document.getElementById('museRelaxVideo'),workV=document.getElementById('museWorkVideo');
- var reduced=false;try{reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}
- if(reduced){pauseMuseVideo(relaxV);pauseMuseVideo(workV);return}
- if(state==='typing'){pauseMuseVideo(relaxV);playMuseVideo(workV,'muse-working.mp4')}
- else{pauseMuseVideo(workV);playMuseVideo(relaxV,'muse-relax.mp4')}
+ if(state==='typing'){pauseMuseVideo(relaxV);playMuseVideo(workV,'muse-working.mp4',1)}
+ else{pauseMuseVideo(workV);playMuseVideo(relaxV,'muse-relax2.mp4',0.85)}
 }
+/* v5.5: als de actieve Muse-video toch pauzeert, vanzelf herstarten */
+setInterval(function(){var el=voiceChatEl();if(!el||!el.classList.contains('open')||voiceChatClosed)return;var v=document.getElementById(museStateNow==='typing'?'museWorkVideo':'museRelaxVideo');if(v&&v.paused)syncMuseVideos(museStateNow)},1800);
+/* v5.5: scherm continu aan zolang de app open/gebruikt wordt */
+var screenWakeLock=null;
+function keepScreenAwake(){try{if(!('wakeLock' in navigator)||screenWakeLock||document.visibilityState!=='visible')return;navigator.wakeLock.request('screen').then(function(l){screenWakeLock=l;l.addEventListener('release',function(){screenWakeLock=null})}).catch(function(){})}catch(e){}}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')keepScreenAwake()});
+document.addEventListener('pointerdown',keepScreenAwake,true);
+keepScreenAwake();
 function setMuseState(state){
+ museStateNow=state;
  var el=voiceChatEl();if(!el)return;
  el.classList.toggle('muse-typing',state==='typing');
  el.classList.toggle('muse-relax',state==='relax'||state==='idle');
