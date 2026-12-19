@@ -123,7 +123,7 @@ body.kb-open .app{padding-bottom:calc(24px + var(--kb))}
 <button id="deleteStoreBtn" class="btn-ghost" style="color:#fca5a5;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.12);align-self:center">🗑 Winkel verwijderen</button>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v4.4 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v4.5 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">Artikel toevoegen</h2>
@@ -256,7 +256,21 @@ function openSyncModal(){refreshSyncModal();document.getElementById('syncModal')
 window.__syncEvent=function(ev){try{if(ev.code!==undefined&&ev.code!==null)shareCode=ev.code||'';if(ev.payload){applyingSync=true;const d=JSON.parse(ev.payload);if(Array.isArray(d.stores)&&d.stores.length)stores=d.stores;if(Array.isArray(d.customProducts))customProducts=d.customProducts;migrate();try{localStorage.setItem(STORAGE_KEY_STORES,JSON.stringify(stores));localStorage.setItem(STORAGE_KEY_PRODUCTS,JSON.stringify(customProducts))}catch(e){}applyingSync=false;render()}refreshSyncModal();if(ev.message){setSyncInfo(ev.message);showToast(ev.message)}}catch(e){applyingSync=false}};
 window.__scanEvent=function(ev){try{const code=(ev.code||'').trim();const clean=code.replace(/[^A-Za-z0-9]/g,'').toUpperCase();if(/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/.test(clean)&&!ev.name){openSyncModal();document.getElementById('joinCodeInput').value=prettyCode(clean);setSyncInfo('Deelcode gescand. Tik op Voer deelcode in.');return}openAddModal(ev.name||'');if(ev.name)showToast(ev.name+' gescand — kies winkel');else showToast('Code '+code+' niet gevonden — typ de naam')}catch(e){}};
 function showToast(msg){const el=document.getElementById('toast');if(!el)return;el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2600)}
-function speak(text){try{if('speechSynthesis' in window){window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='nl-NL';window.speechSynthesis.speak(u)}}catch(e){}}
+/* v4.5 iOS: geluid ontgrendelen bij eerste tik (Safari/PWA blokkeert
+   speechSynthesis tot een gebruikersgebaar), daarna werkt async spreken. */
+var audioUnlocked=false,lastUtterance=null,nlVoice=null;
+function pickVoice(){try{var vs=window.speechSynthesis?speechSynthesis.getVoices():[];nlVoice=vs.filter(function(v){return /^nl/i.test(v.lang)})[0]||null}catch(e){}}
+if('speechSynthesis' in window){pickVoice();try{speechSynthesis.onvoiceschanged=pickVoice}catch(e){}}
+function unlockAudio(){if(audioUnlocked)return;audioUnlocked=true;
+ try{var AC=window.AudioContext||window.webkitAudioContext;if(AC){var ctx=new AC();if(ctx.resume)ctx.resume();var b=ctx.createBuffer(1,1,22050),s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);s.start(0)}}catch(e){}
+ try{if('speechSynthesis' in window){speechSynthesis.resume();var u=new SpeechSynthesisUtterance(' ');u.volume=0;u.lang='nl-NL';lastUtterance=u;speechSynthesis.speak(u)}}catch(e){}}
+document.addEventListener('pointerdown',unlockAudio,{once:true});
+document.addEventListener('touchend',unlockAudio,{once:true});
+function speak(text){try{if(!('speechSynthesis' in window))return;pickVoice();
+ var say=function(){try{speechSynthesis.resume();var u=new SpeechSynthesisUtterance(text);u.lang='nl-NL';if(nlVoice)u.voice=nlVoice;u.rate=1;u.volume=1;lastUtterance=u;speechSynthesis.speak(u)}catch(e){}};
+ /* iOS-bug: cancel() vlak voor speak() slikt de nieuwe zin in. */
+ if(speechSynthesis.speaking||speechSynthesis.pending){speechSynthesis.cancel();setTimeout(say,80)}else say();
+ }catch(e){}}
 function escapeHtml(str){return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function logo(fill,txt,fs,color){return '<svg viewBox="0 0 48 48" width="48" height="48"><rect width="48" height="48" rx="14" fill="'+fill+'"/><text x="24" y="29" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="'+(fs||11)+'" fill="'+(color||'#fff')+'">'+txt+'</text></svg>'}
 
@@ -420,7 +434,6 @@ if(n==='albert heijn')c=c.replace(/\b(bij|in|van)?\s*(ah|appie)\b/g,' ')}
 c=c.replace(/[.!?]+$/,'').replace(/\s+/g,' ').trim();
 return c?c.charAt(0).toUpperCase()+c.slice(1):'';
 }
-function stopMic(){if(isListening&&recognition){isListening=false;document.getElementById('micBtn').classList.remove('listening');try{recognition.stop()}catch(e){}showToast('Microfoon uit')}}
 function handleVoice(raw){
 const text=(raw||'').toLowerCase().trim();if(!text)return;
 if(text==='stop'||text==='klaar'||text==='stoppen'){waitingForStore=false;pendingItem='';stopMic();return}
@@ -439,17 +452,43 @@ if(!item){showToast('Product niet gevonden: "'+spokenItem+'". Zeg opnieuw.');spe
 if(st){addItem(st.id,item,'');speak('Gedaan');return}
 pendingItem=item;waitingForStore=true;showToast('Bij welke winkel?');speak('Bij welke winkel?');
 }
+var micRestartTimer=null,micInterim='',micLastHandled='',micLastAt=0,micStartedOnce=false;
+function isIOSDevice(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
+function stopMic(){if(isListening){isListening=false;clearTimeout(micRestartTimer);document.getElementById('micBtn').classList.remove('listening');try{if(recognition)recognition.stop()}catch(e){}showToast('Microfoon uit')}}
+function handleVoiceOnce(t){var now=Date.now();if(t===micLastHandled&&now-micLastAt<4000)return;micLastHandled=t;micLastAt=now;handleVoice(t)}
+function startRecognition(){
+ const SpeechRec=window.SpeechRecognition||window.webkitSpeechRecognition;
+ const micBtn=document.getElementById('micBtn');
+ /* iOS Safari: continuous=true stopt/fout stil; enkelvoudig + herstart werkt.
+    Elke sessie een vers object (hergebruik na onend is onbetrouwbaar op iOS). */
+ recognition=new SpeechRec();recognition.lang='nl-NL';
+ recognition.continuous=!isIOSDevice();recognition.interimResults=true;
+ try{recognition.maxAlternatives=3}catch(e){}
+ micInterim='';
+ recognition.onstart=function(){micBtn.classList.add('listening');if(!micStartedOnce){micStartedOnce=true;showToast('Luisteren… zeg "zet … in de lijst"')}};
+ recognition.onresult=function(e){var finalT='';for(var i=e.resultIndex;i<e.results.length;i++){var r=e.results[i];if(r.isFinal)finalT+=r[0].transcript;else micInterim=r[0].transcript}
+  if(finalT.trim()){micInterim='';handleVoiceOnce(finalT.trim())}};
+ recognition.onerror=function(e){var err=e&&e.error;
+  if(err==='not-allowed'||err==='service-not-allowed'){isListening=false;clearTimeout(micRestartTimer);micBtn.classList.remove('listening');
+   showToast(isIOSDevice()?'Microfoon geweigerd: sta microfoon toe in Safari (aA → Website-instellingen) en probeer opnieuw':'Geen microfoon-toestemming')}
+  else if(err==='audio-capture'){showToast('Geen microfoon gevonden')}
+  /* no-speech / aborted / network: onend herstart vanzelf */};
+ recognition.onend=function(){
+  /* iOS levert soms alleen interim-resultaten: verwerk die alsnog. */
+  if(isListening&&micInterim.trim()){var t=micInterim.trim();micInterim='';handleVoiceOnce(t)}
+  if(isListening){clearTimeout(micRestartTimer);micRestartTimer=setTimeout(function(){if(isListening)try{startRecognition()}catch(e){}},isIOSDevice()?450:150)}};
+ recognition.start();
+}
 function toggleMic(){
-const SpeechRec=window.SpeechRecognition||window.webkitSpeechRecognition;
-if(!SpeechRec){showToast('Spraak niet ondersteund in deze browser.');return}
-const micBtn=document.getElementById('micBtn');
-if(isListening){stopMic();return}
-recognition=new SpeechRec();recognition.lang='nl-NL';recognition.continuous=true;recognition.interimResults=false;
-recognition.onresult=e=>{const last=e.results[e.results.length-1];if(last&&last[0])handleVoice(last[0].transcript)};
-recognition.onend=()=>{if(isListening)try{recognition.start()}catch(e){}};
-recognition.onerror=e=>{if(e&&(e.error==='not-allowed'||e.error==='service-not-allowed')){isListening=false;micBtn.classList.remove('listening');showToast('Geen microfoon-toestemming')}};
-try{isListening=true;micBtn.classList.add('listening');recognition.start();showToast('Microfoon blijft aan — zeg "zet..."')}
-catch(e){isListening=false;micBtn.classList.remove('listening')}
+ unlockAudio();
+ const SpeechRec=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(isListening){stopMic();return}
+ if(!SpeechRec){
+  /* iPhone-beginscherm-app heeft vaak geen spraakherkenning: val terug op
+     dicteren via het iOS-toetsenbord in het toevoegveld. */
+  openAddModal('');showToast('Tik op 🎙 op het toetsenbord en spreek het product in');return}
+ try{isListening=true;micStartedOnce=false;document.getElementById('micBtn').classList.add('listening');startRecognition()}
+ catch(e){isListening=false;document.getElementById('micBtn').classList.remove('listening');showToast('Microfoon starten lukte niet, probeer opnieuw')}
 }
 function init(){
 try{loadState();render()}catch(err){console.error(err);render()}
