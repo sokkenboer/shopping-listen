@@ -2,7 +2,7 @@
 <html lang="nl">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
 <meta name="theme-color" content="#070b14" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
@@ -87,6 +87,16 @@ body::after{background:repeating-radial-gradient(ellipse 90% 42% at 50% 115%,rgb
 @keyframes waveRoll{from{transform:translateY(-1.6%) translateX(-1%)}to{transform:translateY(1.8%) translateX(1.2%)}}
 @media(prefers-reduced-motion:reduce){body::before,body::after{animation:none}}
 .app{position:relative;z-index:1}
+
+/* v3.0: invulvelden/modal boven het toetsenbord */
+:root{--vvh:100dvh;--vv-top:0px;--kb:0px}
+.modal-backdrop{top:var(--vv-top);bottom:auto;height:var(--vvh);align-items:flex-start;overflow-y:auto;padding-top:calc(12px + env(safe-area-inset-top,0px));padding-bottom:16px}
+.modal{margin:auto 0;max-height:calc(var(--vvh) - 28px);overflow-y:auto;scroll-padding-bottom:24px}
+.offers-modal{max-height:calc(var(--vvh) - 28px)}
+.input,.select{scroll-margin-top:90px;scroll-margin-bottom:120px}
+.suggestions.up{top:auto;bottom:calc(100% + 4px)}
+body.kb-open .footer{display:none}
+body.kb-open .app{padding-bottom:calc(24px + var(--kb))}
 </style>
 </head>
 <body>
@@ -113,7 +123,7 @@ body::after{background:repeating-radial-gradient(ellipse 90% 42% at 50% 115%,rgb
 <button id="deleteStoreBtn" class="btn-ghost" style="color:#fca5a5;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.12);align-self:center">🗑 Winkel verwijderen</button>
 </section>
 <div id="installHint" class="card" style="display:none;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v2.9 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v3.0 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">Artikel toevoegen</h2>
@@ -559,10 +569,52 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=29',{updateViaCache:'none'}).catch(function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=30',{updateViaCache:'none'}).catch(function(){})})}
 (function(){var standalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
 var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 if(isIOS&&!standalone){var h=document.getElementById('installHint');if(h)h.style.display='block'}})();
+</script>
+
+<script>
+/* v3.0 toetsenbord: modal/velden schuiven boven het toetsenbord (visualViewport) */
+(function(){
+  function vvUpdate(){
+    var vv=window.visualViewport;
+    var h=vv?vv.height:window.innerHeight;
+    var top=vv?vv.offsetTop:0;
+    var kb=Math.max(0,window.innerHeight-h-top);
+    document.documentElement.style.setProperty('--vvh',h+'px');
+    document.documentElement.style.setProperty('--vv-top',top+'px');
+    document.documentElement.style.setProperty('--kb',kb+'px');
+    document.body.classList.toggle('kb-open',kb>80);
+  }
+  if(window.visualViewport){
+    window.visualViewport.addEventListener('resize',vvUpdate);
+    window.visualViewport.addEventListener('scroll',vvUpdate);
+  }
+  window.addEventListener('resize',vvUpdate);
+  window.addEventListener('orientationchange',function(){setTimeout(vvUpdate,250)});
+  vvUpdate();
+  document.addEventListener('focusin',function(e){
+    var el=e.target;
+    if(!el||!/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName))return;
+    vvUpdate();
+    [60,320,650].forEach(function(ms){
+      setTimeout(function(){
+        vvUpdate();
+        try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(_){el.scrollIntoView()}
+        var wrap=el.closest?el.closest('.input-wrap'):null;
+        var sug=wrap?wrap.querySelector('.suggestions'):null;
+        if(sug){
+          var vv=window.visualViewport;
+          var limit=(vv?vv.offsetTop+vv.height:window.innerHeight);
+          sug.classList.toggle('up',el.getBoundingClientRect().bottom>limit-230);
+        }
+      },ms);
+    });
+  });
+  document.addEventListener('focusout',function(){setTimeout(vvUpdate,120)});
+})();
 </script>
 </body>
 </html>
