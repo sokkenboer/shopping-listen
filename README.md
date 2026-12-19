@@ -1,6 +1,6 @@
 # Shopping List
 
 Gedeelde boodschappenlijst per winkel, met partner-sync via deelcode.
-Ontworpen door Robert Reestman.
+Developed by Robert Reestman.
 
 Live: https://sokkenboer.github.io/shopping-listen/
