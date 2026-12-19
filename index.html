@@ -147,13 +147,15 @@ button:active{transform:scale(.96)}
 .muse-img{width:112px;height:112px;border-radius:50%;object-fit:cover;border:3px solid rgba(34,211,238,.65);box-shadow:0 10px 28px rgba(0,0,0,.45);display:block}
 .voice-chat.muse-typing .muse-img{animation:museTypeBob .55s ease-in-out infinite alternate}
 /* v5.3: bewegende Muse-avatar (idle-animatie) tijdens relaxen/wachten */
-.muse-video{position:absolute;inset:0;opacity:0;transition:opacity .45s;background:#000;pointer-events:none}
-.voice-chat.muse-relax .muse-video{opacity:1;border-color:rgba(52,211,153,.75)}
+.muse-video{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .45s,visibility 0s linear .45s;background:#000;pointer-events:none}
+.voice-chat.muse-relax .muse-relax-video{opacity:1;visibility:visible;transition:opacity .45s,visibility 0s;border-color:rgba(52,211,153,.75)}
+.voice-chat.muse-relax .muse-work-video{opacity:0!important;visibility:hidden!important}
 /* v5.5: relaxter en echt bewegend — trage video + zachte wieg */
 .voice-chat.muse-relax .muse-relax-video{animation:museRelaxSway 5.5s ease-in-out infinite alternate}
-@keyframes museRelaxSway{from{transform:scale(1.08) rotate(-2deg) translateY(1px)}to{transform:scale(1.08) rotate(2deg) translateY(-3px)}}
+@keyframes museRelaxSway{from{transform:scale(1.03) rotate(-.6deg)}to{transform:scale(1.03) rotate(.6deg)}}
 /* v5.4: bewegende Muse met laptop + koptelefoon als ze bezig is */
-.voice-chat.muse-typing .muse-work-video{opacity:1}
+.voice-chat.muse-typing .muse-work-video{opacity:1;visibility:visible;transition:opacity .45s}
+.voice-chat.muse-typing .muse-relax-video{opacity:0!important;visibility:hidden!important}
 .voice-chat.muse-typing .muse-kb,.voice-chat.muse-typing .muse-hand{opacity:0!important;animation:none!important}
 .voice-chat.muse-relax .muse-img{border-color:rgba(52,211,153,.75)}
 @keyframes museTypeBob{from{transform:translateY(0) rotate(-1.2deg)}to{transform:translateY(3px) rotate(1.2deg)}}
@@ -194,6 +196,8 @@ button:active{transform:scale(.96)}
 .voice-chat.muse-typing .muse-wrap{background:linear-gradient(160deg,#e0f2fe,#93c5fd)}
 .muse-img{width:100%;height:100%;border-radius:18px;border:none;object-fit:cover;object-position:center 28%}
 .muse-video{inset:12px;width:calc(100% - 24px);height:calc(100% - 24px)}
+/* v5.7: geen 2de plaatje achter Muse — basisafbeelding weg, alleen actieve video */
+.muse-wrap>img.muse-img{display:none!important}
 .voice-chat.muse-typing .muse-img{animation:none}
 .muse-kb,.muse-hand{display:none!important}
 .muse-coffee{right:16px;bottom:14px}
@@ -230,7 +234,7 @@ button:active{transform:scale(.96)}
 <button id="deleteStoreBtn" class="btn-ghost" style="color:#fca5a5;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.12);align-self:center">🗑 Winkel verwijderen</button>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v5.6 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v5.7 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">Artikel toevoegen</h2>
@@ -266,7 +270,7 @@ button:active{transform:scale(.96)}
 <div class="modal-actions"><button id="closeOffersModal" class="btn-ghost" style="flex:1">Sluiten</button></div>
 </div></div>
 <div id="storeMenu" class="store-menu" role="menu"><div class="sm-title" id="storeMenuTitle"></div><div class="sm-hint">Sleep om te verplaatsen, of:</div><button id="storeMenuDelete" class="sm-del">🗑 Winkel verwijderen</button><button id="storeMenuCancel" class="sm-cancel">Annuleren</button></div>
-<section id="voiceChat" class="voice-chat muse-typing" aria-live="polite" aria-label="Gesprek met spraak">
+<section id="voiceChat" class="voice-chat muse-relax" aria-live="polite" aria-label="Gesprek met spraak">
 <div class="voice-chat-head"><span class="vc-status"><span class="vc-dot"></span><span id="voiceChatStatus">Spraak</span></span><button id="voiceChatClose" class="vc-close" type="button" aria-label="Tekstballonnen sluiten">✕</button></div>
 <div class="muse-stage"><div class="muse-wrap"><img class="muse-img" src="icons/muse.svg" alt="Muse" /><video id="museRelaxVideo" class="muse-img muse-video muse-relax-video" src="icons/muse-relax2.mp4" muted autoplay loop playsinline preload="auto" poster="icons/muse.jpg" aria-hidden="true"></video><video id="museWorkVideo" class="muse-img muse-video muse-work-video" src="icons/muse-working.mp4" muted autoplay loop playsinline preload="auto" poster="icons/muse.jpg" aria-hidden="true"></video><span class="muse-zzz">z z</span><span class="muse-hand l"></span><span class="muse-hand r"></span><span class="muse-kb" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="muse-coffee" aria-hidden="true">☕</span></div><div class="muse-meta"><div class="muse-name">Muse</div><div id="museStateText" class="muse-state">Ik wacht op “zet”…</div><div class="muse-dots" aria-hidden="true"><i></i><i></i><i></i></div></div></div>
 <div id="voiceChatList" class="voice-chat-list"></div>
