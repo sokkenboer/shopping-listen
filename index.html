@@ -312,7 +312,7 @@ button:active{transform:scale(.96)}
 <button id="deleteStoreBtn" class="btn-ghost" style="color:#fca5a5;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.12);align-self:center">🗑 Winkel verwijderen</button>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.1 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.2 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">Artikel toevoegen</h2>
@@ -1291,7 +1291,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=65',{updateViaCache:'none'}).catch(function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=66',{updateViaCache:'none'}).catch(function(){})})}
 (function(){var standalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
 var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 if(isIOS&&!standalone){var h=document.getElementById('installHint');if(h)h.style.display='block'}})();
@@ -1977,6 +1977,7 @@ function isHeadLine(s){
  if(/\b\d+(?:[.,]\d+)?\s*(?:kg|kilo|gram|ml|liter|stuks?)\b/i.test(s)&&s.split(" ").length<=4)return false;
  if(/^(?:ca\.?\s*)?\d+(?:[.,]\d+)?\s*(?:g|kg|ml|l|gram|stuks?)\.?$/i.test(s))return false;
  if(s.split(" ").length>8)return false;
+ if(/^(met|tot|van|voor|bij|per|stuk|alle|deze|het|een|plus|nieuw|actie|korting|gratis|alleen|ook|nu)$/i.test(s.trim()))return false;
  return true;
 }
 function headlineQuality(name){
@@ -2116,14 +2117,14 @@ function getWorker(){
  }).then(function(w){ocrWorker=w;return w;});
 }
 function warmOcr(){if(!window.AndroidBridge)return;setTimeout(function(){getWorker().catch(function(){});},1500);}
-function cropDataUrl(page,relX,relY,fw,fh){
+function cropDataUrl(page,relX,relY,fw,fh,dy){
  return new Promise(function(resolve,reject){
    function draw(b64){
      var img=new Image();
      img.onload=function(){
        var cw=img.naturalWidth*fw,ch=img.naturalHeight*fh;
        var x=Math.max(0,Math.min(img.naturalWidth-cw,relX*img.naturalWidth-cw/2));
-       var y=Math.max(0,Math.min(img.naturalHeight-ch,relY*img.naturalHeight-ch/2));
+       var y=Math.max(0,Math.min(img.naturalHeight-ch,(relY+(dy||0))*img.naturalHeight-ch/2));
        var cv=document.createElement("canvas");
        var sc=Math.min(2.2,1400/cw);
        cv.width=Math.round(cw*sc);cv.height=Math.round(ch*sc);
@@ -2142,7 +2143,10 @@ function cropDataUrl(page,relX,relY,fw,fh){
          }
          ctx.putImageData(id,0,0);
        }catch(e){}
-       resolve(cv.toDataURL("image/jpeg",0.92));
+       resolve({url:cv.toDataURL("image/jpeg",0.92),
+         ox:x/img.naturalWidth,oy:y/img.naturalHeight,
+         ow:cw/img.naturalWidth,oh:ch/img.naturalHeight,
+         pw:cv.width,ph:cv.height});
      };
      img.onerror=reject;
      img.src="data:image/"+(b64.indexOf("/9j/")===0?"jpeg":b64.indexOf("iVBOR")===0?"png":"webp")+";base64,"+b64;
@@ -2154,34 +2158,86 @@ function cropDataUrl(page,relX,relY,fw,fh){
    });
  });
 }
-function matchOcr(text,page,relY,shop){
+function ocrWordList(data,geom){
+ var raw=[];
+ if(data&&data.words&&data.words.length)raw=data.words;
+ else if(data&&data.blocks){
+   data.blocks.forEach(function(b){(b.paragraphs||[]).forEach(function(pa){
+     (pa.lines||[]).forEach(function(li){(li.words||[]).forEach(function(w){raw.push(w);});});
+   });});
+ }
+ var out=[];
+ raw.forEach(function(w){
+   if(!w||!w.text||!w.bbox)return;
+   if(w.confidence!=null&&w.confidence<30)return;
+   var t=norm(w.text);if(t.length<3)return;
+   out.push({t:t,
+     x:geom.ox+((w.bbox.x0+w.bbox.x1)/2/geom.pw)*geom.ow,
+     y:geom.oy+((w.bbox.y0+w.bbox.y1)/2/geom.ph)*geom.oh});
+ });
+ return out;
+}
+function wordPenalty(name,words,relX,relY){
+ // Afstand tik -> productlabel. Label hoort bij/bovenal onder het plaatje;
+ // een label ver boven de tik is van het product erboven (stokbrood tikken
+ // gaf brownietaart omdat dat label in de uitsnede lag).
+ var toks=norm(name).split(" ").filter(function(t){return t.length>=3;});
+ if(!toks.length||!words||!words.length)return null;
+ var total=0,matched=0;
+ toks.forEach(function(t){
+   var best=null;
+   words.forEach(function(w){
+     if(sim(w.t,t)<0.8)return;
+     var dx=Math.abs(w.x-relX),dy=w.y-relY;
+     var vert=dy<-0.03?(-dy-0.03)*11:(dy>0.24?(dy-0.24)*6:dy*0.8);
+     var pen=dx*3.5+vert;
+     if(best===null||pen<best)best=pen;
+   });
+   if(best!==null){matched++;total+=best;}
+ });
+ if(!matched)return null;
+ return total/matched+(1-matched/toks.length)*1.2;
+}
+function matchOcr(text,page,relY,shop,words,relX){
  var toks=norm(text).split(" ").filter(function(t){return t.length>=3;});
- if(!toks.length)return{name:"",score:0};
+ if(!toks.length)return{name:"",score:0,margin:0};
  var poolNames=candidates(page.lines,relY);
  (retailerProducts[shop.id]||[]).forEach(function(n){poolNames.push({name:n,frac:relY,idx:-1,quality:headlineQuality(n)});});
  var scored=[];
  poolNames.forEach(function(c){
-   var sc=tokenScore(toks,c.name)+(c.quality||0)*0.22-Math.abs((c.frac==null?relY:c.frac)-relY)*0.9;
+   var pen=wordPenalty(c.name,words,relX,relY);
+   var sc;
+   if(words&&words.length){
+     if(pen===null||pen>1.15)return; // label niet (dichtbij) gezien = niet dit product
+     sc=tokenScore(toks,c.name)+(c.quality||0)*0.05-pen;
+   }else{
+     sc=tokenScore(toks,c.name)+(c.quality||0)*0.1-Math.abs((c.frac==null?relY:c.frac)-relY)*2.2;
+   }
    scored.push({name:c.name,score:sc});
  });
  scored.sort(function(a,b){return b.score-a.score;});
- // tweede, echt andere naam voor de marge
  var second=null;
  if(scored.length)for(var i=1;i<scored.length;i++){
    if(norm(scored[i].name)!==norm(scored[0].name)
       &&norm(scored[i].name).indexOf(norm(scored[0].name))<0
       &&norm(scored[0].name).indexOf(norm(scored[i].name))<0){second=scored[i];break;}
  }
- if(scored.length&&scored[0].score>=1.8&&(!second||scored[0].score-second.score>=0.35||scored[0].score>=2.8)){
-   return{name:bestHeadline(scored[0].name,page,relY,shop),score:scored[0].score};
+ var margin=scored.length?(second?scored[0].score-second.score:9):0;
+ var needMargin=(words&&words.length)?0.22:0.5;
+ if(scored.length&&scored[0].score>=1.7&&margin>=needMargin){
+   return{name:bestHeadline(scored[0].name,page,relY,shop),score:scored[0].score,margin:margin};
  }
+ // los productwoord alleen als het woord zelf dicht bij de tik staat
  var wordBest="",wordScore=0;
  toks.forEach(function(t){
-   WORDS.forEach(function(w){var s=sim(t,w);if(s>wordScore){wordScore=s;wordBest=w;}});
+   WORDS.forEach(function(w){var sm=sim(t,w);if(sm>wordScore){wordScore=sm;wordBest=w;}});
  });
- if(wordScore>=0.92&&(!scored.length||scored[0].score<1.8))
-   return{name:bestHeadline(wordBest,page,relY,shop),score:wordScore};
- return{name:"",score:0}; // onzeker: niets toevoegen, nooit verkeerd product
+ if(wordScore>=0.92&&(!scored.length||scored[0].score<1.7)){
+   var wp=wordPenalty(wordBest,words,relX,relY);
+   if(!words||!words.length||(wp!==null&&wp<=0.8))
+     return{name:bestHeadline(wordBest,page,relY,shop),score:wordScore,margin:margin};
+ }
+ return{name:"",score:0,margin:margin}; // onzeker: niets toevoegen, nooit verkeerd product
 }
 function showMarker(cx,cy){
  var stage=document.getElementById("fd-stage"),r=stage.getBoundingClientRect(),mk=document.getElementById("fd-marker");
@@ -2221,16 +2277,19 @@ function tapProduct(cx,cy){
  }
  ocrBusy=true;toast("Herkennen…");
  setTimeout(function(){if(ocrBusy){ocrBusy=false;toast("Niet zeker herkend, tik nog eens precies op het product");}},20000);
- var crops=[[0.36,0.26],[0.5,0.36]],ci=0,best={name:"",score:0};
+ var crops=[[0.72,0.38,0.07],[0.92,0.56,0.04]],ci=0,best={name:"",score:0};
  function tryCrop(){
    if(ci>=crops.length){finish();return;}
    var cr=crops[ci++];
-   cropDataUrl(page,relX,relY,cr[0],cr[1]).then(function(dataUrl){
-     return getWorker().then(function(w){return w.recognize(dataUrl);});
-   }).then(function(res){
-     var m=matchOcr(res.data.text||"",page,relY,shop);
-     if(m.score>best.score)best=m;
-     if(best.score>=2.2)finish();else tryCrop();
+   cropDataUrl(page,relX,relY,cr[0],cr[1],cr[2]).then(function(crop){
+     return getWorker().then(function(w){
+       return w.recognize(crop.url).then(function(res){return{res:res,crop:crop};});
+     });
+   }).then(function(o){
+     var words=ocrWordList(o.res.data,o.crop);
+     var m=matchOcr(o.res.data.text||"",page,relY,shop,words,relX);
+     if(m.name&&m.score>best.score)best=m;
+     if(best.name&&best.score>=2.0)finish();else tryCrop();
    }).catch(function(){tryCrop();});
  }
  function finish(){
@@ -2700,7 +2759,6 @@ window.__fdOpenWatch=function(shopId,key,productName,term){
 };
 // watchlist-check ook zonder Folders te openen (alleen als er iets te volgen is)
 setTimeout(function(){if(watch.length&&selected.length)checkWatch();},4000);
-
 })();
 </script>
 </body>
