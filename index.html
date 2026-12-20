@@ -315,13 +315,12 @@ button:active{transform:scale(.96)}
 <button id="deleteStoreBtn" class="btn-ghost" style="color:#fca5a5;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.12);align-self:center">🗑 Winkel verwijderen</button>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.7 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.8 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">Artikel toevoegen</h2><div id="catalogCount" style="color:var(--text-muted);font-size:.85rem;margin-top:-6px">Top 1000</div>
 <div class="input-wrap"><input id="modalItemInput" class="input" type="text" placeholder="Typ artikel (met voorspelling)..." autocomplete="on" autocorrect="on" autocapitalize="words" spellcheck="true" /><div id="modalSuggestions" class="suggestions"></div></div>
 <div id="hiddenProductsBox" style="display:none"></div>
-<input id="modalQtyInput" class="input" type="text" placeholder="Aantal (optioneel)" autocomplete="off" />
 <select id="modalStoreSelect" class="select"></select>
 <div class="modal-actions"><button id="cancelAddItemModal" class="btn-ghost" style="flex:1">Annuleren</button><button id="saveAddItemModal" class="btn-primary" style="flex:1">Toevoegen</button></div>
 </div></div>
@@ -874,7 +873,7 @@ const list=document.getElementById('itemsList');list.innerHTML='';
 if(!visibleItems(store).length){const e=document.createElement('div');e.className='card';e.style.textAlign='center';e.style.color='#9aa7c2';e.textContent='Nog geen artikelen in '+store.name+'. Tik op + of gebruik Spraak.';list.appendChild(e)}
 else{let _lastGroup=-1;visibleItems(store).forEach(item=>{const _g=itemGroupFor(item);if(_g!==_lastGroup){_lastGroup=_g;const h=document.createElement('div');h.className='item-group';h.textContent=ITEM_GROUP_NAMES[_g];list.appendChild(h)}const row=document.createElement('div');row.className='item-row';
 const left=document.createElement('div');left.className='item-left';
-left.innerHTML='<span class="checkbox'+(item.done?' checked':'')+'">'+(item.done?'✓':'')+'</span><span class="item-text'+(item.done?' checked':'')+'">'+escapeHtml(item.name)+(item.qty?'<span class="item-qty">'+escapeHtml(item.qty)+'</span>':'')+(item.detail?'<span class="item-detail">'+escapeHtml(item.detail)+'</span>':'')+'</span>';
+left.innerHTML='<span class="checkbox'+(item.done?' checked':'')+'">'+(item.done?'✓':'')+'</span><span class="item-text'+(item.done?' checked':'')+'">'+escapeHtml(item.name)+(item.detail?'<span class="item-detail">'+escapeHtml(item.detail)+'</span>':'')+'</span>';
 left.addEventListener('click',()=>{if(suppressItemClick)return;item.done=!item.done;item.updatedAt=Date.now();saveState();render()});
 const del=document.createElement('button');del.type='button';del.className='del-btn';del.textContent='✕';
 del.addEventListener('click',()=>{item.deleted=true;item.updatedAt=Date.now();saveState();render()});
@@ -1082,8 +1081,8 @@ bindAutocomplete(document.getElementById('modalItemInput'),document.getElementBy
 bindAutocomplete(document.getElementById('offerInput'),document.getElementById('offerSuggestions'));
 document.getElementById('backBtn').addEventListener('click',()=>{activeStoreId=null;render()}); document.getElementById('homeBtn').addEventListener('click',()=>{document.querySelectorAll('.modal-backdrop.open').forEach(m=>m.classList.remove('open'));if(typeof closeStoreMenu==='function')closeStoreMenu();activeStoreId=null;render();window.scrollTo({top:0,behavior:'smooth'})});
 document.getElementById('micBtn').addEventListener('click',toggleMic);document.getElementById('voiceChatClose').addEventListener('click',function(){stopMic()});
-const modal=document.getElementById('addItemModal'),sel=document.getElementById('modalStoreSelect'),mItem=document.getElementById('modalItemInput'),mQty=document.getElementById('modalQtyInput');
-window.openAddModal=function(prefill){sel.innerHTML='';visibleStores().forEach(s=>{const o=document.createElement('option');o.value=s.id;o.textContent=s.name;if(activeStoreId&&s.id===activeStoreId)o.selected=true;sel.appendChild(o)});mItem.value=prefill||'';mQty.value='';modal.classList.add('open');refreshCatalogInfo();setTimeout(()=>mItem.focus(),50)};
+const modal=document.getElementById('addItemModal'),sel=document.getElementById('modalStoreSelect'),mItem=document.getElementById('modalItemInput');
+window.openAddModal=function(prefill){sel.innerHTML='';visibleStores().forEach(s=>{const o=document.createElement('option');o.value=s.id;o.textContent=s.name;if(activeStoreId&&s.id===activeStoreId)o.selected=true;sel.appendChild(o)});mItem.value=prefill||'';modal.classList.add('open');refreshCatalogInfo();setTimeout(()=>mItem.focus(),50)};
 document.getElementById('headerAddBtn').addEventListener('click',()=>openAddModal(''));
 document.getElementById('syncBtn').addEventListener('click',openSyncModal);
 document.getElementById('scanBtn').addEventListener('click',()=>{if(window.AndroidScan)AndroidScan.start();else showToast('Scannen niet ondersteund op dit toestel')});
@@ -1108,7 +1107,7 @@ try{if(window.AndroidSync)shareCode=AndroidSync.getCode()||''}catch(e){}
 if(shareCode)setTimeout(()=>doSync(false),800);
 (function(){try{var raw='';try{var q=new URLSearchParams(location.search);raw=(q.get('code')||'')}catch(e){}if(!raw&&location.hash){var hm=location.hash.match(/code=([A-Za-z0-9-]+)/);if(hm)raw=hm[1]}raw=String(raw||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase();var pending='';try{pending=(localStorage.getItem('shopping_list_pending_code')||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase()}catch(e){}var useCode=/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/.test(raw)?raw:(/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/.test(pending)?pending:'');if(useCode){try{localStorage.setItem('shopping_list_pending_code',useCode)}catch(e){}try{history.replaceState(null,'',location.pathname)}catch(e){}if(useCode!==String(shareCode||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase()){openSyncModal();document.getElementById('joinCodeInput').value=prettyCode(useCode);if(window.AndroidSync){setSyncInfo('Deelcode ontvangen en bewaard op dit toestel. Verbinden…');setTimeout(function(){AndroidSync.join(prettyCode(useCode),payloadJson())},350)}else{setSyncInfo('Deelcode bewaard. Tik op Voer deelcode in.')}}else{try{localStorage.removeItem('shopping_list_pending_code')}catch(e){}}}}catch(e){}})();
 document.getElementById('cancelAddItemModal').addEventListener('click',()=>modal.classList.remove('open'));
-document.getElementById('saveAddItemModal').addEventListener('click',()=>{if(addItem(sel.value,mItem.value,mQty.value))modal.classList.remove('open')});
+document.getElementById('saveAddItemModal').addEventListener('click',()=>{if(addItem(sel.value,mItem.value,''))modal.classList.remove('open')});
 document.getElementById('storeMenuDelete').addEventListener('click',()=>{const id=storeMenuStoreId;closeStoreMenu();if(id)deleteStoreById(id)});
 document.getElementById('storeMenuCancel').addEventListener('click',closeStoreMenu);
 document.addEventListener('pointerdown',e=>{const m=document.getElementById('storeMenu');if(m&&m.classList.contains('open')&&!m.contains(e.target)&&!e.target.closest('.store-card'))closeStoreMenu()});
