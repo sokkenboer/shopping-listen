@@ -1,6 +1,6 @@
 // Offline-cache voor de PWA. Sync-verkeer (npoint/Open Food Facts)
 // gaat altijd rechtstreeks naar het netwerk, nooit uit de cache.
-var CACHE = 'shopping-list-web-v78';
+var CACHE = 'shopping-list-web-v79';
 var ASSETS = [
   './',
   'index.html',
