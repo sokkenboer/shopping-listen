@@ -16,7 +16,80 @@
   var syncing = false;
 
   function lsGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
-  function lsSet(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} }
+  // v7.21: deelcode blijft op dit apparaat. Naast localStorage ook in
+  // IndexedDB (aparte opslag) + spiegel-sleutels, en persistente opslag
+  // aanvragen zodat de browser de gegevens niet opruimt bij ruimtegebrek.
+  var LS_SAVED = 'shopping_list_saved_code';
+  var LS_DEVICE = 'shopping_list_device_code';
+  function idbOpen(cb) {
+    try {
+      var req = indexedDB.open('shopping-list-device', 1);
+      req.onupgradeneeded = function () { req.result.createObjectStore('kv'); };
+      req.onsuccess = function () { cb(req.result); };
+      req.onerror = function () { cb(null); };
+    } catch (e) { cb(null); }
+  }
+  function idbPut(val) {
+    idbOpen(function (db) {
+      if (!db) return;
+      try {
+        var tx = db.transaction('kv', 'readwrite');
+        if (val) tx.objectStore('kv').put(val, 'share');
+        else tx.objectStore('kv').delete('share');
+        tx.oncomplete = function () { db.close(); };
+      } catch (e) { try { db.close(); } catch (e2) {} }
+    });
+  }
+  function mirrorCode() {
+    var code = lsGet(LS_CODE), token = lsGet(LS_TOKEN);
+    try {
+      if (code) {
+        var pretty = code.length === 8 ? code.slice(0, 4) + '-' + code.slice(4) : code;
+        localStorage.setItem(LS_SAVED, pretty);
+        localStorage.setItem(LS_DEVICE, code);
+        idbPut({ code: code, token: token || '', ts: Date.now() });
+        if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
+      } else {
+        localStorage.removeItem(LS_SAVED);
+        localStorage.removeItem(LS_DEVICE);
+        localStorage.removeItem('shopping_list_pending_code');
+        idbPut(null);
+      }
+    } catch (e) {}
+  }
+  function lsSet(k, v) {
+    try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {}
+    if (k === LS_CODE || k === LS_TOKEN) mirrorCode();
+  }
+  // Herstel bij openen: code weg uit de hoofdsleutel maar nog wel in een
+  // spiegel of in IndexedDB -> terugzetten, zodat de lijst vanzelf terugkomt.
+  (function restoreCode() {
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {}); } catch (e) {}
+    if (lsGet(LS_CODE)) { mirrorCode(); return; }
+    var cand = [lsGet(LS_DEVICE), lsGet(LS_SAVED), lsGet('shopping_list_pending_code')];
+    for (var i = 0; i < cand.length; i++) {
+      var c = String(cand[i] || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+      if (isShortCode(c)) { try { localStorage.setItem(LS_CODE, c); } catch (e) {} mirrorCode(); return; }
+    }
+    idbOpen(function (db) {
+      if (!db) return;
+      try {
+        var rq = db.transaction('kv', 'readonly').objectStore('kv').get('share');
+        rq.onsuccess = function () {
+          var v = rq.result; db.close();
+          if (v && v.code && !lsGet(LS_CODE)) {
+            try {
+              localStorage.setItem(LS_CODE, v.code);
+              if (v.token) localStorage.setItem(LS_TOKEN, v.token);
+            } catch (e) {}
+            mirrorCode();
+            fire(v.code, null, null);
+          }
+        };
+        rq.onerror = function () { db.close(); };
+      } catch (e) { try { db.close(); } catch (e2) {} }
+    });
+  })();
 
   function isShortCode(code) {
     if (!code || code.length !== 8) return false;
