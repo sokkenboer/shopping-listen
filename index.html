@@ -234,6 +234,7 @@ button:active{transform:scale(.96)}
 #foldersApp .fd-header h1{font-size:19px;margin:0;flex:1}
 #foldersApp .fd-header button,.fd-btn{background:#2563eb;color:#fff;border:0;border-radius:10px;padding:10px 11px;font-size:14px;font-weight:bold;white-space:nowrap;cursor:pointer}
 #foldersApp .fd-grey{background:#334155}
+#foldersApp .fd-header button{flex:1 1 0}
 #foldersApp main{padding:14px;max-width:680px;margin:auto}
 #foldersApp h2{font-size:16px;color:#93c5fd;margin:18px 0 8px}
 .fd-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
@@ -352,7 +353,7 @@ button:active{transform:scale(.96)}
 <div class="modal-actions"><button id="closeOffersModal" class="btn-ghost" style="flex:1">Sluiten</button></div>
 </div></div>
 <div id="foldersApp" aria-label="Folders">
-<div class="fd-header"><button class="fd-grey" onclick="fdCloseFolders()" aria-label="Terug naar Shopping List">◀</button><div style="flex:1"></div><button class="fd-grey" onclick="fdShowSearch()">🔍 Zoek</button><button class="fd-grey" onclick="fdShowWatch()">👀 Watchlist</button><button class="fd-grey" onclick="fdShowShops()">⭐ Winkels</button></div>
+<div class="fd-header"><button class="fd-grey" onclick="fdCloseFolders()" aria-label="Terug naar Shopping List">Terug</button><button class="fd-grey" onclick="fdShowSearch()">🔍 Zoek</button><button class="fd-grey" onclick="fdShowWatch()">👀 Watchlist</button><button class="fd-grey" onclick="fdShowShops()">⭐ Winkels</button></div>
 <main id="fd-home">
  <h2 id="fd-upTitle">🗓 Aankomend — nog niet geldig</h2><div id="fd-upcoming" class="fd-grid"></div>
  <div id="fd-watchhits"></div>
