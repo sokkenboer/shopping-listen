@@ -335,7 +335,7 @@ button:active{transform:scale(.96)}
 .all-btn{width:100%;padding:14px 18px;border-radius:999px;background:linear-gradient(135deg,#2563eb,#0ea5e9);color:#fff;border:0;font-size:1.05rem;font-weight:800;cursor:pointer;box-shadow:0 6px 18px rgba(37,99,235,.35)}
 .all-btn:active{transform:scale(.985)}
 .item-store-label{display:block;font-size:.78rem;color:#93c5fd;margin-top:2px;font-weight:700}
-.item-detail{display:block;font-size:.8rem;color:#93c5fd;margin-top:2px;font-weight:600}
+.item-detail{display:block;font-size:.8rem;color:#93c5fd;margin-top:2px;font-weight:600;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
 
 </style>
 </head>
@@ -368,7 +368,7 @@ button:active{transform:scale(.96)}
 <div id="allItemsList" class="items-list"></div>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.24 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.25 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">Artikel toevoegen</h2><div id="catalogCount" style="color:var(--text-muted);font-size:.85rem;margin-top:-6px">Top 1000</div>
@@ -1761,7 +1761,7 @@ window.__slAddFolderItem=function(shopName,name,detail){
  const key=clean.toLowerCase();
  const ex=(store.items||[]).find(i=>!i.deleted&&!i.done&&(i.name||'').trim().toLowerCase()===key);
  if(ex){
-  if(detail&&!ex.detail){ex.detail=detail;ex.updatedAt=Date.now();saveState();render()}
+  if(detail&&detail.length>(ex.detail||'').length){ex.detail=detail;ex.updatedAt=Date.now();saveState();render()}
   return {exists:true,id:ex.id};
  }
  addProductToCatalog(clean);
@@ -1781,7 +1781,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=85',{updateViaCache:'none'}).catch(function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=86',{updateViaCache:'none'}).catch(function(){})})}
 (function(){var standalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
 var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 if(isIOS&&!standalone){var h=document.getElementById('installHint');if(h)h.style.display='block'}})();
@@ -2426,12 +2426,31 @@ function contentFromLine(line){
  }
  return "";
 }
+function fmtOfferDate(d){
+ if(!d)return "";
+ var m=String(d).match(/^(\d{4})-(\d{2})-(\d{2})/);
+ return m?(m[3]+"-"+m[2]+"-"+m[1]):String(d);
+}
+function joinDetail(parts){
+ var seen={},out=[];
+ (parts||[]).forEach(function(part){
+   var t=String(part||"").replace(/\s+/g," ").trim().replace(/^[·,;:\-]+|[·,;:\-]+$/g,"").trim();
+   if(!t)return;
+   var k=norm(t);
+   if(seen[k])return;
+   // geen deel dat al volledig in een langer deel staat
+   for(var i=0;i<out.length;i++){if(norm(out[i]).indexOf(k)>-1)return;}
+   out=out.filter(function(x){return k.indexOf(norm(x))<0;});
+   seen[k]=1;out.push(t);
+ });
+ return out.join(" · ").slice(0,320);
+}
 function detailFromLines(page,headline,relY){
  if(!page||!page.lines||!headline)return "";
  var lines=page.lines,core=coreTokens(headline);
  var bestIdx=-1,bestScore=-1;
  lines.forEach(function(line,i){
-   if(line.length>60)return;
+   if(line.length>80)return;
    var toks=norm(line).split(" "),hit=0;
    core.forEach(function(t){if(toks.indexOf(t)>-1)hit++;});
    if(!hit)return;
@@ -2440,24 +2459,56 @@ function detailFromLines(page,headline,relY){
    if(score>bestScore){bestScore=score;bestIdx=i;}
  });
  if(bestIdx<0)return "";
- var content="",promo="";
- for(var i=Math.max(0,bestIdx-1);i<Math.min(lines.length,bestIdx+8);i++){
-   if(!content)content=contentFromLine(lines[i]);
-   if(!promo)promo=promoFromText(lines[i]);
+ var parts=[];
+ // Volledige omschrijving: alle relevante regels rond het product,
+ // niet alleen inhoud + korte actie. Buurproduct-koppen stoppen de reeks.
+ for(var i=Math.max(0,bestIdx-2);i<Math.min(lines.length,bestIdx+14);i++){
+   var raw=String(lines[i]||"").replace(/\s+/g," ").trim();
+   if(!raw||raw.length>140)continue;
+   if(i!==bestIdx&&norm(raw)===norm(headline))continue;
+   if(/^(bekijk aanbieding|aanbiedingen zijn geldig|folder|pagina \d+)$/i.test(raw))continue;
+   var relevant=/\d+(?:[.,]\d+)?\s*(?:liter|ml|cl|kg|gram|stuks?|rollen|wasbeurten|branduren|pack|pak|fles|flessen|blik|blikjes|doos|zak|pot|schaal|bak|net|bos)\b/i.test(raw)
+     ||/gratis|korting|halve prijs|halen|betalen|actie|geldig|op\s*=\s*op|per stuk|per pak|per fles|keuze uit|diverse|varianten|smaken|soorten|alle\b|bijv\.?|van\s*€|voor\s*€|€\s*\d|\d+[.,]\d{2}\b/i.test(raw)
+     ||contentFromLine(raw)||promoFromText(raw);
+   if(!relevant){
+     // Een andere productkop na de ankerregel betekent: hier stopt dit product.
+     if(i>bestIdx+2&&isHeadLine(raw)&&parts.length)break;
+     continue;
+   }
+   parts.push(raw.replace(/[*]+$/,"").trim());
  }
- var parts=[];if(content)parts.push(content);if(promo&&norm(promo)!==norm(content))parts.push(promo);
- return parts.join(" · ").slice(0,70);
+ var content="",promo="";
+ for(var j=Math.max(0,bestIdx-1);j<Math.min(lines.length,bestIdx+10);j++){
+   if(!content)content=contentFromLine(lines[j]);
+   if(!promo)promo=promoFromText(lines[j]);
+ }
+ if(content)parts.unshift(content);
+ if(promo)parts.push(promo);
+ return joinDetail(parts);
 }
 function detailFromOffer(offer){
  if(!offer)return "";
  var parts=[];
+ // Volledige naam/omschrijving uit de bron, als die meer zegt dan de kop.
+ if(offer.description)parts.push(offer.description);
  if(offer.quantity)parts.push(String(offer.quantity).trim());
  var promo=promoFromText(offer.name||"");
- if(!promo&&offer.multi_buy_quantity&&offer.multi_buy_price==null)promo=offer.multi_buy_quantity+" stuks";
- if(promo)parts.push(promo);
- return parts.filter(Boolean).join(" · ").slice(0,70);
+ if(offer.multi_buy_quantity&&offer.multi_buy_price!=null)
+   parts.push(offer.multi_buy_quantity+" voor € "+Number(offer.multi_buy_price).toFixed(2).replace(".",","));
+ else if(promo)parts.push(promo);
+ else if(offer.multi_buy_quantity)parts.push(offer.multi_buy_quantity+" stuks");
+ if(offer.price!=null&&offer.price!==""&&!isNaN(Number(offer.price)))
+   parts.push("€ "+Number(offer.price).toFixed(2).replace(".",","));
+ if(offer.unit_price>0)parts.push("€ "+Number(offer.unit_price).toFixed(2).replace(".",",")+"/"+(offer.unit||""));
+ if(offer.valid_from&&offer.valid_until)parts.push("geldig "+fmtOfferDate(offer.valid_from)+" t/m "+fmtOfferDate(offer.valid_until));
+ else if(offer.valid_until)parts.push("geldig t/m "+fmtOfferDate(offer.valid_until));
+ else if(offer.valid_from)parts.push("geldig vanaf "+fmtOfferDate(offer.valid_from));
+ if(offer.promotion_status==="upcoming")parts.push("aankomende aanbieding");
+ return joinDetail(parts);
 }
-
+function fullDetail(lineDetail,offer){
+ return joinDetail([lineDetail,detailFromOffer(offer)]);
+}
 function isHeadLine(s){
  if(!s||s.length<3||s.length>48)return false;
  if(!/[a-zA-Z]{3}/.test(s))return false;
@@ -2872,7 +2923,7 @@ function tapProduct(cx,cy){
 var lastAddedId=null;
 function addItem(shop,name,detail){
  name=cleanHeadline(name);if(!name)return;
- detail=(detail||"").trim().slice(0,70);
+ detail=(detail||"").trim().slice(0,320);
  var res=window.__slAddFolderItem?window.__slAddFolderItem(shop,name,detail):null;
  lastAddedId=(res&&!res.exists)?res.id:null;
  showAdded(shop,name,detail,!!(res&&res.exists));
@@ -2980,7 +3031,7 @@ function findWatchLocation(shop,offer,term){
            best={score:score,shopId:shop.id,variant:variant,folderUrl:data.url,week:data.week,
              pageIdx:pi,rect:rect,hotspotTitle:title,hotspotUrl:url,
              headline:watchHeadline(offer,title,page,rect.top+rect.height/2,shop)};
-           best.detail=detailFromLines(page,best.headline,rect.top+rect.height/2)||detailFromOffer(offer);
+           best.detail=fullDetail(detailFromLines(page,best.headline,rect.top+rect.height/2),offer);
          }
        });
        // terugval: alleen een enkele kopregel met alle kernwoorden als heel woord
@@ -2993,7 +3044,7 @@ function findWatchLocation(shop,offer,term){
              pageIdx:pi,rect:{left:0.05,top:Math.max(0,frac-0.09),width:0.9,height:0.18},
              hotspotTitle:line,hotspotUrl:"",
              headline:watchHeadline(offer,line,page,frac,shop)};
-           best.detail=detailFromLines(page,best.headline,frac)||detailFromOffer(offer);
+           best.detail=fullDetail(detailFromLines(page,best.headline,frac),offer);
          }
        });
      });
@@ -3146,7 +3197,7 @@ function searchArticles(){
        if(o.retailer!==r.shop.retailer)return;
        if(core2.length&&exactTokensIn(core2,o.name||""))match=o;
      });
-     if(match){r.price=match.price;r.unitPrice=match.unit_price;r.unit=match.unit;}
+     if(match){r.price=match.price;r.unitPrice=match.unit_price;r.unit=match.unit;if(!r._fullDetail){r._fullDetail=1;r.detail=fullDetail(r.detail,match);}}
    });
    var cheapFirst=document.getElementById("fd-cheapFirst")&&document.getElementById("fd-cheapFirst").checked;
    results.sort(function(a,b){
