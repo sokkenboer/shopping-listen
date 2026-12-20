@@ -277,6 +277,13 @@ button:active{transform:scale(.96)}
 .fd-item .fd-nm{flex:1}
 .fd-del{background:#7f1d1d;color:#fff;border:0;border-radius:9px;padding:8px 11px;cursor:pointer}
 .fd-row{display:flex;gap:8px}.fd-row input{flex:1}
+
+#fd-added{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#14532d;color:#fff;padding:22px 26px;border-radius:18px;z-index:120;text-align:center;max-width:88vw;box-shadow:0 18px 50px rgba(0,0,0,.6);border:2px solid #22c55e}
+#fd-added-title{font-size:22px;font-weight:800;margin-bottom:6px}
+#fd-added-name{font-size:18px;font-weight:bold}
+#fd-added-detail{font-size:14px;color:#bbf7d0;margin-top:3px}
+#fd-added-undo{margin-top:14px;background:#fff;color:#14532d;border:0;border-radius:10px;padding:10px 18px;font-weight:bold;font-size:15px;cursor:pointer}
+#fd-pageimg{pointer-events:none}
 .item-detail{display:block;font-size:.8rem;color:#93c5fd;margin-top:2px;font-weight:600}
 
 </style>
@@ -305,7 +312,7 @@ button:active{transform:scale(.96)}
 <button id="deleteStoreBtn" class="btn-ghost" style="color:#fca5a5;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.12);align-self:center">🗑 Winkel verwijderen</button>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.0 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.1 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">Artikel toevoegen</h2>
@@ -345,7 +352,7 @@ button:active{transform:scale(.96)}
 <div class="modal-actions"><button id="closeOffersModal" class="btn-ghost" style="flex:1">Sluiten</button></div>
 </div></div>
 <div id="foldersApp" aria-label="Folders">
-<div class="fd-header"><button class="fd-grey" onclick="fdCloseFolders()" aria-label="Terug naar Shopping List">◀</button><div class="fd-logo">📰</div><h1>Folders</h1><button class="fd-grey" onclick="fdShowSearch()">🔍 Zoek</button><button class="fd-grey" onclick="fdShowWatch()">👀 Watchlist</button><button class="fd-grey" onclick="fdShowShops()">⭐ Winkels</button></div>
+<div class="fd-header"><button class="fd-grey" onclick="fdCloseFolders()" aria-label="Terug naar Shopping List">◀</button><div style="flex:1"></div><button class="fd-grey" onclick="fdShowSearch()">🔍 Zoek</button><button class="fd-grey" onclick="fdShowWatch()">👀 Watchlist</button><button class="fd-grey" onclick="fdShowShops()">⭐ Winkels</button></div>
 <main id="fd-home">
  <h2 id="fd-upTitle">🗓 Aankomend — nog niet geldig</h2><div id="fd-upcoming" class="fd-grid"></div>
  <div id="fd-watchhits"></div>
@@ -385,6 +392,7 @@ button:active{transform:scale(.96)}
  <div id="fd-addbar"><div class="fd-nm" id="fd-addname"></div><button onclick="fdAddHighlighted()">+ Op lijst</button><button class="fd-x" onclick="fdClearHighlight()">✕</button></div>
  <div id="fd-hint">Veeg om te bladeren • tik op productplaatje = meteen op je Shopping List • knijp = inzoomen</div>
 </div>
+<div id="fd-added"><div id="fd-added-title">✓ Toegevoegd</div><div id="fd-added-name"></div><div id="fd-added-detail"></div><button id="fd-added-undo" onclick="fdUndoAdd()">Ongedaan</button></div>
 <div id="fd-toast"><span id="fd-toastmsg"></span><button id="fd-toastact" style="display:none" onclick="fdToastAction()"></button><button id="fd-undo" style="display:none" onclick="fdUndoAdd()">Ongedaan</button></div>
 </div>
 <div id="groupModal" class="modal-backdrop"><div class="modal"><h2 id="groupModalTitle">Groep kiezen</h2><div class="group-hint">Kies de groep voor dit product. De keuze wordt onthouden en gesynchroniseerd met je partner.</div><div id="groupList" class="group-list"></div><div class="modal-actions"><button id="cancelGroupModal" class="btn-ghost" style="flex:1">Annuleren</button></div></div></div>
@@ -1283,7 +1291,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=64',{updateViaCache:'none'}).catch(function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=65',{updateViaCache:'none'}).catch(function(){})})}
 (function(){var standalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
 var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 if(isIOS&&!standalone){var h=document.getElementById('installHint');if(h)h.style.display='block'}})();
@@ -1815,22 +1823,41 @@ var scale=1,tx=0,ty=0;
 function applyT(){document.getElementById("fd-pageimg").style.transform="translate(calc(-50% + "+tx+"px),calc(-50% + "+ty+"px)) scale("+scale+")";if(typeof updateHighlight==="function")updateHighlight();}
 function resetZoom(){scale=1;tx=0;ty=0;applyT();}
 (function(){
- var stage=document.getElementById("fd-stage"),start=null,pinch=null;
+ var stage=document.getElementById("fd-stage"),start=null,pinch=null,lastTapAt=0,lastTapX=0,lastTapY=0;
+ function handleTap(x,y){
+   var now=Date.now();
+   if(now-lastTapAt<700&&Math.abs(x-lastTapX)<30&&Math.abs(y-lastTapY)<30)return; // dubbele events (pointer+touch+click) = 1 tik
+   lastTapAt=now;lastTapX=x;lastTapY=y;
+   tapProduct(x,y);
+ }
+ function endGesture(x,y){
+   if(!start)return;
+   var dx=x-start.x,dy=y-start.y,dt=Date.now()-start.t;
+   start=null;
+   if(scale===1&&Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){goPage(dx<0?1:-1);return;}
+   if(Math.abs(dx)<24&&Math.abs(dy)<24&&dt<900)handleTap(x,y);
+ }
+ // Pointer-events als hoofdroute (betrouwbaar in Android WebView), touch als vangnet, click als laatste vangnet.
+ stage.addEventListener("pointerdown",function(e){
+   if(e.pointerType==="touch"&&pinch)return;
+   start={x:e.clientX,y:e.clientY,t:Date.now(),tx:tx,ty:ty};
+ });
+ stage.addEventListener("pointermove",function(e){
+   if(start&&scale>1&&!pinch){tx=start.tx+(e.clientX-start.x);ty=start.ty+(e.clientY-start.y);applyT();}
+ });
+ stage.addEventListener("pointerup",function(e){if(!pinch)endGesture(e.clientX,e.clientY);});
+ stage.addEventListener("pointercancel",function(){start=null;});
+ stage.addEventListener("click",function(e){handleTap(e.clientX,e.clientY);});
  stage.addEventListener("touchstart",function(e){
    if(e.touches.length===2){pinch={d:distT(e.touches),s:scale};start=null;}
-   else if(e.touches.length===1){start={x:e.touches[0].clientX,y:e.touches[0].clientY,t:Date.now(),tx:tx,ty:ty};}
+   else if(e.touches.length===1&&!start){start={x:e.touches[0].clientX,y:e.touches[0].clientY,t:Date.now(),tx:tx,ty:ty};}
  },{passive:true});
  stage.addEventListener("touchmove",function(e){
    if(pinch&&e.touches.length===2){scale=Math.max(1,Math.min(4,pinch.s*distT(e.touches)/pinch.d));if(scale===1){tx=0;ty=0;}applyT();}
-   else if(start&&scale>1&&e.touches.length===1){tx=start.tx+(e.touches[0].clientX-start.x);ty=start.ty+(e.touches[0].clientY-start.y);applyT();}
  },{passive:true});
  stage.addEventListener("touchend",function(e){
    if(pinch){if(e.touches.length===0)pinch=null;return;}
-   if(!start)return;
-   var t=e.changedTouches[0],dx=t.clientX-start.x,dy=t.clientY-start.y,dt=Date.now()-start.t;
-   start=null;
-   if(scale===1&&Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){goPage(dx<0?1:-1);return;}
-   if(Math.abs(dx)<14&&Math.abs(dy)<14&&dt<450)tapProduct(t.clientX,t.clientY);
+   var t=e.changedTouches[0];if(t)endGesture(t.clientX,t.clientY);
  },{passive:true});
  function distT(ts){var dx=ts[0].clientX-ts[1].clientX,dy=ts[0].clientY-ts[1].clientY;return Math.sqrt(dx*dx+dy*dy)||1;}
 })();
@@ -2162,7 +2189,8 @@ function showMarker(cx,cy){
  setTimeout(function(){mk.style.display="none";},650);
 }
 function tapProduct(cx,cy){
- if(!cur||ocrBusy)return;
+ if(!cur)return;
+ if(ocrBusy){toast("Even wachten, herkennen loopt nog…");return;}
  var img=document.getElementById("fd-pageimg"),r=img.getBoundingClientRect();
  if(!r.width||!r.height)return;
  var relX=Math.max(0,Math.min(1,(cx-r.left)/r.width));
@@ -2192,6 +2220,7 @@ function tapProduct(cx,cy){
    }
  }
  ocrBusy=true;toast("Herkennen…");
+ setTimeout(function(){if(ocrBusy){ocrBusy=false;toast("Niet zeker herkend, tik nog eens precies op het product");}},20000);
  var crops=[[0.36,0.26],[0.5,0.36]],ci=0,best={name:"",score:0};
  function tryCrop(){
    if(ci>=crops.length){finish();return;}
@@ -2217,11 +2246,25 @@ function addItem(shop,name,detail){
  detail=(detail||"").trim().slice(0,70);
  var res=window.__slAddFolderItem?window.__slAddFolderItem(shop,name,detail):null;
  lastAddedId=(res&&!res.exists)?res.id:null;
- toast(res&&res.exists?("Stond al op lijst bij "+shop+": "+name):("\u2713 "+name+" op lijst bij "+shop),!!lastAddedId);
+ showAdded(shop,name,detail,!!(res&&res.exists));
+}
+var addedT=null;
+function showAdded(shop,name,detail,exists){
+ var box=document.getElementById("fd-added");
+ if(!box){toast((exists?"Stond al op lijst bij ":"\u2713 Toegevoegd bij ")+shop+": "+name,!!lastAddedId);return;}
+ document.getElementById("fd-added-title").textContent=exists?"Stond al op de lijst":"\u2713 Toegevoegd";
+ document.getElementById("fd-added-name").textContent=name+" \u00b7 "+shop;
+ document.getElementById("fd-added-detail").textContent=detail||"";
+ document.getElementById("fd-added-undo").style.display=lastAddedId?"inline-block":"none";
+ box.style.display="block";clearTimeout(addedT);
+ addedT=setTimeout(function(){box.style.display="none";},4500);
+ box.onclick=function(){box.style.display="none";};
 }
 function undoAdd(){
  if(lastAddedId&&window.__slRemoveFolderItem)window.__slRemoveFolderItem(lastAddedId);
- lastAddedId=null;toast("Verwijderd van lijst");
+ lastAddedId=null;
+ var box=document.getElementById("fd-added");if(box)box.style.display="none";
+ toast("Verwijderd van lijst");
 }
 
 /* watchlist */
