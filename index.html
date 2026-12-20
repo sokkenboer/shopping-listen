@@ -312,7 +312,7 @@ button:active{transform:scale(.96)}
 <button id="deleteStoreBtn" class="btn-ghost" style="color:#fca5a5;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.12);align-self:center">🗑 Winkel verwijderen</button>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.3 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.4 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">Artikel toevoegen</h2>
@@ -1291,7 +1291,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=67',{updateViaCache:'none'}).catch(function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=68',{updateViaCache:'none'}).catch(function(){})})}
 (function(){var standalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
 var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 if(isIOS&&!standalone){var h=document.getElementById('installHint');if(h)h.style.display='block'}})();
@@ -2127,7 +2127,7 @@ function cropDataUrl(page,relX,relY,fw,fh,dy){
        var y=Math.max(0,Math.min(img.naturalHeight-ch,(relY+(dy||0))*img.naturalHeight-ch/2));
        var cv=document.createElement("canvas");
        // Kleine producten: sterker vergroten zodat het kleine label onder
-       // het plaatje leesbaar wordt voor OCR (v7.3 fine tuning).
+       // het plaatje leesbaar wordt voor OCR (v7.4 fine tuning).
        var sc=Math.min(3.4,1700/cw);
        var pad=28; // witte rand: Tesseract leest beter met rustige zone
        cv.width=Math.round(cw*sc)+pad*2;cv.height=Math.round(ch*sc)+pad*2;
@@ -2733,6 +2733,7 @@ function toastActionClick(){
 var fdStarted=false;
 function fdOpen(){
  document.getElementById("foldersApp").style.display="block";
+ try{if(window.keepScreenAwake)keepScreenAwake();}catch(e){} // scherm aan tijdens bladeren
  document.body.style.overflow="hidden";
  if(!fdStarted){fdStarted=true;render();refreshAll();checkWatch();warmOcr();}
  else{lastRenderSig="";render();}
