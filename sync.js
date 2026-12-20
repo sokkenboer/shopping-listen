@@ -227,6 +227,15 @@
         if (p && !seen[p]) { seen[p] = true; products.push(p); }
       });
       local.customProducts = products;
+      // Top-1000 verwijderingen/terugzettingen: per artikel laatste wint.
+      var cat = {};
+      [local.catalogOverrides || {}, remote.catalogOverrides || {}].forEach(function (src) {
+        Object.keys(src).forEach(function (k) {
+          var v = src[k];
+          if (v && (!cat[k] || (v.updatedAt || 0) >= (cat[k].updatedAt || 0))) cat[k] = v;
+        });
+      });
+      local.catalogOverrides = cat;
       return JSON.stringify(local);
     } catch (e) { return localJson; }
   }
