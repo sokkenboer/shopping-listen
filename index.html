@@ -312,7 +312,7 @@ button:active{transform:scale(.96)}
 <button id="deleteStoreBtn" class="btn-ghost" style="color:#fca5a5;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.12);align-self:center">🗑 Winkel verwijderen</button>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.2 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.3 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">Artikel toevoegen</h2>
@@ -1291,7 +1291,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=66',{updateViaCache:'none'}).catch(function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=67',{updateViaCache:'none'}).catch(function(){})})}
 (function(){var standalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
 var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 if(isIOS&&!standalone){var h=document.getElementById('installHint');if(h)h.style.display='block'}})();
@@ -2126,11 +2126,16 @@ function cropDataUrl(page,relX,relY,fw,fh,dy){
        var x=Math.max(0,Math.min(img.naturalWidth-cw,relX*img.naturalWidth-cw/2));
        var y=Math.max(0,Math.min(img.naturalHeight-ch,(relY+(dy||0))*img.naturalHeight-ch/2));
        var cv=document.createElement("canvas");
-       var sc=Math.min(2.2,1400/cw);
-       cv.width=Math.round(cw*sc);cv.height=Math.round(ch*sc);
+       // Kleine producten: sterker vergroten zodat het kleine label onder
+       // het plaatje leesbaar wordt voor OCR (v7.3 fine tuning).
+       var sc=Math.min(3.4,1700/cw);
+       var pad=28; // witte rand: Tesseract leest beter met rustige zone
+       cv.width=Math.round(cw*sc)+pad*2;cv.height=Math.round(ch*sc)+pad*2;
        var ctx=cv.getContext("2d");
-       ctx.filter="grayscale(1) contrast(1.25) brightness(1.03)";
-       ctx.drawImage(img,x,y,cw,ch,0,0,cv.width,cv.height);
+       ctx.fillStyle="#fff";ctx.fillRect(0,0,cv.width,cv.height);
+       ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
+       ctx.filter="grayscale(1) contrast(1.3) brightness(1.03)";
+       ctx.drawImage(img,x,y,cw,ch,pad,pad,cv.width-pad*2,cv.height-pad*2);
        try{
          var id=ctx.getImageData(0,0,cv.width,cv.height),d=id.data,w=cv.width;
          var src=new Uint8ClampedArray(d);
@@ -2144,8 +2149,9 @@ function cropDataUrl(page,relX,relY,fw,fh,dy){
          ctx.putImageData(id,0,0);
        }catch(e){}
        resolve({url:cv.toDataURL("image/jpeg",0.92),
-         ox:x/img.naturalWidth,oy:y/img.naturalHeight,
-         ow:cw/img.naturalWidth,oh:ch/img.naturalHeight,
+         ox:x/img.naturalWidth-pad/(sc*img.naturalWidth),
+         oy:y/img.naturalHeight-pad/(sc*img.naturalHeight),
+         ow:cv.width/(sc*img.naturalWidth),oh:cv.height/(sc*img.naturalHeight),
          pw:cv.width,ph:cv.height});
      };
      img.onerror=reject;
@@ -2169,7 +2175,7 @@ function ocrWordList(data,geom){
  var out=[];
  raw.forEach(function(w){
    if(!w||!w.text||!w.bbox)return;
-   if(w.confidence!=null&&w.confidence<30)return;
+   if(w.confidence!=null&&w.confidence<20)return; // kleine labels scoren lager
    var t=norm(w.text);if(t.length<3)return;
    out.push({t:t,
      x:geom.ox+((w.bbox.x0+w.bbox.x1)/2/geom.pw)*geom.ow,
@@ -2213,18 +2219,28 @@ function matchOcr(text,page,relY,shop,words,relX){
    }else{
      sc=tokenScore(toks,c.name)+(c.quality||0)*0.1-Math.abs((c.frac==null?relY:c.frac)-relY)*2.2;
    }
-   scored.push({name:c.name,score:sc});
+   scored.push({name:c.name,score:sc,pen:pen});
  });
  scored.sort(function(a,b){return b.score-a.score;});
  var second=null;
  if(scored.length)for(var i=1;i<scored.length;i++){
-   if(norm(scored[i].name)!==norm(scored[0].name)
-      &&norm(scored[i].name).indexOf(norm(scored[0].name))<0
-      &&norm(scored[0].name).indexOf(norm(scored[i].name))<0){second=scored[i];break;}
+   if(norm(scored[i].name)===norm(scored[0].name))continue;
+   if(norm(scored[i].name).indexOf(norm(scored[0].name))>=0)continue;
+   if(norm(scored[0].name).indexOf(norm(scored[i].name))>=0)continue;
+   // Eigen variant van hetzelfde product (label even dicht bij de tik)
+   // is geen concurrent; een buurproduct staat duidelijk verder weg.
+   // Alleen als het winnende label echt dichtbij staat, anders blijft
+   // tussen twee producten tikken onzeker.
+   if(scored[0].pen!=null&&scored[0].pen<=0.35
+      &&scored[i].pen!=null&&scored[i].pen<=scored[0].pen+0.45)continue;
+   second=scored[i];break;
  }
  var margin=scored.length?(second?scored[0].score-second.score:9):0;
  var needMargin=(words&&words.length)?0.22:0.5;
- if(scored.length&&scored[0].score>=1.7&&margin>=needMargin){
+ // Klein product: label dicht bij de tik + duidelijke marge mag met iets
+ // lagere OCR-score, omdat kleine tekst vaker verminkt wordt gelezen.
+ var needScore=(words&&words.length&&scored.length&&scored[0].pen!=null&&scored[0].pen<=0.5&&margin>=0.35)?1.45:1.7;
+ if(scored.length&&scored[0].score>=needScore&&margin>=needMargin){
    return{name:bestHeadline(scored[0].name,page,relY,shop),score:scored[0].score,margin:margin};
  }
  // los productwoord alleen als het woord zelf dicht bij de tik staat
@@ -2277,19 +2293,24 @@ function tapProduct(cx,cy){
  }
  ocrBusy=true;toast("Herkennen…");
  setTimeout(function(){if(ocrBusy){ocrBusy=false;toast("Niet zeker herkend, tik nog eens precies op het product");}},20000);
- var crops=[[0.72,0.38,0.07],[0.92,0.56,0.04]],ci=0,best={name:"",score:0};
+ // Eerst strak rond het plaatje (kleine producten + label eronder groot
+ // in beeld), daarna breder voor grote producten. Strak eerst voorkomt dat
+ // buurlabels de kleine tekst wegdrukken.
+ var crops=[[0.46,0.30,0.05],[0.72,0.38,0.07],[0.92,0.56,0.04]],ci=0,best={name:"",score:0,margin:0};
  function tryCrop(){
    if(ci>=crops.length){finish();return;}
    var cr=crops[ci++];
    cropDataUrl(page,relX,relY,cr[0],cr[1],cr[2]).then(function(crop){
      return getWorker().then(function(w){
-       return w.recognize(crop.url).then(function(res){return{res:res,crop:crop};});
+       var setP=(w.setParameters?w.setParameters({tessedit_pageseg_mode:ci===1?"11":"3"}).catch(function(){}):Promise.resolve());
+       return setP.then(function(){return w.recognize(crop.url);})
+         .then(function(res){return{res:res,crop:crop};});
      });
    }).then(function(o){
      var words=ocrWordList(o.res.data,o.crop);
      var m=matchOcr(o.res.data.text||"",page,relY,shop,words,relX);
-     if(m.name&&m.score>best.score)best=m;
-     if(best.name&&best.score>=2.0)finish();else tryCrop();
+     if(m.name&&(m.score+0.5*(m.margin||0))>(best.score+0.5*(best.margin||0)))best=m;
+     if(m.name&&m.score>=1.9&&(m.margin||0)>=0.3)finish();else tryCrop();
    }).catch(function(){tryCrop();});
  }
  function finish(){
