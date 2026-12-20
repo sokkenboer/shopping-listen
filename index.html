@@ -313,7 +313,7 @@ button:active{transform:scale(.96)}
 <button id="deleteStoreBtn" class="btn-ghost" style="color:#fca5a5;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.12);align-self:center">🗑 Winkel verwijderen</button>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.5 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.6 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">Artikel toevoegen</h2>
@@ -1292,7 +1292,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=69',{updateViaCache:'none'}).catch(function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=70',{updateViaCache:'none'}).catch(function(){})})}
 (function(){var standalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
 var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 if(isIOS&&!standalone){var h=document.getElementById('installHint');if(h)h.style.display='block'}})();
@@ -1884,7 +1884,7 @@ function tokenScore(ocrToks,name){
  ct.forEach(function(t){
    var best=0;
    ocrToks.forEach(function(x){best=Math.max(best,sim(x,t));});
-   if(best>=0.99)score+=3;else if(best>=0.85)score+=2.4;else if(best>=0.72)score+=1.5;
+   if(best>=0.99)score+=3;else if(best>=0.85)score+=2.7;else if(best>=0.72)score+=1.5;
  });
  return score/Math.max(1,ct.length);
 }
@@ -2002,6 +2002,9 @@ function candidates(lines,relY){
  clean.forEach(function(s,i){
    if(!isHeadLine(s))return;
    push(s,i);
+   var parts=s.split(" ");
+   if(parts.length>1&&/^(diepvries|vers|verse|culinaire|excellent|luxe|premium)$/i.test(parts[0]))
+     push(parts.slice(1).join(" "),i);
    var next=clean[i+1]||"",next2=clean[i+2]||"";
    if(isHeadLine(next)){
      var joinable=/^(met|van|of|en|gevuld|gerookt|naturel)\b/i.test(next)
@@ -2039,7 +2042,7 @@ function bestHeadline(base,page,relY,shop){
      if(m>=0.99)overlap+=3;else if(m>=0.86)overlap+=2.2;else if(m>=0.74)overlap+=1.2;
    });
    if(overlap<baseToks.length*2.6)return; // alle basistokens moeten kloppen, anders ander product
-   if(Math.abs((c.frac==null?relY:c.frac)-relY)>0.4)return;
+   if(Math.abs((c.frac==null?relY:c.frac)-relY)>0.26)return; // v7.6: verder weg = ander product
    var extra=Math.max(0,toks.length-baseToks.length);
    var score=overlap+c.quality+Math.min(extra,3)*0.9-Math.abs((c.frac==null?relY:c.frac)-relY)*1.6;
    if(score>bestScore+0.35){bestScore=score;best=c.name;}
@@ -2057,7 +2060,8 @@ function hotspotBest(page,relX,relY){
    var dx=Math.max(h.position_left-relX,0,relX-(h.position_left+h.position_width));
    var dy=Math.max(h.position_top-relY,0,relY-(h.position_top+h.position_height));
    var edge=Math.sqrt(dx*dx+dy*dy);
-   if(edge>0.02)return; // verder dan 2% van paginabreedte = niet dit product
+   if(edge>0.012)return; // v7.6: verder dan ~1% = niet dit product
+   if(h.position_width*h.position_height>0.32)return; // paginabrede banner, geen product
    var cx=h.position_left+h.position_width/2,cy=h.position_top+h.position_height/2;
    var center=Math.sqrt((relX-cx)*(relX-cx)+(relY-cy)*(relY-cy));
    cands.push({h:h,edge:edge,center:center,area:h.position_width*h.position_height});
@@ -2069,9 +2073,13 @@ function hotspotBest(page,relX,relY){
    return a.center-b.center;
  });
  var top=cands[0],second=cands[1];
- if(second&&top.edge===0&&second.edge===0
-    &&Math.abs(top.area-second.area)<=0.01
-    &&Math.abs(top.center-second.center)<0.03)return null; // echt onzeker: niets kiezen
+ var nameOf=function(c){return norm(cleanName(c.h.title||"")||slugName(c.h.target_url||""));};
+ if(second&&nameOf(top)&&nameOf(second)&&nameOf(top)!==nameOf(second)){
+   // Twee verschillende producten even plausibel: onzeker, OCR laten beslissen.
+   if(top.edge>0&&Math.abs(top.edge-second.edge)<0.008)return null;
+   if(top.edge===0&&second.edge===0&&Math.abs(top.area-second.area)<=0.02
+      &&Math.abs(top.center-second.center)<0.045)return null;
+ }
  return top.h;
 }
 function slugName(url){
@@ -2118,7 +2126,7 @@ function getWorker(){
  }).then(function(w){ocrWorker=w;return w;});
 }
 function warmOcr(){if(!window.AndroidBridge)return;setTimeout(function(){getWorker().catch(function(){});},1500);}
-function cropDataUrl(page,relX,relY,fw,fh,dy){
+function cropDataUrl(page,relX,relY,fw,fh,dy,color){
  return new Promise(function(resolve,reject){
    function draw(b64){
      var img=new Image();
@@ -2128,14 +2136,14 @@ function cropDataUrl(page,relX,relY,fw,fh,dy){
        var y=Math.max(0,Math.min(img.naturalHeight-ch,(relY+(dy||0))*img.naturalHeight-ch/2));
        var cv=document.createElement("canvas");
        // Kleine producten: sterker vergroten zodat het kleine label onder
-       // het plaatje leesbaar wordt voor OCR (v7.4 fine tuning).
+       // het plaatje leesbaar wordt voor OCR (v7.3 fine tuning).
        var sc=Math.min(3.4,1700/cw);
        var pad=28; // witte rand: Tesseract leest beter met rustige zone
        cv.width=Math.round(cw*sc)+pad*2;cv.height=Math.round(ch*sc)+pad*2;
        var ctx=cv.getContext("2d");
        ctx.fillStyle="#fff";ctx.fillRect(0,0,cv.width,cv.height);
        ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
-       ctx.filter="grayscale(1) contrast(1.3) brightness(1.03)";
+       ctx.filter=color?"contrast(1.18) brightness(1.02) saturate(1.15)":"grayscale(1) contrast(1.3) brightness(1.03)";
        ctx.drawImage(img,x,y,cw,ch,pad,pad,cv.width-pad*2,cv.height-pad*2);
        try{
          var id=ctx.getImageData(0,0,cv.width,cv.height),d=id.data,w=cv.width;
@@ -2178,7 +2186,7 @@ function ocrWordList(data,geom){
    if(!w||!w.text||!w.bbox)return;
    if(w.confidence!=null&&w.confidence<20)return; // kleine labels scoren lager
    var t=norm(w.text);if(t.length<3)return;
-   out.push({t:t,
+   out.push({t:t,conf:(w.confidence==null?70:w.confidence),
      x:geom.ox+((w.bbox.x0+w.bbox.x1)/2/geom.pw)*geom.ow,
      y:geom.oy+((w.bbox.y0+w.bbox.y1)/2/geom.ph)*geom.oh});
  });
@@ -2196,27 +2204,46 @@ function wordPenalty(name,words,relX,relY){
    words.forEach(function(w){
      if(sim(w.t,t)<0.8)return;
      var dx=Math.abs(w.x-relX),dy=w.y-relY;
-     var vert=dy<-0.03?(-dy-0.03)*11:(dy>0.24?(dy-0.24)*6:dy*0.8);
-     var pen=dx*3.5+vert;
+     var vert=dy<-0.02?(-dy-0.02)*14:(dy>0.18?(dy-0.18)*8:Math.max(0,dy)*0.8);
+     var pen=Math.max(0,dx-0.06)*5+vert+ // label mag links/rechts van lang product staan
+       (1-Math.min(100,w.conf==null?70:w.conf)/100)*0.35;
      if(best===null||pen<best)best=pen;
    });
    if(best!==null){matched++;total+=best;}
  });
  if(!matched)return null;
- return total/matched+(1-matched/toks.length)*1.2;
+ return total/matched+(1-matched/toks.length)*0.7;
 }
 function matchOcr(text,page,relY,shop,words,relX){
  var toks=norm(text).split(" ").filter(function(t){return t.length>=3;});
  if(!toks.length)return{name:"",score:0,margin:0};
  var poolNames=candidates(page.lines,relY);
- (retailerProducts[shop.id]||[]).forEach(function(n){poolNames.push({name:n,frac:relY,idx:-1,quality:headlineQuality(n)});});
+ // v7.6: geen PrijsProfeet-namen in de pool; die staan niet op deze pagina
+ // en wonnen soms van het echte label (verkeerd product toevoegen).
  var scored=[];
  poolNames.forEach(function(c){
    var pen=wordPenalty(c.name,words,relX,relY);
    var sc;
    if(words&&words.length){
-     if(pen===null||pen>1.15)return; // label niet (dichtbij) gezien = niet dit product
-     sc=tokenScore(toks,c.name)+(c.quality||0)*0.05-pen;
+     if(pen===null||pen>0.95)return; // label niet (dichtbij) gezien = niet dit product
+     // Dekking: minstens de helft van de kopwoorden moet dicht bij de tik
+     // echt gelezen zijn, anders is het een buurproduct dat toevallig matcht.
+     var ctoks=norm(c.name).split(" ").filter(function(t){return t.length>=3;});
+     var seen=0;
+     ctoks.forEach(function(t){
+       var ok=false;
+       words.forEach(function(w){if(sim(w.t,t)>=0.8&&Math.abs(w.x-relX)<=0.34&&w.y-relY>=-0.1&&w.y-relY<=0.3)ok=true;});
+       if(ok)seen++;
+     });
+     if(ctoks.length>1&&seen/ctoks.length<0.5)return;
+     sc=tokenScore(toks,c.name)+(c.quality||0)*0.05-pen*1.3; // afstand weegt zwaar: buurlabel wint niet op exacte spelling
+     var aboveOnly=true,belowExists=false;
+     words.forEach(function(w){
+       if(Math.abs(w.x-relX)>0.34)return;
+       if(w.y>relY+0.03)belowExists=true;
+       ctoks.forEach(function(t){if(sim(w.t,t)>=0.8&&w.y>=relY-0.04)aboveOnly=false;});
+     });
+     if(aboveOnly&&belowExists)sc-=1.0;
    }else{
      sc=tokenScore(toks,c.name)+(c.quality||0)*0.1-Math.abs((c.frac==null?relY:c.frac)-relY)*2.2;
    }
@@ -2232,15 +2259,23 @@ function matchOcr(text,page,relY,shop,words,relX){
    // is geen concurrent; een buurproduct staat duidelijk verder weg.
    // Alleen als het winnende label echt dichtbij staat, anders blijft
    // tussen twee producten tikken onzeker.
-   if(scored[0].pen!=null&&scored[0].pen<=0.35
+   var shareTok=false;
+   norm(scored[0].name).split(" ").forEach(function(t){
+     if(t.length>=4&&norm(scored[i].name).split(" ").some(function(x){return sim(x,t)>=0.85;}))shareTok=true;
+   });
+   if(shareTok&&scored[0].pen!=null&&scored[0].pen<=0.35
       &&scored[i].pen!=null&&scored[i].pen<=scored[0].pen+0.45)continue;
    second=scored[i];break;
  }
  var margin=scored.length?(second?scored[0].score-second.score:9):0;
- var needMargin=(words&&words.length)?0.22:0.5;
+ var needMargin=(words&&words.length)?0.3:0.6;
+ // Buurlabel even dichtbij als winnaar = tussen twee producten getikt:
+ // dan alleen toevoegen bij een heel duidelijke voorsprong.
+ if(second&&scored[0].pen!=null&&second.pen!=null&&second.pen<=scored[0].pen+0.2)needMargin=0.85;
+ else if(second&&scored[0].pen!=null&&second.pen!=null&&second.pen>=scored[0].pen+0.15)needMargin=0.03;
  // Klein product: label dicht bij de tik + duidelijke marge mag met iets
  // lagere OCR-score, omdat kleine tekst vaker verminkt wordt gelezen.
- var needScore=(words&&words.length&&scored.length&&scored[0].pen!=null&&scored[0].pen<=0.5&&margin>=0.35)?1.45:1.7;
+ var needScore=(words&&words.length&&scored.length&&scored[0].pen!=null&&scored[0].pen<=0.45&&margin>=0.45) ?1.5:1.65;
  if(scored.length&&scored[0].score>=needScore&&margin>=needMargin){
    return{name:bestHeadline(scored[0].name,page,relY,shop),score:scored[0].score,margin:margin};
  }
@@ -2251,7 +2286,7 @@ function matchOcr(text,page,relY,shop,words,relX){
  });
  if(wordScore>=0.92&&(!scored.length||scored[0].score<1.7)){
    var wp=wordPenalty(wordBest,words,relX,relY);
-   if(!words||!words.length||(wp!==null&&wp<=0.8))
+   if(words&&words.length&&wp!==null&&wp<=0.55) // v7.6: los woord alleen heel dichtbij
      return{name:bestHeadline(wordBest,page,relY,shop),score:wordScore,margin:margin};
  }
  return{name:"",score:0,margin:margin}; // onzeker: niets toevoegen, nooit verkeerd product
@@ -2297,27 +2332,49 @@ function tapProduct(cx,cy){
  // Eerst strak rond het plaatje (kleine producten + label eronder groot
  // in beeld), daarna breder voor grote producten. Strak eerst voorkomt dat
  // buurlabels de kleine tekst wegdrukken.
- var crops=[[0.46,0.30,0.05],[0.72,0.38,0.07],[0.92,0.56,0.04]],ci=0,best={name:"",score:0,margin:0};
+ var crops=[[0.46,0.30,0.05,0],[0.62,0.36,0.06,1],[0.46,0.30,0.05,1],[0.85,0.5,0.04,0]],ci=0,results=[];
  function tryCrop(){
    if(ci>=crops.length){finish();return;}
    var cr=crops[ci++];
-   cropDataUrl(page,relX,relY,cr[0],cr[1],cr[2]).then(function(crop){
+   cropDataUrl(page,relX,relY,cr[0],cr[1],cr[2],cr[3]).then(function(crop){
      return getWorker().then(function(w){
-       var setP=(w.setParameters?w.setParameters({tessedit_pageseg_mode:ci===1?"11":"3"}).catch(function(){}):Promise.resolve());
+       var setP=(w.setParameters?w.setParameters({tessedit_pageseg_mode:ci%2===1?"11":"3"}).catch(function(){}):Promise.resolve());
        return setP.then(function(){return w.recognize(crop.url);})
          .then(function(res){return{res:res,crop:crop};});
      });
    }).then(function(o){
      var words=ocrWordList(o.res.data,o.crop);
      var m=matchOcr(o.res.data.text||"",page,relY,shop,words,relX);
-     if(m.name&&(m.score+0.5*(m.margin||0))>(best.score+0.5*(best.margin||0)))best=m;
-     if(m.name&&m.score>=1.9&&(m.margin||0)>=0.3)finish();else tryCrop();
+     if(m.name)results.push(m);
+     // v7.6 consensus: pas stoppen als twee uitsnedes het eens zijn.
+     // Eén uitsnede alleen mag beslissen als hij heel sterk is en de
+     // tweede uitsnede niets anders opleverde.
+     var votes={};
+     results.forEach(function(r){var k=norm(r.name);votes[k]=(votes[k]||0)+1;});
+     var agreed=Object.keys(votes).some(function(k){return votes[k]>=2;});
+     if(agreed||ci>=crops.length)finish();else tryCrop();
    }).catch(function(){tryCrop();});
  }
  function finish(){
    ocrBusy=false;
-   if(best.name)addItem(shop.name,best.name,detailFromLines(page,best.name,relY));
-   else toast("Niet zeker herkend, tik nog eens precies op het product");
+   if(!results.length){toast("Niet zeker herkend, tik nog eens precies op het product");return;}
+   var byName={};
+   results.forEach(function(r){
+     var k=norm(r.name);
+     if(!byName[k])byName[k]={name:r.name,n:0,strength:0};
+     byName[k].n++;byName[k].strength+=r.score+0.5*(r.margin||0);
+   });
+   var ranked=Object.keys(byName).map(function(k){return byName[k];})
+     .sort(function(a,b){return (b.n-a.n)||(b.strength-a.strength);});
+   var top=ranked[0],second=ranked[1];
+   // Twee uitsnedes oneens zonder meerderheid = onzeker, niets toevoegen.
+   if(second&&top.n===second.n&&top.n<2){
+     toast("Niet zeker herkend, tik nog eens precies op het product");return;
+   }
+   if(top.n<2&&results.length>1&&top.strength<2.6){
+     toast("Niet zeker herkend, tik nog eens precies op het product");return;
+   }
+   addItem(shop.name,top.name,detailFromLines(page,top.name,relY));
  }
  tryCrop();
 }
