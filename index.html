@@ -342,7 +342,7 @@ button:active{transform:scale(.96)}
 <button id="deleteStoreBtn" class="btn-ghost" style="color:#fca5a5;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.12);align-self:center">🗑 Winkel verwijderen</button>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.16 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.17 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">Artikel toevoegen</h2><div id="catalogCount" style="color:var(--text-muted);font-size:.85rem;margin-top:-6px">Top 1000</div>
@@ -878,6 +878,15 @@ var micEchoUntil=0,micEchoPhrase='',micEchoPhraseUntil=0,micAutoOffPending=false
    lopende opdracht snel herstart. Rustig herstarten blijft alleen voor
    idle wachten op "zet". */
 var micSessionGen=0,micSessionEventAt=0,micRestartPending=false,micQuestionAt=0,micCommandDeadline=0,micDeadRestarts=0,micErrorStreak=0;
+/* v7.17 (Roberts keuze 2026-12-20: "1 seconde langer is genoeg"):
+   precies 1000ms extra luistervenster. Een pauze midden in de zin
+   ("zet pindakaas…" pauze "bij de aldi") wordt 1s langer overbrugd
+   voordat de zin wordt afgesloten of de typrij verschijnt, en na een
+   gelukt product blijft ze 1s langer scherp klaarstaan voor de
+   volgende "zet…" voordat het rustige herstartritme ingaat. */
+var MIC_EXTRA_LISTEN_MS=1000;
+var micPendingSentence='',micPendingTimer=null,micSharpUntil=0;
+function cancelMicPendingSentence(){clearTimeout(micPendingTimer);micPendingTimer=null;micPendingSentence=''}
 function micStayOnActive(){return micStayOn&&!isIOSDevice()&&!window.AndroidTts}
 function updateMicStayToggle(){var b=document.getElementById('micStayToggle'),st=document.getElementById('micStayState');if(b)b.setAttribute('aria-pressed',micStayOn?'true':'false');if(st)st.textContent=micStayOn?'Aan':'Uit'}
 function toggleMicStay(){micStayOn=!micStayOn;try{localStorage.setItem('shopping_list_mic_stay_on',micStayOn?'1':'0')}catch(e){}updateMicStayToggle();
@@ -1327,6 +1336,7 @@ function bindVoiceType(){
  if(cancel)cancel.addEventListener('click',function(){finishVoiceType(true)});
 }
 function addVoiceSuccess(item,store){
+ cancelMicPendingSentence();micSharpUntil=Date.now()+MIC_EXTRA_LISTEN_MS;
  rememberVoiceStore(store);
  addItem(store.id,item,'',true);
  addVoiceBubble('app','✓ '+item+' → '+store.name);
@@ -1345,20 +1355,37 @@ function plausibleVoiceProduct(p){
  if(t.split(/\s+/).length>5)return false;
  return true;
 }
-function handleVoice(raw){
+function handleVoice(raw,opts){
+ opts=opts||{};
  const original=String(raw||'').trim();const text=original.toLowerCase();if(!text)return;
- if(/^(stop|stoppen|klaar)[.!?]*$/.test(text)||(/\bstop\b/.test(text)&&voiceTriggerIndex(text)<0&&!voiceCapturing)){voiceCapturing=false;stopMic();return}
+ if(/^(stop|stoppen|klaar)[.!?]*$/.test(text)||(/\bstop\b/.test(text)&&voiceTriggerIndex(text)<0&&!voiceCapturing)){cancelMicPendingSentence();voiceCapturing=false;stopMic();return}
  const _tm=voiceTriggerMatch(text);const idx=_tm?_tm.index:-1;
- if(idx<0)return; /* geen "zet": niet meeluisteren, niets typen, geen antwoord */
+ if(idx<0){
+  /* Vervolg binnen het +1s-venster ("bij de aldi" na een pauze):
+     aan dezelfde zin plakken en als één zin verwerken. */
+  if(micPendingSentence&&!opts.finalize){var _combined=micPendingSentence+' '+original;cancelMicPendingSentence();handleVoice(_combined,{finalize:true,suppressBubble:true});return}
+  return; /* geen "zet": niet meeluisteren, niets typen, geen antwoord */
+ }
+ if(micPendingSentence&&!opts.finalize)cancelMicPendingSentence(); /* nieuwe zet-zin vervangt de wachtende */
  const shown='zet'+original.slice(idx+_tm.length);
  const cmdText=text.slice(idx+_tm.length).trim();
- startVoiceCapture();addVoiceBubble('user',shown);
+ startVoiceCapture();if(!opts.suppressBubble)addVoiceBubble('user',shown);
  let st=null;let cmdForItem=cmdText;
  const ex=extractSpokenStore(cmdText);
  if(ex&&ex.rest){st=ensureStoreByName(ex.storeName,true);if(st)cmdForItem=ex.rest}
  if(!st)st=findStoreByText(cmdText);
  const spokenItem=cleanItem(cmdForItem,st);
  const item=spokenItem?(findCatalogProduct(spokenItem)||spokenItem):'';
+ /* Onvolledige zin (geen winkel in de zin, of product niet plausibel):
+    eerst het +1s-venster afwachten voor een vervolg na een pauze.
+    Pas daarna bestaande stroom: open/laatste winkel of typrij. */
+ if(!opts.finalize&&(!st||!plausibleVoiceProduct(spokenItem))){
+  micPendingSentence=shown;
+  clearTimeout(micPendingTimer);
+  micPendingTimer=setTimeout(function(){var _p=micPendingSentence;micPendingTimer=null;micPendingSentence='';if(_p&&isListening)handleVoice(_p,{finalize:true,suppressBubble:true})},MIC_EXTRA_LISTEN_MS);
+  setVoiceChatStatus('Luisteren…',true);
+  return;
+ }
  if(!plausibleVoiceProduct(spokenItem)){
   voiceCapturing=false;micCommandDeadline=0;
   var _bt=document.getElementById('micBtn');if(_bt)_bt.classList.remove('capturing');
@@ -1407,11 +1434,11 @@ function startMicWatchdog(){clearInterval(micWatchdogTimer);micActivity();
      een sessie zonder onend verdween (vlag false, niets gepland) alsnog
      rustig opnieuw starten zodat "zet" gehoord blijft worden. */
   if(!micCommandRunning()&&micFastRestartAllowed()&&!micRecognitionActive&&!micRestartPending&&micStartedOnce)
-   scheduleMicRestart(micStayOnActive()?3000:1200);
+   scheduleMicRestart(now<micSharpUntil?350:(micStayOnActive()?3000:1200));
  },1000)}
 function stopMicWatchdog(){clearInterval(micWatchdogTimer)}
 function isIOSDevice(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
-function stopMic(){var wasListening=isListening;isListening=false;micSessionGen++;micAutoOffPending=false;micRecognitionActive=false;micRestartPending=false;micQuestionAt=0;micCommandDeadline=0;voiceCapturing=false;micInterim='';hideVoiceTypeRow();micPausedForAudio=false;stopMicWatchdog();stopFeedbackAudio();clearVoiceInterim();clearTimeout(micRestartTimer);micRestartTimer=null;closeVoiceChat();setVoiceChatStatus('Spraak uit',false);document.getElementById('micBtn').classList.remove('listening');try{if(recognition)recognition.stop()}catch(e){}if(wasListening)showToast('Microfoon uit')}
+function stopMic(){var wasListening=isListening;isListening=false;cancelMicPendingSentence();micSharpUntil=0;micSessionGen++;micAutoOffPending=false;micRecognitionActive=false;micRestartPending=false;micQuestionAt=0;micCommandDeadline=0;voiceCapturing=false;micInterim='';hideVoiceTypeRow();micPausedForAudio=false;stopMicWatchdog();stopFeedbackAudio();clearVoiceInterim();clearTimeout(micRestartTimer);micRestartTimer=null;closeVoiceChat();setVoiceChatStatus('Spraak uit',false);document.getElementById('micBtn').classList.remove('listening');try{if(recognition)recognition.stop()}catch(e){}if(wasListening)showToast('Microfoon uit')}
 function handleVoiceOnce(t){var now=Date.now();if(t===micLastHandled&&now-micLastAt<4000)return;micLastHandled=t;micLastAt=now;handleVoice(t)}
 function startRecognition(){
  if(micAutoOffPending||micRecognitionActive)return;
@@ -1430,7 +1457,8 @@ function startRecognition(){
  recognition.onresult=function(e){if(gen!==micSessionGen)return;micRecognitionActive=true;micSessionEventAt=Date.now();if(!isListening||voiceChatClosed)return;micActivity();micEmptyEnds=0;micErrorStreak=0;micDeadRestarts=0;var finalT='';for(var i=e.resultIndex;i<e.results.length;i++){var r=e.results[i];if(r.isFinal)finalT+=filterEchoTranscript(pickAlt(r));else{var it=filterEchoTranscript(pickAlt(r)||'');var zidx=voiceTriggerIndex(it);
    if(!it.trim()&&(audioPlaying||Date.now()<micEchoUntil)){micInterim='';clearVoiceInterim();continue}
    if(voiceCapturing&&zidx<0){/* vervolg van dezelfde zin: alleen tonen als hij met zet begon */
-     if(/^zet\b/i.test(micInterim)){micInterim=it.trim();if(micInterim)addVoiceBubble('user',micInterim,true)}}
+     if(micPendingSentence){micInterim=(micPendingSentence+' '+it.trim()).trim();addVoiceBubble('user',micInterim,true)}
+     else if(/^zet\b/i.test(micInterim)){micInterim=it.trim();if(micInterim)addVoiceBubble('user',micInterim,true)}}
    else if(zidx>=0){var _zm=voiceTriggerMatch(it);micInterim='zet'+it.slice(zidx+(_zm?_zm.length:3));startVoiceCapture();if(micInterim.trim())addVoiceBubble('user',micInterim.trim(),true)}
    else{if(/\bstop(pen)?\b/i.test(it)){stopMic();return}micInterim=''}}}
   if(finalT.trim()){micInterim='';handleVoiceOnce(finalT.trim())}};
@@ -1454,7 +1482,7 @@ function startRecognition(){
    /* Tijdens een zet-zin snel herstarten (zin niet laten hangen);
       rustige reeks alleen idle in aan-stand. */
    var _d;
-   if(micCommandRunning()&&micFastRestartAllowed())_d=350;
+   if((micCommandRunning()||Date.now()<micSharpUntil)&&micFastRestartAllowed())_d=350;
    else{var _reeks=micStayOnActive()?[1000,3000,6000,12000,20000]:[150,500,1200,2500,5000];_d=_reeks[Math.min(micEmptyEnds-1,4)]}
    scheduleMicRestart(_d)}};
  micRecognitionActive=true;
@@ -1701,7 +1729,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=77',{updateViaCache:'none'}).catch(function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=78',{updateViaCache:'none'}).catch(function(){})})}
 (function(){var standalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
 var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 if(isIOS&&!standalone){var h=document.getElementById('installHint');if(h)h.style.display='block'}})();
