@@ -312,7 +312,7 @@ button:active{transform:scale(.96)}
 <button id="deleteStoreBtn" class="btn-ghost" style="color:#fca5a5;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.12);align-self:center">🗑 Winkel verwijderen</button>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.4 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.5 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">Artikel toevoegen</h2>
@@ -1291,7 +1291,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=68',{updateViaCache:'none'}).catch(function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=69',{updateViaCache:'none'}).catch(function(){})})}
 (function(){var standalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
 var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 if(isIOS&&!standalone){var h=document.getElementById('installHint');if(h)h.style.display='block'}})();
@@ -2781,6 +2781,46 @@ window.__fdOpenWatch=function(shopId,key,productName,term){
 };
 // watchlist-check ook zonder Folders te openen (alleen als er iets te volgen is)
 setTimeout(function(){if(watch.length&&selected.length)checkWatch();},4000);
+})();
+</script>
+<script>
+/* v7.5 terugknop: Android pijltje terug gaat naar het vorige scherm
+   in plaats van de app te sluiten. Volgorde: folderpagina -> folders
+   (zoek/watchlist/winkels sluiten eerst) -> modal -> winkel -> hoofdscherm.
+   Pas op het hoofdscherm sluit terug de app. */
+(function(){
+ function slBack(){
+  try{ if(window.__fdBack && window.__fdBack()) return true; }catch(e){}
+  var vc=document.getElementById('voiceChat');
+  if(vc && vc.classList.contains('open') && typeof closeVoiceChat==='function'){ closeVoiceChat(); return true; }
+  var m=document.querySelector('.modal-backdrop.open');
+  if(m){ m.classList.remove('open'); return true; }
+  var sm=document.getElementById('storeMenu');
+  if(sm && sm.classList.contains('open')){
+    if(typeof closeStoreMenu==='function') closeStoreMenu(); else sm.classList.remove('open');
+    return true;
+  }
+  try{
+    if(typeof activeStoreId!=='undefined' && activeStoreId){
+      activeStoreId=null; render(); return true;
+    }
+  }catch(e){}
+  return false;
+ }
+ window.__slBack=slBack;
+ /* Web/PWA: history-guard zodat de Android terugknop hier uitkomt.
+    In de APK regelt MainActivity.onBackPressed dit via __slBack. */
+ if(window.AndroidBridge || window.AndroidSync) return;
+ var leaving=false;
+ function pushGuard(){
+   try{ history.pushState({slBackGuard:1},'',location.href); }catch(e){}
+ }
+ pushGuard();
+ window.addEventListener('popstate',function(){
+   if(leaving) return;
+   if(slBack()) pushGuard();
+   else { leaving=true; try{ history.back(); }catch(e){} }
+ });
 })();
 </script>
 </body>
