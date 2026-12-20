@@ -347,7 +347,7 @@ button:active{transform:scale(.96)}
 <button id="deleteStoreBtn" class="btn-ghost" style="color:#fca5a5;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.12);align-self:center">🗑 Winkel verwijderen</button>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.19 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.20 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">Artikel toevoegen</h2><div id="catalogCount" style="color:var(--text-muted);font-size:.85rem;margin-top:-6px">Top 1000</div>
@@ -461,7 +461,7 @@ function visibleStores(){return stores.filter(s=>!s.deleted).slice().sort((a,b)=
 let suppressStoreClick=false;
 function reorderStoreTo(dragId,targetId){if(!dragId||!targetId||dragId===targetId)return false;const vis=visibleStores();const from=vis.findIndex(s=>s.id===dragId);const to=vis.findIndex(s=>s.id===targetId);if(from<0||to<0)return false;const moved=vis.splice(from,1)[0];vis.splice(to,0,moved);const now=Date.now();vis.forEach((s,idx)=>{s.pos=idx*10;s.updatedAt=now+idx});stores.sort((x,y)=>(x.pos||0)-(y.pos||0));saveState();return true}
 let storeMenuStoreId=null;
-function deleteStoreById(id){const s=stores.find(x=>x.id===id&&!x.deleted);if(!s)return false;if(!confirm('Winkel "'+s.name+'" verwijderen? De boodschappen van deze winkel verdwijnen ook bij je partner.'))return false;s.deleted=true;s.updatedAt=Date.now();if(activeStoreId===id)activeStoreId=null;saveState();render();showToast('Winkel "'+s.name+'" verwijderd');return true}
+function deleteStoreById(id){const s=stores.find(x=>x.id===id&&!x.deleted);if(!s)return false;s.deleted=true;s.updatedAt=Date.now();if(activeStoreId===id)activeStoreId=null;saveState();render();showToast('Winkel "'+s.name+'" verwijderd');return true}
 function closeStoreMenu(){const m=document.getElementById('storeMenu');if(m)m.classList.remove('open');storeMenuStoreId=null}
 function openStoreMenu(store,card){const m=document.getElementById('storeMenu');if(!m)return;storeMenuStoreId=store.id;document.getElementById('storeMenuTitle').textContent=store.name;m.classList.add('open');const r=card.getBoundingClientRect();const w=220;m.style.left=Math.max(10,Math.min(r.left,window.innerWidth-w-10))+'px';let top=r.bottom+8;if(top+170>window.innerHeight)top=Math.max(10,r.top-178);m.style.top=top+'px'}
 function attachStoreDrag(card,store){
@@ -1732,7 +1732,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=78',{updateViaCache:'none'}).catch(function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=81',{updateViaCache:'none'}).catch(function(){})})}
 (function(){var standalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
 var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 if(isIOS&&!standalone){var h=document.getElementById('installHint');if(h)h.style.display='block'}})();
