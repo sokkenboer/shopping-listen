@@ -315,7 +315,7 @@ button:active{transform:scale(.96)}
 <button id="deleteStoreBtn" class="btn-ghost" style="color:#fca5a5;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.12);align-self:center">🗑 Winkel verwijderen</button>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.9 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.10 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">Artikel toevoegen</h2><div id="catalogCount" style="color:var(--text-muted);font-size:.85rem;margin-top:-6px">Top 1000</div>
@@ -1084,6 +1084,7 @@ document.getElementById('micBtn').addEventListener('click',toggleMic);document.g
 const modal=document.getElementById('addItemModal'),sel=document.getElementById('modalStoreSelect'),mItem=document.getElementById('modalItemInput');
 window.openAddModal=function(prefill){sel.innerHTML='';visibleStores().forEach(s=>{const o=document.createElement('option');o.value=s.id;o.textContent=s.name;if(activeStoreId&&s.id===activeStoreId)o.selected=true;sel.appendChild(o)});mItem.value=prefill||'';modal.classList.add('open');refreshCatalogInfo();setTimeout(()=>mItem.focus(),50)};
 document.getElementById('headerAddBtn').addEventListener('click',()=>openAddModal(''));
+window.__slBackMain=function(){var vc=document.getElementById('voiceChat');if(vc&&vc.classList.contains('open')){closeVoiceChat();return true}var m=document.querySelector('.modal-backdrop.open');if(m){m.classList.remove('open');return true}var sm=document.getElementById('storeMenu');if(sm&&sm.classList.contains('open')){closeStoreMenu();return true}if(activeStoreId){activeStoreId=null;render();return true}return false};
 document.getElementById('syncBtn').addEventListener('click',openSyncModal);
 document.getElementById('scanBtn').addEventListener('click',()=>{if(window.AndroidScan)AndroidScan.start();else showToast('Scannen niet ondersteund op dit toestel')});
 document.getElementById('closeSyncModal').addEventListener('click',()=>document.getElementById('syncModal').classList.remove('open'));
@@ -2859,35 +2860,38 @@ setTimeout(function(){if(watch.length&&selected.length)checkWatch();},4000);
 (function(){
  function slBack(){
   try{ if(window.__fdBack && window.__fdBack()) return true; }catch(e){}
-  var vc=document.getElementById('voiceChat');
-  if(vc && vc.classList.contains('open') && typeof closeVoiceChat==='function'){ closeVoiceChat(); return true; }
+  try{ if(window.__slBackMain && window.__slBackMain()) return true; }catch(e){}
   var m=document.querySelector('.modal-backdrop.open');
   if(m){ m.classList.remove('open'); return true; }
-  var sm=document.getElementById('storeMenu');
-  if(sm && sm.classList.contains('open')){
-    if(typeof closeStoreMenu==='function') closeStoreMenu(); else sm.classList.remove('open');
-    return true;
-  }
-  try{
-    if(typeof activeStoreId!=='undefined' && activeStoreId){
-      activeStoreId=null; render(); return true;
-    }
-  }catch(e){}
   return false;
  }
  window.__slBack=slBack;
  /* Web/PWA: history-guard zodat de Android terugknop hier uitkomt.
     In de APK regelt MainActivity.onBackPressed dit via __slBack. */
- if(window.AndroidBridge || window.AndroidSync) return;
- var leaving=false;
+ /* Alleen de APK heeft AndroidBridge (native terugknop). Op web/PWA
+    bestaat window.AndroidSync ook (sync.js-shim) — daarop stoppen was
+    de bug waardoor de guard nooit werd geinstalleerd en terug de
+    geinstalleerde webapp sloot. */
+ if(window.AndroidBridge) return;
+ var leaving=false, guardPushed=false, guardActivated=false;
  function pushGuard(){
-   try{ history.pushState({slBackGuard:1},'',location.href); }catch(e){}
+   try{ history.pushState({slBackGuard:1},'',location.href); guardPushed=true; }catch(e){}
  }
  pushGuard();
- window.addEventListener('popstate',function(){
-   if(leaving) return;
+ /* Chrome slaat history-entries zonder gebruikersactivatie over bij
+    terug. Daarom bij de eerste aanraking nog een guard pushen, zodat
+    de terugknop zeker hier uitkomt. */
+ document.addEventListener('pointerdown',function(){
+   if(leaving||guardActivated) return;
+   guardActivated=true; pushGuard();
+ },true);
+ window.addEventListener('popstate',function(e){
+   if(leaving){
+     if(e.state && e.state.slBackGuard){ try{ history.back(); }catch(err){} }
+     return;
+   }
    if(slBack()) pushGuard();
-   else { leaving=true; try{ history.back(); }catch(e){} }
+   else { leaving=true; try{ history.back(); }catch(err){} }
  });
 })();
 </script>
