@@ -157,9 +157,9 @@ body.kb-open .app{padding-bottom:calc(24px + var(--kb))}
 .vc-row.interim .vc-bubble{opacity:.75;font-style:italic}
 body.kb-open .voice-chat{display:none}
 body.kb-open .voice-chat.type-open{display:block;bottom:calc(var(--kb) + 8px);max-height:calc(var(--vvh) - 16px)}
-/* v7.18: niet herkend = links alleen artikel, rechts ernaast (niet
-   eronder) groter vak met ALLE favoriete winkels alfabetisch in
-   1 kolom, overzicht zonder scrollen; tik op winkel zet erop.
+/* v7.19: niet herkend = links alleen artikel, rechts ernaast (niet
+   eronder) groter vak met ALLE winkels alfabetisch in 1 kolom,
+   overzicht zonder scrollen; tik op winkel zet erop.
    Eén zin blijft werken, geen vragen/gezeur. */
 .voice-chat.type-open{max-height:calc(var(--vvh,100dvh) - 16px)}
 .voice-chat.type-open .muse-stage{display:none}
@@ -347,7 +347,7 @@ button:active{transform:scale(.96)}
 <button id="deleteStoreBtn" class="btn-ghost" style="color:#fca5a5;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.12);align-self:center">🗑 Winkel verwijderen</button>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.18 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.19 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">Artikel toevoegen</h2><div id="catalogCount" style="color:var(--text-muted);font-size:.85rem;margin-top:-6px">Top 1000</div>
@@ -435,7 +435,7 @@ button:active{transform:scale(.96)}
 <div class="voice-chat-head"><span class="vc-status"><span class="vc-dot"></span><span id="voiceChatStatus">Spraak</span></span><button id="micStayToggle" class="mic-stay-toggle" type="button" aria-pressed="true" title="Microfoon blijft aan tot je zelf stopt"><span>Microfoon blijft aan</span><span class="ms-state" id="micStayState">Aan</span></button><button id="voiceChatClose" class="vc-close" type="button" aria-label="Tekstballonnen sluiten">✕</button></div>
 <div class="muse-stage"><div class="muse-wrap"><img class="muse-img" src="icons/muse.svg" alt="Muse" /><video id="museRelaxVideo" class="muse-img muse-video muse-relax-video" src="icons/muse-relax2.mp4" muted autoplay loop playsinline preload="auto" poster="icons/muse.jpg" aria-hidden="true"></video><video id="museWorkVideo" class="muse-img muse-video muse-work-video" src="icons/muse-working.mp4" muted autoplay loop playsinline preload="auto" poster="icons/muse.jpg" aria-hidden="true"></video><span class="muse-zzz">z z</span><span class="muse-hand l"></span><span class="muse-hand r"></span><span class="muse-kb" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="muse-coffee" aria-hidden="true">☕</span></div><div class="muse-meta"><div class="muse-name">Muse</div><div id="museStateText" class="muse-state">Ik wacht op “zet”…</div><div class="muse-dots" aria-hidden="true"><i></i><i></i><i></i></div></div></div>
 <div id="voiceChatList" class="voice-chat-list"></div>
-<div id="voiceTypeRow" class="voice-type-row" hidden><div class="voice-type-box"><div class="voice-type-label">Artikel</div><div class="voice-type-main"><input id="voiceTypeInput" type="text" placeholder="bv. pindakaas" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Alleen het artikel typen"><button id="voiceTypeCancel" class="voice-type-cancel" type="button" aria-label="Typen annuleren">✕</button></div></div><div class="voice-type-box"><div class="voice-type-label" id="voiceTypeStoresLabel">Favoriete winkels</div><div id="voiceTypeStores" class="voice-type-stores"></div></div></div>
+<div id="voiceTypeRow" class="voice-type-row" hidden><div class="voice-type-box"><div class="voice-type-label">Artikel</div><div class="voice-type-main"><input id="voiceTypeInput" type="text" placeholder="bv. pindakaas" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Alleen het artikel typen"><button id="voiceTypeCancel" class="voice-type-cancel" type="button" aria-label="Typen annuleren">✕</button></div></div><div class="voice-type-box"><div class="voice-type-label" id="voiceTypeStoresLabel">Winkels</div><div id="voiceTypeStores" class="voice-type-stores"></div></div></div>
 </section>
 <div id="toast" class="toast"></div>
 <script src="sync.js"></script>
@@ -1231,8 +1231,8 @@ return c?c.charAt(0).toUpperCase()+c.slice(1):'';
    de zin, de open winkel of de laatst gebruikte winkel, en staat op
    de knop. Winkel typen hoeft nooit: zonder bekende winkel tik je
    één keer op een winkelknopje.
-   v7.18: links vak Artikel (alleen artikel), rechts ernaast groter
-   vak Favoriete winkels, alle favorieten alfabetisch in 1 kolom,
+   v7.19: links vak Artikel (alleen artikel), rechts ernaast groter
+   vak Winkels, alle winkels alfabetisch in 1 kolom,
    niet scrolbaar; tik op winkel zet erop.
    Enter voegt toe bij de gemarkeerde winkel. Eén zin blijft. */
 var voiceTypeStoreId='',voiceTypeOpen=false,voiceTypeBlurTimer=null;
@@ -1240,19 +1240,16 @@ function lastVoiceStore(){try{var id=localStorage.getItem('shopping_list_last_vo
 function rememberVoiceStore(store){if(!store)return;try{localStorage.setItem('shopping_list_last_voice_store',store.id)}catch(e){}}
 function fallbackVoiceStore(){return visibleStores().find(function(x){return x.id===activeStoreId})||lastVoiceStore()}
 function voiceTypeEl(id){return document.getElementById(id)}
-/* v7.16: favoriete winkels (Folders-keuze per persoon) alfabetisch in
-   het vak ernaast. Geen favorieten gekozen: eigen winkels alfabetisch.
-   Een winkel uit de zin/open/laatst gebruikt staat er altijd bij en
-   is gemarkeerd. Tik op een winkel = artikel staat erop. */
+/* v7.19: ALLE winkels alfabetisch in het vak ernaast, niet alleen
+   favorieten (Robert zag alleen Lidl). Een winkel uit de zin/open/
+   laatst gebruikt staat er altijd bij en is gemarkeerd.
+   Tik op een winkel = artikel staat erop. */
 function voiceTypeShopNames(store){
- var names=[];
- try{if(window.__slFavoriteShops)names=window.__slFavoriteShops()||[]}catch(e){}
- var hasFav=names.length>0;
- if(!hasFav)names=visibleStores().map(function(x){return x.name});
+ var names=visibleStores().map(function(x){return x.name});
  if(store&&names.indexOf(store.name)<0)names.push(store.name);
  names=names.filter(function(n,i){return n&&names.indexOf(n)===i});
  names.sort(function(a,b){return a.localeCompare(b,'nl')});
- return {names:names,hasFav:hasFav};
+ return {names:names,hasFav:false};
 }
 function markVoiceTypeStore(){
  var list=voiceTypeEl('voiceTypeStores');if(!list)return;
@@ -1286,7 +1283,7 @@ function showVoiceTypeRow(productGuess,store){
   chips.innerHTML='';
   var shopInfo=voiceTypeShopNames(store);
   var label=voiceTypeEl('voiceTypeStoresLabel');
-  if(label)label.textContent=shopInfo.hasFav?'Favoriete winkels':'Winkels';
+  if(label)label.textContent='Winkels';
   shopInfo.names.forEach(function(name){
    var b=document.createElement('button');b.type='button';b.className='voice-type-chip';b.textContent=name;
    b.addEventListener('click',function(){
