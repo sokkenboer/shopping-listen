@@ -214,6 +214,7 @@
           if (!li) { itemsById[ri.id] = ri; outItems.push(ri); }
           else if ((ri.updatedAt || 0) > (li.updatedAt || 0)) {
             li.name = ri.name; li.qty = ri.qty; li.done = !!ri.done;
+            li.detail = ri.detail || ''; if (typeof ri.group === 'number') li.group = ri.group; else delete li.group;
             li.deleted = !!ri.deleted; li.updatedAt = ri.updatedAt;
           }
         });
