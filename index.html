@@ -368,7 +368,7 @@ button:active{transform:scale(.96)}
 <div id="allItemsList" class="items-list"></div>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.25 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.26 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">Artikel toevoegen</h2><div id="catalogCount" style="color:var(--text-muted);font-size:.85rem;margin-top:-6px">Top 1000</div>
@@ -1781,7 +1781,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=86',{updateViaCache:'none'}).catch(function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=87',{updateViaCache:'none'}).catch(function(){})})}
 (function(){var standalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
 var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 if(isIOS&&!standalone){var h=document.getElementById('installHint');if(h)h.style.display='block'}})();
@@ -2232,8 +2232,9 @@ function doRender(){
    if(a.cur&&(!a.cur.end||a.cur.end>=today))return "cur";
    return a.next?"next":"cur";
  }
- // 1) aankomend / nog niet geldig bovenaan, alleen favorieten
- var upcoming=favs.filter(function(s){var n=avail[s.id]&&avail[s.id].next;return n&&n.start&&n.start>today;});
+ // 1) aankomend / nog niet geldig bovenaan, alle winkels (favorieten eerst, daarna alfabetisch)
+ var upcoming=vis.filter(function(s){var n=avail[s.id]&&avail[s.id].next;return n&&n.start&&n.start>today;})
+   .sort(function(a,b){var fa=selected.indexOf(a.id)>-1?0:1,fb=selected.indexOf(b.id)>-1?0:1;return fa-fb||a.name.localeCompare(b.name,"nl");});
  upcoming.forEach(function(s){up.appendChild(cardFor(s,"next"));});
  document.getElementById("fd-upTitle").style.display=upcoming.length?"block":"none";
  up.style.display=upcoming.length?"grid":"none";
