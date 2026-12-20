@@ -157,15 +157,18 @@ body.kb-open .app{padding-bottom:calc(24px + var(--kb))}
 .vc-row.interim .vc-bubble{opacity:.75;font-style:italic}
 body.kb-open .voice-chat{display:none}
 body.kb-open .voice-chat.type-open{display:block;bottom:calc(var(--kb) + 8px);max-height:calc(var(--vvh) - 16px)}
-.voice-type-row{margin-top:10px;border-top:1px solid rgba(148,163,184,.35);padding-top:10px}
+/* v7.16: niet herkend = links alleen artikel, rechts nieuw vak met
+   favoriete winkels als lijst (alfabetisch); tik op winkel zet erop. */
+.voice-type-row{margin-top:10px;border-top:1px solid rgba(148,163,184,.35);padding-top:10px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:start}
 .voice-type-row[hidden]{display:none}
-.voice-type-stores{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
-.voice-type-chip{border:1px solid rgba(148,163,184,.5);background:rgba(15,23,42,.6);color:#e2e8f0;border-radius:999px;padding:6px 10px;font-size:.8rem;font-weight:700;cursor:pointer}
+.voice-type-box{border:1px solid rgba(148,163,184,.45);border-radius:12px;padding:9px;background:rgba(15,23,42,.45);min-width:0}
+.voice-type-label{font-weight:800;font-size:.85rem;margin-bottom:7px;color:#e2e8f0}
 .voice-type-main{display:flex;gap:7px;align-items:center}
-.voice-type-main input{flex:1;min-width:0;border:1px solid rgba(148,163,184,.55);background:rgba(2,6,23,.65);color:#fff;border-radius:12px;padding:10px 12px;font-size:1rem}
-.voice-type-add{border:0;background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;border-radius:12px;padding:10px 12px;font-size:.85rem;font-weight:800;cursor:pointer;white-space:nowrap}
-.voice-type-add:disabled{opacity:.45;cursor:default}
-.voice-type-cancel{width:36px;height:36px;flex-shrink:0;border-radius:50%;border:1px solid var(--border);background:rgba(255,255,255,.08);color:var(--text);cursor:pointer}
+.voice-type-main input{flex:1;min-width:0;width:100%;box-sizing:border-box;border:1px solid rgba(148,163,184,.55);background:rgba(2,6,23,.65);color:#fff;border-radius:10px;padding:10px 11px;font-size:1rem}
+.voice-type-stores{display:flex;flex-direction:column;gap:2px;max-height:168px;overflow-y:auto}
+.voice-type-chip{border:0;background:transparent;color:#e2e8f0;border-radius:8px;padding:8px 9px;font-size:.92rem;font-weight:700;cursor:pointer;text-align:left;width:100%}
+.voice-type-chip:active,.voice-type-chip.selected{background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff}
+.voice-type-cancel{width:34px;height:34px;flex-shrink:0;border-radius:50%;border:1px solid var(--border);background:rgba(255,255,255,.08);color:var(--text);cursor:pointer}
 @media (prefers-reduced-motion:reduce){.voice-chat{transition:none}.voice-chat.listening .vc-dot{animation:none}}
 
 /* v4.8: vloeiender */
@@ -339,7 +342,7 @@ button:active{transform:scale(.96)}
 <button id="deleteStoreBtn" class="btn-ghost" style="color:#fca5a5;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.12);align-self:center">🗑 Winkel verwijderen</button>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.15 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.16 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">Artikel toevoegen</h2><div id="catalogCount" style="color:var(--text-muted);font-size:.85rem;margin-top:-6px">Top 1000</div>
@@ -427,7 +430,7 @@ button:active{transform:scale(.96)}
 <div class="voice-chat-head"><span class="vc-status"><span class="vc-dot"></span><span id="voiceChatStatus">Spraak</span></span><button id="micStayToggle" class="mic-stay-toggle" type="button" aria-pressed="true" title="Microfoon blijft aan tot je zelf stopt"><span>Microfoon blijft aan</span><span class="ms-state" id="micStayState">Aan</span></button><button id="voiceChatClose" class="vc-close" type="button" aria-label="Tekstballonnen sluiten">✕</button></div>
 <div class="muse-stage"><div class="muse-wrap"><img class="muse-img" src="icons/muse.svg" alt="Muse" /><video id="museRelaxVideo" class="muse-img muse-video muse-relax-video" src="icons/muse-relax2.mp4" muted autoplay loop playsinline preload="auto" poster="icons/muse.jpg" aria-hidden="true"></video><video id="museWorkVideo" class="muse-img muse-video muse-work-video" src="icons/muse-working.mp4" muted autoplay loop playsinline preload="auto" poster="icons/muse.jpg" aria-hidden="true"></video><span class="muse-zzz">z z</span><span class="muse-hand l"></span><span class="muse-hand r"></span><span class="muse-kb" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="muse-coffee" aria-hidden="true">☕</span></div><div class="muse-meta"><div class="muse-name">Muse</div><div id="museStateText" class="muse-state">Ik wacht op “zet”…</div><div class="muse-dots" aria-hidden="true"><i></i><i></i><i></i></div></div></div>
 <div id="voiceChatList" class="voice-chat-list"></div>
-<div id="voiceTypeRow" class="voice-type-row" hidden><div id="voiceTypeStores" class="voice-type-stores"></div><div class="voice-type-main"><input id="voiceTypeInput" type="text" placeholder="Product, bv. pindakaas" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Alleen het product typen"><button id="voiceTypeAdd" class="voice-type-add" type="button">Zet erbij</button><button id="voiceTypeCancel" class="voice-type-cancel" type="button" aria-label="Typen annuleren">✕</button></div></div>
+<div id="voiceTypeRow" class="voice-type-row" hidden><div class="voice-type-box"><div class="voice-type-label">Artikel</div><div class="voice-type-main"><input id="voiceTypeInput" type="text" placeholder="bv. pindakaas" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Alleen het artikel typen"><button id="voiceTypeCancel" class="voice-type-cancel" type="button" aria-label="Typen annuleren">✕</button></div></div><div class="voice-type-box"><div class="voice-type-label" id="voiceTypeStoresLabel">Favoriete winkels</div><div id="voiceTypeStores" class="voice-type-stores"></div></div></div>
 </section>
 <div id="toast" class="toast"></div>
 <script src="sync.js"></script>
@@ -1213,19 +1216,35 @@ return c?c.charAt(0).toUpperCase()+c.slice(1):'';
    verschijnt een typrij met ALLEEN een productveld; de winkel komt uit
    de zin, de open winkel of de laatst gebruikte winkel, en staat op
    de knop. Winkel typen hoeft nooit: zonder bekende winkel tik je
-   één keer op een winkelknopje. */
+   één keer op een winkelknopje.
+   v7.16: links vak Artikel (alleen artikel), rechts nieuw vak
+   Favoriete winkels als lijst alfabetisch; tik op winkel zet erop.
+   Enter voegt toe bij de gemarkeerde winkel. Eén zin blijft. */
 var voiceTypeStoreId='',voiceTypeOpen=false,voiceTypeBlurTimer=null;
 function lastVoiceStore(){try{var id=localStorage.getItem('shopping_list_last_voice_store')||'';return visibleStores().find(function(x){return x.id===id})||null}catch(e){return null}}
 function rememberVoiceStore(store){if(!store)return;try{localStorage.setItem('shopping_list_last_voice_store',store.id)}catch(e){}}
 function fallbackVoiceStore(){return visibleStores().find(function(x){return x.id===activeStoreId})||lastVoiceStore()}
 function voiceTypeEl(id){return document.getElementById(id)}
-function updateVoiceTypeButton(){
- var btn=voiceTypeEl('voiceTypeAdd');if(!btn)return;
+/* v7.16: favoriete winkels (Folders-keuze per persoon) alfabetisch in
+   het vak ernaast. Geen favorieten gekozen: eigen winkels alfabetisch.
+   Een winkel uit de zin/open/laatst gebruikt staat er altijd bij en
+   is gemarkeerd. Tik op een winkel = artikel staat erop. */
+function voiceTypeShopNames(store){
+ var names=[];
+ try{if(window.__slFavoriteShops)names=window.__slFavoriteShops()||[]}catch(e){}
+ var hasFav=names.length>0;
+ if(!hasFav)names=visibleStores().map(function(x){return x.name});
+ if(store&&names.indexOf(store.name)<0)names.push(store.name);
+ names=names.filter(function(n,i){return n&&names.indexOf(n)===i});
+ names.sort(function(a,b){return a.localeCompare(b,'nl')});
+ return {names:names,hasFav:hasFav};
+}
+function markVoiceTypeStore(){
+ var list=voiceTypeEl('voiceTypeStores');if(!list)return;
  var st=visibleStores().find(function(x){return x.id===voiceTypeStoreId});
- btn.textContent=st?('Zet bij '+st.name):'Kies eerst een winkel';
- btn.disabled=!st;
- var chips=voiceTypeEl('voiceTypeStores');
- if(chips)chips.style.display=st?'none':'flex';
+ Array.prototype.forEach.call(list.children,function(b){
+  b.classList.toggle('selected',!!st&&b.textContent===st.name);
+ });
 }
 function pauseMicForTyping(){
  if(!isListening||micPausedForAudio)return;
@@ -1250,14 +1269,22 @@ function showVoiceTypeRow(productGuess,store){
  input.value=productGuess||'';
  if(chips){
   chips.innerHTML='';
-  visibleStores().forEach(function(s){
-   var b=document.createElement('button');b.type='button';b.className='voice-type-chip';b.textContent=s.name;
-   b.addEventListener('click',function(){voiceTypeStoreId=s.id;updateVoiceTypeButton();input.focus()});
+  var shopInfo=voiceTypeShopNames(store);
+  var label=voiceTypeEl('voiceTypeStoresLabel');
+  if(label)label.textContent=shopInfo.hasFav?'Favoriete winkels':'Winkels';
+  shopInfo.names.forEach(function(name){
+   var b=document.createElement('button');b.type='button';b.className='voice-type-chip';b.textContent=name;
+   b.addEventListener('click',function(){
+    var st=ensureStoreByName(name,true);if(!st)return;
+    voiceTypeStoreId=st.id;markVoiceTypeStore();
+    if(String(input.value||'').trim())submitVoiceType();
+    else input.focus();
+   });
    chips.appendChild(b);
   });
  }
- updateVoiceTypeButton();
- setVoiceChatStatus('Niet begrepen — typ alleen het product',true);
+ markVoiceTypeStore();
+ setVoiceChatStatus('Niet begrepen — typ het artikel, tik op de winkel',true);
  setMuseState('idle');
  setTimeout(function(){try{input.focus();input.select()}catch(e){}},60);
 }
@@ -1279,14 +1306,14 @@ function submitVoiceType(){
  var input=voiceTypeEl('voiceTypeInput');if(!input)return;
  var product=String(input.value||'').replace(/\s+/g,' ').trim();
  var st=visibleStores().find(function(x){return x.id===voiceTypeStoreId});
- if(!product){setVoiceChatStatus('Typ alleen het product',true);input.focus();return}
- if(!st){setVoiceChatStatus('Tik eerst op een winkel',true);return}
+ if(!product){setVoiceChatStatus('Typ eerst het artikel',true);input.focus();return}
+ if(!st){setVoiceChatStatus('Tik op een winkel ernaast',true);return}
  product=product.charAt(0).toUpperCase()+product.slice(1);
  hideVoiceTypeRow();
  addVoiceSuccess(product,st);
 }
 function bindVoiceType(){
- var input=voiceTypeEl('voiceTypeInput'),add=voiceTypeEl('voiceTypeAdd'),cancel=voiceTypeEl('voiceTypeCancel');
+ var input=voiceTypeEl('voiceTypeInput'),cancel=voiceTypeEl('voiceTypeCancel');
  if(!input||input.dataset.bound)return;input.dataset.bound='1';
  input.addEventListener('focus',function(){clearTimeout(voiceTypeBlurTimer);pauseMicForTyping()});
  input.addEventListener('blur',function(){
@@ -1297,7 +1324,6 @@ function bindVoiceType(){
   },300);
  });
  input.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();submitVoiceType()}});
- if(add)add.addEventListener('click',submitVoiceType);
  if(cancel)cancel.addEventListener('click',function(){finishVoiceType(true)});
 }
 function addVoiceSuccess(item,store){
@@ -1336,7 +1362,7 @@ function handleVoice(raw){
  if(!plausibleVoiceProduct(spokenItem)){
   voiceCapturing=false;micCommandDeadline=0;
   var _bt=document.getElementById('micBtn');if(_bt)_bt.classList.remove('capturing');
-  addVoiceBubble('app','Niet begrepen. Typ alleen het product.');
+  addVoiceBubble('app','Niet begrepen. Typ het artikel en tik op de winkel.');
   showVoiceTypeRow(plausibleVoiceProduct(item)?item:'',st||fallbackVoiceStore());
   return;
  }
@@ -1344,7 +1370,7 @@ function handleVoice(raw){
  if(!st){
   voiceCapturing=false;micCommandDeadline=0;
   var _bs=document.getElementById('micBtn');if(_bs)_bs.classList.remove('capturing');
-  addVoiceBubble('app','Niet begrepen. Typ alleen het product.');
+  addVoiceBubble('app','Niet begrepen. Typ het artikel en tik op de winkel.');
   showVoiceTypeRow(item,null);
   return;
  }
@@ -1675,7 +1701,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=76',{updateViaCache:'none'}).catch(function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=77',{updateViaCache:'none'}).catch(function(){})})}
 (function(){var standalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
 var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 if(isIOS&&!standalone){var h=document.getElementById('installHint');if(h)h.style.display='block'}})();
@@ -2088,6 +2114,8 @@ function visibleShops(){
 function favShops(){
  return selected.map(function(id){return SHOPS.filter(function(s){return s.id===id;})[0];}).filter(Boolean);
 }
+/* v7.16: favorieten-namen voor het typvak bij niet-herkende spraak. */
+window.__slFavoriteShops=function(){return favShops().map(function(s){return s.name;});};
 var TILE={"ah":"#00ade6","aldi":"#00005f","lidl":"#0050aa","jumbo":"#e8a800","plus":"#e30613","dirk":"#e30613","spar":"#00843d","kruidvat":"#e30613","etos":"#005eb8","action":"#0050aa","hema":"#e30613","blokker":"#e30613","gamma":"#e30613","karwei":"#f39200","intratuin":"#009444","welkoop":"#009444","wibra":"#e30613","gall":"#7a1f3d"};
 function cardFor(s,variant){
  var a=avail[s.id]&&avail[s.id][variant];
