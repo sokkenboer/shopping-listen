@@ -1,9 +1,9 @@
 'use strict';
-/* Zwevende Muis webversie v1.7 — Gemini Live praat, Shopping List schrijft echt.
+/* Zwevende Muis webversie v1.8 — Gemini Live praat, Shopping List schrijft echt.
    Sleutel + deelcode op dit toestel (localStorage); sleutel synct versleuteld
    met de deelcode, nooit in de code of onversleuteld naar de server.
    Microfoon uit in rust: stream bestaat alleen tijdens een gesprek. */
-var VERSIE = 'v1.7 web';
+var VERSIE = 'v1.8 web';
 var INSTRUCTIE = 'Je bent Muis, een vrolijke, warme, spontane assistente. Spreek alleen Nederlands. ' +
   'Antwoord kort: 1 tot 2 zinnen. Verzin niets. Versta je het niet, zeg dan alleen: Wat zei je? ' +
   'Zeg zijn naam bijna nooit, alleen in de begroeting. ' +
@@ -361,9 +361,15 @@ if (typeof document !== 'undefined') {
     if (b) b.style.display = 'none';
     if (h) { h.style.display = 'block'; h.textContent = 'Geïnstalleerd ✓ Open Muis vanaf je beginscherm.'; }
   });
+  function echtGeinstalleerd() {
+    var ua = navigator.userAgent || '';
+    if (/;\s*wv\)|WebView|Muse|FBAN|FBAV|Instagram|MicroMessenger|Line\//i.test(ua)) return false;
+    if (/iphone|ipad|ipod/i.test(ua)) return window.navigator.standalone === true;
+    return window.matchMedia('(display-mode: standalone)').matches && /[?&]bron=beginscherm(?:&|$)/.test(location.search);
+  }
   function installeer() {
     var h = $('installeerHulp');
-    if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone) {
+    if (echtGeinstalleerd()) {
       h.style.display = 'block'; h.textContent = 'Muis is al geïnstalleerd ✓'; return;
     }
     if (installPrompt) {
