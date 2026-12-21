@@ -115,7 +115,7 @@ body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px 
 .shop-order-btn{align-self:flex-start}
 .shop-order-row{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:pan-y;cursor:grab}
 .shop-order-row.dragging{background:#1d4ed8;border-color:#93c5fd;box-shadow:0 10px 28px rgba(0,0,0,.45);position:relative;z-index:5;cursor:grabbing;touch-action:none}
-#shopOrderList.dragging{overflow:hidden}
+#shopOrderList.dragging .shop-order-row:not(.dragging){transition:transform .18s ease}
 /* v7.35: artikel uit Top 1000 naar andere groep, zelfde stijl */
 .move-group-btn{width:100%;text-align:left;background:rgba(37,99,235,.28);border:1px solid rgba(96,165,250,.65);color:#fff;border-radius:14px;padding:13px 15px;font:inherit;font-weight:800;cursor:pointer}
 .move-group-btn.current{background:rgba(37,99,235,.55);border-color:#93c5fd}
@@ -442,7 +442,7 @@ button:active{transform:scale(.96)}
 <div id="allItemsList" class="items-list"></div>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.51 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.52 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
@@ -806,139 +806,185 @@ function groupRankValue(g){
  if(idx>=0)return idx;
  return 1000;
 }
-/* v7.51: winkelvolgorde slepen i.p.v. pijltjes (Robert keurde
-   voorbeeld goed). Vasthouden ~350ms pakt de groep op; bewegen
-   voor die tijd is gewoon scrollen. Slepen schuift andere groepen
-   zichtbaar opzij, auto-scroll aan de randen, loslaten bewaart +
-   synct, annuleren herstelt de oude volgorde. */
+/* v7.52: vastloper-fix slepen winkelvolgorde. Oorzaak v7.51: de
+   gesleepte rij werd tijdens het slepen met insertBefore in de DOM
+   verplaatst. Chrome laat dan de pointer capture los, pointerup
+   bereikte de rij nooit meer en sleepstand + touchmove-blokkade +
+   auto-scroll-lus bleven voor altijd aan: scherm vast (Robert:
+   "stukje verplaatsen en dan loopt scherm vast").
+   Nu: DOM-volgorde blijft tijdens slepen ongemoeid, alleen
+   transforms (gesleepte rij volgt vinger, anderen schuiven opzij).
+   Listeners op window, bewaren pas bij loslaten, en elke uitweg
+   (up/cancel/lostpointercapture/Escape/blur/fout) ruimt alles op. */
 var shopOrderDrag=null;
 function shopOrderStatusHint(){
  const st=document.getElementById('shopOrderStatus');
  if(st)st.textContent='Vasthouden en slepen om te verplaatsen';
 }
-function saveShopOrderFromDom(list){
- const order=[];
- Array.prototype.forEach.call(list.children,function(row){
-  const v=row.getAttribute('data-group');
-  if(v===null)return;
-  order.push(/^\d+$/.test(v)?Number(v):v);
- });
+function saveShopOrderValues(order){
  const before=normalizedGroupOrder();
- if(order.length!==before.length||order.some(function(g,i){return g!==before[i]})){
-  groupOrder=order;groupOrderUpdatedAt=Date.now();
-  saveState();render();
-  const st=document.getElementById('shopOrderStatus');
-  if(st)st.textContent='Winkelvolgorde bewaard ✓';
-  return true;
+ if(order.length===before.length&&order.every(function(g,i){return g===before[i]})){
+  shopOrderStatusHint();return false;
  }
- shopOrderStatusHint();
- return false;
+ groupOrder=order;groupOrderUpdatedAt=Date.now();
+ saveState();render();renderShopOrderList();
+ const st=document.getElementById('shopOrderStatus');
+ if(st)st.textContent='Winkelvolgorde bewaard ✓';
+ return true;
 }
 function shopOrderDragMove(d,clientY){
  const list=d.list,lr=list.getBoundingClientRect();
  d.lastY=clientY;
- /* Invoegplek: tel rijen (zonder de gesleepte) waarvan het midden
-    boven de vinger ligt, in lijst-coordinaten. */
+ /* Invoegplek uit de vaste beginposities (snapshot), dus geen
+    feedback-lus met verschoven rijen. */
  const contentY=clientY-lr.top+list.scrollTop;
  let idx=0;
- Array.prototype.forEach.call(list.children,function(row){
-  if(row===d.row)return;
-  const mid=row.offsetTop+row.offsetHeight/2;
-  if(contentY>mid)idx++;
+ d.rows.forEach(function(r,i){
+  if(i===d.from)return;
+  if(contentY>r.top+r.height/2)idx++;
  });
- const rows=Array.prototype.slice.call(list.children);
- const cur=rows.indexOf(d.row);
- if(idx!==cur){
-  const ref=rows.filter(function(r){return r!==d.row})[idx]||null;
-  list.insertBefore(d.row,ref);
- }
- /* Visuele positie volgt de vinger, ook na DOM-verplaatsing en
-    auto-scroll. */
- const dy=(clientY-d.grabOffsetY)-(lr.top-list.scrollTop+d.row.offsetTop);
+ d.target=idx;
+ const shift=d.rowHeight+d.gap;
+ d.rows.forEach(function(r,i){
+  if(i===d.from)return;
+  let t='';
+  if(d.from<idx&&i>d.from&&i<=idx)t='translateY('+(-shift)+'px)';
+  else if(idx<d.from&&i>=idx&&i<d.from)t='translateY('+shift+'px)';
+  if(r.row.style.transform!==t)r.row.style.transform=t;
+ });
+ const dy=(clientY-d.grabOffsetY)-(lr.top-list.scrollTop+d.rows[d.from].top);
  d.row.style.transform='translateY('+dy+'px) scale(1.02)';
+ shopOrderAutoScrollStart(d);
 }
-function shopOrderAutoScroll(d){
- if(!d||!d.active)return;
- const list=d.list,lr=list.getBoundingClientRect(),edge=56;
- let step=0;
- if(d.lastY<lr.top+edge)step=-Math.max(2,Math.round((lr.top+edge-d.lastY)/4));
- else if(d.lastY>lr.bottom-edge)step=Math.max(2,Math.round((d.lastY-(lr.bottom-edge))/4));
- if(step){
+function shopOrderAutoScrollStart(d){
+ if(!d.active||d.raf)return;
+ const lr=d.list.getBoundingClientRect(),edge=56;
+ if(d.lastY>=lr.top+edge&&d.lastY<=lr.bottom-edge)return;
+ const stepFn=function(){
+  d.raf=null;
+  if(!d.active||d.ended)return;
+  const list=d.list,r=list.getBoundingClientRect();
+  let step=0;
+  if(d.lastY<r.top+edge)step=-Math.min(14,Math.max(2,Math.round((r.top+edge-d.lastY)/4)));
+  else if(d.lastY>r.bottom-edge)step=Math.min(14,Math.max(2,Math.round((d.lastY-(r.bottom-edge))/4)));
+  if(!step)return;
+  const max=Math.max(0,list.scrollHeight-list.clientHeight);
   const before=list.scrollTop;
-  list.scrollTop=Math.max(0,Math.min(list.scrollHeight-list.clientHeight,list.scrollTop+step));
-  if(list.scrollTop!==before)shopOrderDragMove(d,d.lastY);
- }
- d.raf=requestAnimationFrame(function(){shopOrderAutoScroll(d)});
+  list.scrollTop=Math.max(0,Math.min(max,before+step));
+  if(list.scrollTop===before)return;
+  try{shopOrderDragMove(d,d.lastY)}catch(err){endShopOrderDrag(d,false);return}
+  if(d.active&&!d.ended&&!d.raf)d.raf=requestAnimationFrame(stepFn);
+ };
+ d.raf=requestAnimationFrame(stepFn);
 }
 function endShopOrderDrag(d,commit){
- if(!d)return;
+ if(!d||d.ended)return;
+ d.ended=true;
  if(d.timer)clearTimeout(d.timer);
  if(d.raf)cancelAnimationFrame(d.raf);
+ d.raf=null;
+ if(d.cleanup)d.cleanup();
  document.removeEventListener('touchmove',d.blockTouch,{passive:false});
  document.removeEventListener('keydown',d.onKey,true);
+ window.removeEventListener('blur',d.onBlur);
  if(shopOrderDrag===d)shopOrderDrag=null;
  if(!d.active)return;
  d.active=false;
+ try{d.row.releasePointerCapture(d.pointerId)}catch(err){}
+ d.rows.forEach(function(r){r.row.style.transform=''});
  d.row.classList.remove('dragging');
- d.row.style.transform='';
+ d.row.style.transform='';d.row.style.touchAction='';
  d.list.classList.remove('dragging');
- if(commit)saveShopOrderFromDom(d.list);
- else{renderShopOrderList();shopOrderStatusHint();}
+ d.list.style.touchAction='';
+ if(commit){
+  const order=d.values.slice();
+  const moved=order.splice(d.from,1)[0];
+  order.splice(d.target,0,moved);
+  saveShopOrderValues(order);
+ }else{
+  renderShopOrderList();shopOrderStatusHint();
+ }
 }
 function attachShopOrderDrag(row,list){
  row.addEventListener('contextmenu',function(e){e.preventDefault()});
  row.addEventListener('pointerdown',function(e){
   if(shopOrderDrag)return;
   if(e.pointerType==='mouse'&&e.button!==0)return;
-  const d={row:row,list:list,active:false,pointerId:e.pointerId,
+  const d={row:row,list:list,active:false,ended:false,pointerId:e.pointerId,
    startX:e.clientX,startY:e.clientY,lastY:e.clientY,timer:null,raf:null,
-   grabOffsetY:0,
+   grabOffsetY:0,from:0,target:0,rows:[],values:[],rowHeight:0,gap:8,
+   cleanup:null,
    blockTouch:function(ev){if(d.active)ev.preventDefault()},
-   onKey:function(ev){if(ev.key==='Escape')endShopOrderDrag(d,false)}};
+   onKey:function(ev){if(ev.key==='Escape')endShopOrderDrag(d,false)},
+   onBlur:function(){endShopOrderDrag(d,false)}};
   shopOrderDrag=d;
-  d.timer=setTimeout(function(){
-   if(shopOrderDrag!==d)return;
-   d.active=true;
-   const r=row.getBoundingClientRect();
-   d.grabOffsetY=d.lastY-r.top;
-   row.classList.add('dragging');
-   list.classList.add('dragging');
-   try{row.setPointerCapture(d.pointerId)}catch(err){}
-   try{if(navigator.vibrate)navigator.vibrate(15)}catch(err){}
-   document.addEventListener('touchmove',d.blockTouch,{passive:false});
-   document.addEventListener('keydown',d.onKey,true);
-   shopOrderDragMove(d,d.lastY);
-   d.raf=requestAnimationFrame(function(){shopOrderAutoScroll(d)});
-  },350);
   const move=function(ev){
-   if(ev.pointerId!==d.pointerId)return;
+   if(ev.pointerId!==d.pointerId||d.ended)return;
    d.lastY=ev.clientY;
    if(!d.active){
-    if(Math.hypot(ev.clientX-d.startX,ev.clientY-d.startY)>10){
-     cleanup();if(shopOrderDrag===d)shopOrderDrag=null;
-     if(d.timer)clearTimeout(d.timer);
-    }
+    if(Math.hypot(ev.clientX-d.startX,ev.clientY-d.startY)>10)endShopOrderDrag(d,false);
     return;
    }
    ev.preventDefault();
-   shopOrderDragMove(d,ev.clientY);
+   try{shopOrderDragMove(d,ev.clientY)}catch(err){endShopOrderDrag(d,false)}
   };
   const up=function(ev){
    if(ev.pointerId!==d.pointerId)return;
-   cleanup();endShopOrderDrag(d,true);
+   endShopOrderDrag(d,d.active);
   };
   const cancel=function(ev){
    if(ev.pointerId!==d.pointerId)return;
-   cleanup();endShopOrderDrag(d,false);
+   endShopOrderDrag(d,false);
   };
-  function cleanup(){
-   row.removeEventListener('pointermove',move);
-   row.removeEventListener('pointerup',up);
-   row.removeEventListener('pointercancel',cancel);
-  }
-  row.addEventListener('pointermove',move);
-  row.addEventListener('pointerup',up);
-  row.addEventListener('pointercancel',cancel);
+  const lost=function(ev){
+   if(ev.pointerId!==d.pointerId)return;
+   /* Capture kwijt zonder up: netjes herstellen, nooit vast. */
+   if(d.active&&!d.ended)endShopOrderDrag(d,false);
+  };
+  d.cleanup=function(){
+   window.removeEventListener('pointermove',move);
+   window.removeEventListener('pointerup',up);
+   window.removeEventListener('pointercancel',cancel);
+   row.removeEventListener('lostpointercapture',lost);
+  };
+  window.addEventListener('pointermove',move);
+  window.addEventListener('pointerup',up);
+  window.addEventListener('pointercancel',cancel);
+  row.addEventListener('lostpointercapture',lost);
+  d.timer=setTimeout(function(){
+   if(shopOrderDrag!==d||d.ended)return;
+   try{
+    const rows=Array.prototype.slice.call(list.children);
+    d.from=rows.indexOf(row);
+    if(d.from<0){endShopOrderDrag(d,false);return}
+    d.target=d.from;
+    d.rows=rows.map(function(r){
+     return {row:r,top:r.offsetTop,height:r.offsetHeight};
+    });
+    d.values=rows.map(function(r){
+     const v=r.getAttribute('data-group');
+     return /^\d+$/.test(v)?Number(v):v;
+    });
+    d.rowHeight=row.offsetHeight;
+    if(rows.length>1){
+     const g=rows[1].offsetTop-(rows[0].offsetTop+rows[0].offsetHeight);
+     if(g>=0&&g<40)d.gap=g;
+    }
+    const r=row.getBoundingClientRect();
+    d.grabOffsetY=d.lastY-r.top;
+    d.active=true;
+    row.classList.add('dragging');
+    list.classList.add('dragging');
+    row.style.touchAction='none';
+    list.style.touchAction='none';
+    try{row.setPointerCapture(d.pointerId)}catch(err){}
+    try{if(navigator.vibrate)navigator.vibrate(15)}catch(err){}
+    document.addEventListener('touchmove',d.blockTouch,{passive:false});
+    document.addEventListener('keydown',d.onKey,true);
+    window.addEventListener('blur',d.onBlur);
+    shopOrderDragMove(d,d.lastY);
+   }catch(err){endShopOrderDrag(d,false)}
+  },350);
  });
 }
 function renderShopOrderList(){
@@ -2791,7 +2837,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=112',{updateViaCache:'none'}).catch(function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=113',{updateViaCache:'none'}).catch(function(){})})}
 (function(){var standalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
 var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 if(isIOS&&!standalone){var h=document.getElementById('installHint');if(h)h.style.display='block'}})();
