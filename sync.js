@@ -301,6 +301,34 @@
         if (p && !seen[p]) { seen[p] = true; products.push(p); }
       });
       local.customProducts = products;
+      // v7.48: schone basislijst. catalogVersion nieuwste wint;
+      // zodra een kant gemigreerd is, brengt een oude payload
+      // folder-onzin (bv. LIVARNO ...) niet terug. Eigen producten
+      // met groepskeuze of hernoeming blijven altijd staan.
+      var catVer = Math.max(local.catalogVersion || 0, remote.catalogVersion || 0);
+      local.catalogVersion = catVer;
+      if (catVer >= 2) {
+        var nk = function (n) { return String(n || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); };
+        var prot = {};
+        [local.groupOverrides || {}, remote.groupOverrides || {}].forEach(function (src) {
+          Object.keys(src).forEach(function (k) { prot[k] = true; });
+        });
+        [local.catalogOverrides || {}, remote.catalogOverrides || {}].forEach(function (src) {
+          Object.keys(src).forEach(function (k) {
+            var o = src[k];
+            if (o && o.hidden && o.renamedTo) prot[nk(o.renamedTo)] = true;
+          });
+        });
+        local.customProducts = (local.customProducts || []).filter(function (p) {
+          var c = String(p || '').trim();
+          if (!c) return false;
+          if (prot[nk(c)]) return true;
+          var first = c.split(/\s+/)[0];
+          if (/^[A-Z][A-Z0-9&.'-]{2,}$/.test(first) && /[A-Z]{3,}/.test(first)) return false;
+          if (/^(livarno|parkside|crivit|esmara|silvercrest|a-merk|huismerk)\b/i.test(c)) return false;
+          return true;
+        });
+      }
       // Top-1000 verwijderingen/terugzettingen: per artikel laatste wint.
       var cat = {};
       [local.catalogOverrides || {}, remote.catalogOverrides || {}].forEach(function (src) {
