@@ -512,6 +512,7 @@ body.sl-light .gl-name-row input{background:#fff;color:#0f172a}
 .type-label{color:var(--text-muted);font-size:.85rem;margin:18px 0 8px}
 .type-field{display:flex;align-items:center;gap:10px;background:#1e293b;border:1px solid #334155;border-radius:14px;padding:8px 8px 8px 16px}
 .type-field input{flex:1;min-width:0;background:transparent;border:0;color:inherit;font-size:1.15rem;padding:10px 0;outline:none}
+.type-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.type-chips:empty{display:none}.type-chip{display:inline-flex;align-items:center;gap:8px;background:#2563eb;color:#fff;border-radius:999px;padding:9px 8px 9px 14px;font-weight:700}.type-chip button{background:rgba(255,255,255,.22);color:#fff;border:0;border-radius:50%;width:28px;height:28px;font-weight:900}
 .type-check{background:#2563eb;color:#fff;border:0;border-radius:50%;width:52px;height:52px;flex:0 0 52px;font-size:26px;font-weight:800}
 .shop-pick-list{display:flex;flex-direction:column;gap:10px;margin-top:14px}
 .shop-pick-btn{background:#1e293b;color:inherit;border:1px solid #334155;border-radius:999px;padding:14px;font-size:1.05rem;text-align:center}
@@ -604,13 +605,13 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
 <div class="bottom-spacer" aria-hidden="true"></div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.80 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.81 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
 <div id="addStepType">
 <div class="add-item-head"><h2 style="font-size:1.1rem">✏️ Intypen</h2><button id="cancelAddItemModal" class="voice-type-cancel" type="button" aria-label="Sluiten">✕</button></div>
-<div class="type-label">Voer hier je boodschappen in</div>
+<div class="type-label">Voer hier je boodschappen in</div><div id="modalChips" class="type-chips"></div>
 <div class="type-field"><input id="modalItemInput" type="text" placeholder="melk gehakt jam" autocomplete="off" autocapitalize="words" enterkeyhint="done" /><button id="addTypeCheck" class="type-check" type="button" aria-label="Klaar met intypen">✓</button></div>
 <div class="input-wrap"><div id="modalSuggestions" class="suggestions"></div></div>
 <button id="showTop1000Btn" class="top1000-small" type="button">Toon Top 1000</button>
@@ -2382,15 +2383,35 @@ function findCatalogProduct(spoken){
  if(best&&bestDist<=maxDist&&bestDist<secondDist)return best;
  return '';
 }
+
+var modalChosen=[],voiceChosen=[];
+function typeChosenFor(inputEl){return inputEl&&inputEl.id==='voiceTypeInput'?voiceChosen:modalChosen}
+function typeChipsBox(inputEl){return document.getElementById(inputEl&&inputEl.id==='voiceTypeInput'?'voiceChips':'modalChips')}
+function renderTypeChips(inputEl){var box=typeChipsBox(inputEl),arr=typeChosenFor(inputEl);if(!box)return;box.innerHTML='';arr.forEach(function(name,i){var c=document.createElement('span');c.className='type-chip';var t=document.createElement('span');t.textContent=name;c.appendChild(t);var x=document.createElement('button');x.type='button';x.textContent='✕';x.setAttribute('aria-label','Verwijder '+name);x.addEventListener('click',function(){arr.splice(i,1);renderTypeChips(inputEl);inputEl.focus()});c.appendChild(x);box.appendChild(c)})}
+function addTypeChosen(inputEl,name){var clean=String(name||'').trim();if(!clean)return;clean=clean.charAt(0).toUpperCase()+clean.slice(1);var arr=typeChosenFor(inputEl);if(!arr.some(function(x){return x.toLowerCase()===clean.toLowerCase()}))arr.push(clean);renderTypeChips(inputEl)}
+function confirmTypeSpace(inputEl){
+ var v=inputEl.value;if(!/[\s,;]$/.test(v))return false;
+ var raw=v.replace(/[\s,;]+$/,'').trim();if(!raw)return false;
+ var endsComma=/[,;]\s*$/.test(v);
+ var all=[];try{all=getAllProducts()}catch(e){}
+ var exact=all.some(function(p){return p.toLowerCase()===raw.toLowerCase()});
+ var multiPrefix=all.some(function(p){return p.toLowerCase().startsWith(raw.toLowerCase()+' ')});
+ var words=raw.split(/\s+/);
+ if(!endsComma&&!exact&&multiPrefix)return false;
+ if(!endsComma&&!exact&&words.length===1&&raw.length<3)return false;
+ var items=splitTypedItems(raw);if(!items.length)return false;
+ items.forEach(function(it){addTypeChosen(inputEl,it)});
+ inputEl.value='';return true;
+}
 function bindAutocomplete(inputEl,listEl){
 function update(){const q=inputEl.value.trim().toLowerCase();listEl.innerHTML='';if(!q){listEl.classList.remove('open');return}
 const all=getAllProducts();
 const head=document.createElement('div');head.className='suggestion-head';head.textContent='Top 1000 · '+all.length+' artikelen · '+(inputEl.id==='modalItemInput'?'✕ = verwijderen · vasthouden = groep':'🗑 = verwijderen');listEl.appendChild(head);
-const isModal=inputEl.id==='modalItemInput';
-all.filter(p=>p.toLowerCase().includes(q)).sort((a,b)=>(a.toLowerCase().startsWith(q)?0:1)-(b.toLowerCase().startsWith(q)?0:1)).slice(0,8).forEach(m=>{const d=document.createElement('div');d.className='suggestion-item';const lab=document.createElement('span');lab.textContent=m;d.appendChild(lab);const del=document.createElement('button');del.type='button';del.className='suggestion-del';del.textContent=isModal?'✕':'🗑';del.title='Verwijderen uit top 1000';del.setAttribute('aria-label','Verwijder '+m+' uit top 1000');del.addEventListener('pointerdown',e=>e.stopPropagation());del.addEventListener('click',e=>{e.stopPropagation();if(deleteCatalogProduct(m))update()});d.appendChild(del);let lpTimer=null,lpFired=false,sx=0,sy=0;d.addEventListener('contextmenu',e=>{if(isModal)e.preventDefault()});d.addEventListener('pointerdown',e=>{if(e.target===del)return;lpFired=false;sx=e.clientX;sy=e.clientY;clearTimeout(lpTimer);lpTimer=setTimeout(()=>{lpFired=true;if(navigator.vibrate)navigator.vibrate(30);if(isModal){listEl.classList.remove('open');openMoveArticle(m,false,false,true)}else if(deleteCatalogProduct(m))update()},550)});d.addEventListener('pointermove',e=>{if(Math.abs(e.clientX-sx)>10||Math.abs(e.clientY-sy)>10)clearTimeout(lpTimer)});['pointerup','pointercancel','pointerleave'].forEach(ev=>d.addEventListener(ev,()=>clearTimeout(lpTimer)));d.addEventListener('click',()=>{if(lpFired){lpFired=false;return}if(isModal){inputEl.value=m;listEl.classList.remove('open');inputEl.focus();return}inputEl.value=m;listEl.classList.remove('open');inputEl.focus()});listEl.appendChild(d)});
-if(!all.some(p=>p.toLowerCase()===q)){const d=document.createElement('div');d.className='suggestion-item';d.innerHTML='<span>'+escapeHtml(inputEl.value.trim())+'</span><span class="suggestion-badge">+ aan lijst</span>';d.addEventListener('click',()=>{addProductToCatalog(inputEl.value.trim());listEl.classList.remove('open');showToast('Toegevoegd aan voorspellingen')});listEl.appendChild(d)}
+const isModal=inputEl.id==='modalItemInput';const isType=isModal||inputEl.id==='voiceTypeInput';
+all.filter(p=>p.toLowerCase().includes(q)).sort((a,b)=>{var _pop=['pindakaas','melk','halfvolle melk','brood','eieren','kaas','jam','gehakt','kipfilet','bananen','appels','aardappelen','rijst','pasta','koffie','thee','boter','yoghurt','ham','worst'];var _pa=_pop.indexOf(a.toLowerCase()),_pb=_pop.indexOf(b.toLowerCase());return ((a.toLowerCase().startsWith(q)?0:1)-(b.toLowerCase().startsWith(q)?0:1))||((_pa<0?99:_pa)-(_pb<0?99:_pb))||(a.length-b.length)||a.localeCompare(b,'nl')}).slice(0,8).forEach(m=>{const d=document.createElement('div');d.className='suggestion-item';const lab=document.createElement('span');lab.textContent=m;d.appendChild(lab);const del=document.createElement('button');del.type='button';del.className='suggestion-del';del.textContent=isType?'✕':'🗑';del.title='Verwijderen uit top 1000';del.setAttribute('aria-label','Verwijder '+m+' uit top 1000');del.addEventListener('pointerdown',e=>e.stopPropagation());del.addEventListener('click',e=>{e.stopPropagation();if(deleteCatalogProduct(m))update()});d.appendChild(del);let lpTimer=null,lpFired=false,sx=0,sy=0;d.addEventListener('contextmenu',e=>{if(isModal)e.preventDefault()});d.addEventListener('pointerdown',e=>{if(e.target===del)return;lpFired=false;sx=e.clientX;sy=e.clientY;clearTimeout(lpTimer);lpTimer=setTimeout(()=>{lpFired=true;if(navigator.vibrate)navigator.vibrate(30);if(isModal){listEl.classList.remove('open');openMoveArticle(m,false,false,true)}else if(deleteCatalogProduct(m))update()},550)});d.addEventListener('pointermove',e=>{if(Math.abs(e.clientX-sx)>10||Math.abs(e.clientY-sy)>10)clearTimeout(lpTimer)});['pointerup','pointercancel','pointerleave'].forEach(ev=>d.addEventListener(ev,()=>clearTimeout(lpTimer)));d.addEventListener('click',()=>{if(lpFired){lpFired=false;return}if(isType){addTypeChosen(inputEl,m);inputEl.value='';listEl.classList.remove('open');inputEl.focus();return}inputEl.value=m;listEl.classList.remove('open');inputEl.focus()});listEl.appendChild(d)});
+if(!all.some(p=>p.toLowerCase()===q)){const d=document.createElement('div');d.className='suggestion-item';d.innerHTML='<span>'+escapeHtml(inputEl.value.trim())+'</span><span class="suggestion-badge">+ aan lijst</span>';d.addEventListener('click',()=>{var _v=inputEl.value.trim();addProductToCatalog(_v);if(isType){addTypeChosen(inputEl,_v);inputEl.value=''}listEl.classList.remove('open');inputEl.focus();if(!isType)showToast('Toegevoegd aan voorspellingen')});listEl.appendChild(d)}
 listEl.classList.add('open')}
-inputEl.addEventListener('input',update);inputEl.addEventListener('focus',update);
+inputEl.addEventListener('input',function(){if((inputEl.id==='modalItemInput'||inputEl.id==='voiceTypeInput')&&confirmTypeSpace(inputEl)){listEl.classList.remove('open');return}update()});inputEl.addEventListener('focus',update);
 document.addEventListener('click',e=>{if(e.target!==inputEl&&!listEl.contains(e.target))listEl.classList.remove('open')});
 }
 function addItem(storeId,name,qty,silent){const clean=(name||'').trim();if(!clean)return false;const store=stores.find(s=>s.id===storeId);if(!store)return false;
@@ -2632,7 +2653,7 @@ function showVoiceTypeRow(productGuess,store){
  if(!row||!step)return;
  if(vc)vc.classList.add('type-open');
  row.hidden=false;
- step.innerHTML='<div class="type-label">Voer hier je boodschappen in</div><div class="type-field"><input id="voiceTypeInput" type="text" placeholder="melk gehakt jam" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Boodschappen typen"><button id="voiceTypeCheck" class="type-check" type="button" aria-label="Klaar met intypen">✓</button><button id="voiceTypeCancel" class="voice-type-cancel" type="button" aria-label="Typen annuleren">✕</button></div>';
+ voiceChosen=[];step.innerHTML='<div class="type-label">Voer hier je boodschappen in</div><div id="voiceChips" class="type-chips"></div><div class="type-field"><input id="voiceTypeInput" type="text" placeholder="melk gehakt jam" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Boodschappen typen"><button id="voiceTypeCheck" class="type-check" type="button" aria-label="Klaar met intypen">✓</button><button id="voiceTypeCancel" class="voice-type-cancel" type="button" aria-label="Typen annuleren">✕</button></div><div class="input-wrap"><div id="voiceSuggestions" class="suggestions"></div></div>';
  var input=voiceTypeEl('voiceTypeInput');input.value=productGuess||'';
  setVoiceChatStatus('Typ je boodschappen, tik op ✓',true);setMuseState('idle');
  bindVoiceType();
@@ -2655,7 +2676,7 @@ function finishVoiceType(cancelled){
 }
 function submitVoiceType(){
  var input=voiceTypeEl('voiceTypeInput');if(!input)return;
- var items=splitTypedItems(input.value);
+ var items=voiceChosen.slice();splitTypedItems(input.value).forEach(function(it){if(!items.some(function(x){return x.toLowerCase()===it.toLowerCase()}))items.push(it)});
  if(!items.length){setVoiceChatStatus('Typ eerst je boodschappen',true);input.focus();return}
  input.blur();
  var step=voiceTypeEl('voiceTypeStep');
@@ -2670,7 +2691,7 @@ function submitVoiceType(){
 }
 function bindVoiceType(){
  var input=voiceTypeEl('voiceTypeInput'),cancel=voiceTypeEl('voiceTypeCancel'),check=voiceTypeEl('voiceTypeCheck');
- if(!input)return;
+ if(!input)return;var _vs=voiceTypeEl('voiceSuggestions');if(_vs)bindAutocomplete(input,_vs);renderTypeChips(input);
  input.addEventListener('focus',function(){clearTimeout(voiceTypeBlurTimer);pauseMicForTyping()});
  input.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();submitVoiceType()}});
  if(check)check.addEventListener('click',submitVoiceType);
@@ -4087,8 +4108,8 @@ bindAutocomplete(document.getElementById('offerInput'),document.getElementById('
 document.getElementById('backBtn').addEventListener('click',()=>{activeStoreId=null;allItemsView=false;render()});document.getElementById('allItemsBtn').addEventListener('click',()=>{allItemsView=true;activeStoreId=null;render();window.scrollTo({top:0})});document.getElementById('allStoreBtn').addEventListener('click',()=>{allStorePanelOpen=!allStorePanelOpen;render()}); document.getElementById('homeBtn').addEventListener('click',()=>{document.querySelectorAll('.modal-backdrop.open').forEach(m=>m.classList.remove('open'));if(typeof closeStoreMenu==='function')closeStoreMenu();activeStoreId=null;allItemsView=false;render();window.scrollTo({top:0,behavior:'smooth'})});
 document.getElementById('micBtn').addEventListener('click',glOpenSpraak);var _vmb2=document.getElementById('voiceMicBtn');if(_vmb2)_vmb2.addEventListener('click',function(){if(glWakeActive){glWakeResume()}else if(glMode==='live'){if(glActive)glStopToWake('live');else glStartLiveFlow()}else if(isListening)glStopToWake('cmd');else toggleMic()});glBindLive();glBindNaam();glBindHomeWake();var _vto=document.getElementById('voiceTypeOpenBtn');if(_vto)_vto.addEventListener('click',function(){var _st=voicePendingQuestion?visibleStores().find(function(x){return x.id===voicePendingQuestion.storeId}):fallbackVoiceStore();showVoiceTypeRow(voicePendingQuestion?voicePendingQuestion.item:'',_st)});document.getElementById('voiceChatClose').addEventListener('click',function(){stopMic()});var _mst=document.getElementById('micStayToggle');if(_mst)_mst.addEventListener('click',toggleMicStay);updateMicStayToggle();bindVoiceType();
 const modal=document.getElementById('addItemModal'),mItem=document.getElementById('modalItemInput');
-window.openAddModal=function(prefill){mItem.value=prefill||'';document.getElementById('addStepType').hidden=false;document.getElementById('addStepShop').hidden=true;showTop1000(false);modal.classList.add('open');refreshCatalogInfo();setTimeout(()=>mItem.focus(),50)};
-function addTypeGo(){const items=splitTypedItems(mItem.value);if(!items.length){showToast('Typ eerst je boodschappen');mItem.focus();return}mItem.blur();document.getElementById('addStepType').hidden=true;const shopStep=document.getElementById('addStepShop');shopStep.hidden=false;renderShopPick(document.getElementById('addShopPick'),items,function(st,added){const msg=addTypedItemsToStore(items,st,added);modal.classList.remove('open');showToast(msg)});shopStep.scrollIntoView({block:'start'})}
+window.openAddModal=function(prefill){modalChosen=[];renderTypeChips(mItem);mItem.value=prefill||'';document.getElementById('addStepType').hidden=false;document.getElementById('addStepShop').hidden=true;showTop1000(false);modal.classList.add('open');refreshCatalogInfo();setTimeout(()=>mItem.focus(),50)};
+function addTypeGo(){const items=modalChosen.slice();splitTypedItems(mItem.value).forEach(it=>{if(!items.some(x=>x.toLowerCase()===it.toLowerCase()))items.push(it)});if(!items.length){showToast('Typ eerst je boodschappen');mItem.focus();return}mItem.blur();document.getElementById('addStepType').hidden=true;const shopStep=document.getElementById('addStepShop');shopStep.hidden=false;renderShopPick(document.getElementById('addShopPick'),items,function(st,added){const msg=addTypedItemsToStore(items,st,added);modalChosen=[];mItem.value='';modal.classList.remove('open');showToast(msg)});shopStep.scrollIntoView({block:'start'})}
 document.getElementById('addTypeCheck').addEventListener('click',addTypeGo);
 mItem.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addTypeGo()}});
 document.getElementById('addShopClose').addEventListener('click',()=>modal.classList.remove('open'));
