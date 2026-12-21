@@ -88,7 +88,7 @@ body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px 
 .group-actions{display:flex;gap:8px;width:100%}.group-actions button{flex:1;min-width:0;color:#fff;border:none;border-radius:999px;padding:10px 6px;font-weight:800;cursor:pointer;font-size:.92rem}.new-group-btn,.rename-group-btn{background:#2563eb}.delete-group-btn{background:#dc2626}.group-actions button:disabled{opacity:.45;cursor:default}
 .new-group-row{display:none;gap:8px;align-items:stretch}.new-group-row.open{display:flex}.new-group-row .input{flex:1;min-width:0}
 /* v7.30: Artikel toevoegen beeldvullend + Groepen opnieuw indelen */
-#addItemModal{padding:0}#addItemModal .modal{width:100%;max-width:none;height:100%;max-height:none;margin:0;border:none;border-radius:0;padding:calc(18px + env(safe-area-inset-top,0px)) 18px calc(18px + env(safe-area-inset-bottom,0px));overflow-y:auto}
+#addItemModal{padding:0}#addItemModal .modal{background:#0f172a;color:#e2e8f0;width:100%;max-width:none;height:100%;max-height:none;margin:0;border:none;border-radius:0;padding:calc(18px + env(safe-area-inset-top,0px)) 18px calc(18px + env(safe-area-inset-bottom,0px));overflow-y:auto}
 .add-item-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .reclassify-btn{background:#2563eb;color:#fff;border:none;border-radius:999px;padding:9px 14px;font-weight:800;cursor:pointer;flex-shrink:0}
 .reclassify-status{color:#93c5fd;font-size:.9rem;font-weight:700;line-height:1.35;flex:0 0 auto}
@@ -605,7 +605,7 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
 <div class="bottom-spacer" aria-hidden="true"></div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.81 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.82 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
@@ -2611,7 +2611,7 @@ function splitTypedItems(v){
  });
  return out;
 }
-function renderShopPick(box,items,onDone){
+function renderTypedShopPick(box,items,onDone){
  box.innerHTML='';
  var list=document.createElement('div');list.className='shop-pick-list';
  visibleStores().forEach(function(st,i){
@@ -2624,7 +2624,7 @@ function renderShopPick(box,items,onDone){
  var lab=document.createElement('span');lab.textContent='Alle bekende winkels';
  row.appendChild(plus);row.appendChild(lab);box.appendChild(row);
  var az=document.createElement('div');az.hidden=true;az.className='shop-pick-list';box.appendChild(az);
- plus.addEventListener('click',function(){
+ function openAz(){
   if(!az.hidden){az.hidden=true;return}
   az.innerHTML='';
   var own=visibleStores().map(function(x){return normStoreName(x.name)});
@@ -2641,7 +2641,9 @@ function renderShopPick(box,items,onDone){
   ownRow.querySelector('button').addEventListener('click',ownGo);
   ownRow.querySelector('input').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();ownGo()}});
   az.hidden=false;
- });
+ }
+ plus.addEventListener('click',openAz);
+ if(!visibleStores().length)openAz();
 }
 function addTypedItemsToStore(items,st,added){
  items.forEach(function(it){addItem(st.id,it,'',true)});
@@ -2682,7 +2684,7 @@ function submitVoiceType(){
  var step=voiceTypeEl('voiceTypeStep');
  step.innerHTML='<div style="font-weight:800;font-size:1.1rem;margin-top:10px">Bij welke winkel?</div><div id="voiceShopPick"></div>';
  setVoiceChatStatus('Bij welke winkel?',true);
- renderShopPick(voiceTypeEl('voiceShopPick'),items,function(st,added){
+ renderTypedShopPick(voiceTypeEl('voiceShopPick'),items,function(st,added){
   var msg=addTypedItemsToStore(items,st,added);
   hideVoiceTypeRow();voicePendingQuestion=null;
   addVoiceBubble('app',msg,false,'success');speakGedaan(function(){});
@@ -4109,7 +4111,7 @@ document.getElementById('backBtn').addEventListener('click',()=>{activeStoreId=n
 document.getElementById('micBtn').addEventListener('click',glOpenSpraak);var _vmb2=document.getElementById('voiceMicBtn');if(_vmb2)_vmb2.addEventListener('click',function(){if(glWakeActive){glWakeResume()}else if(glMode==='live'){if(glActive)glStopToWake('live');else glStartLiveFlow()}else if(isListening)glStopToWake('cmd');else toggleMic()});glBindLive();glBindNaam();glBindHomeWake();var _vto=document.getElementById('voiceTypeOpenBtn');if(_vto)_vto.addEventListener('click',function(){var _st=voicePendingQuestion?visibleStores().find(function(x){return x.id===voicePendingQuestion.storeId}):fallbackVoiceStore();showVoiceTypeRow(voicePendingQuestion?voicePendingQuestion.item:'',_st)});document.getElementById('voiceChatClose').addEventListener('click',function(){stopMic()});var _mst=document.getElementById('micStayToggle');if(_mst)_mst.addEventListener('click',toggleMicStay);updateMicStayToggle();bindVoiceType();
 const modal=document.getElementById('addItemModal'),mItem=document.getElementById('modalItemInput');
 window.openAddModal=function(prefill){modalChosen=[];renderTypeChips(mItem);mItem.value=prefill||'';document.getElementById('addStepType').hidden=false;document.getElementById('addStepShop').hidden=true;showTop1000(false);modal.classList.add('open');refreshCatalogInfo();setTimeout(()=>mItem.focus(),50)};
-function addTypeGo(){const items=modalChosen.slice();splitTypedItems(mItem.value).forEach(it=>{if(!items.some(x=>x.toLowerCase()===it.toLowerCase()))items.push(it)});if(!items.length){showToast('Typ eerst je boodschappen');mItem.focus();return}mItem.blur();document.getElementById('addStepType').hidden=true;const shopStep=document.getElementById('addStepShop');shopStep.hidden=false;renderShopPick(document.getElementById('addShopPick'),items,function(st,added){const msg=addTypedItemsToStore(items,st,added);modalChosen=[];mItem.value='';modal.classList.remove('open');showToast(msg)});shopStep.scrollIntoView({block:'start'})}
+function addTypeGo(){const items=modalChosen.slice();splitTypedItems(mItem.value).forEach(it=>{if(!items.some(x=>x.toLowerCase()===it.toLowerCase()))items.push(it)});if(!items.length){showToast('Typ eerst je boodschappen');mItem.focus();return}mItem.blur();document.getElementById('addStepType').hidden=true;const shopStep=document.getElementById('addStepShop');shopStep.hidden=false;renderTypedShopPick(document.getElementById('addShopPick'),items,function(st,added){const msg=addTypedItemsToStore(items,st,added);modalChosen=[];mItem.value='';modal.classList.remove('open');showToast(msg)});shopStep.scrollIntoView({block:'start'})}
 document.getElementById('addTypeCheck').addEventListener('click',addTypeGo);
 mItem.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addTypeGo()}});
 document.getElementById('addShopClose').addEventListener('click',()=>modal.classList.remove('open'));
