@@ -331,6 +331,26 @@ button:active{transform:scale(.96)}
 .muse-dots{margin-top:5px;justify-content:center}
 @media (prefers-reduced-motion:reduce){.voice-chat .muse-kb i,.voice-chat .muse-hand,.voice-chat .muse-zzz,.muse-dots i{animation:none!important}}
 
+/* v7.58: dezelfde blonde Muse, drie staten in het spraakscherm.
+   Luisteren/meeschrijven = typende Muse (bestaande werkvideo).
+   Klaar/wacht op zet = vriendelijk lachende Muse (bestaande
+   relaxvideo van dezelfde blonde Muse + lach-badge, geen z-z/koffie).
+   Twijfel = vragende Muse (bestaande blonde Muse-foto + ?-badge).
+   Geen lach-/vraagvideo in het project en geen nieuw gezicht. */
+.muse-smile,.muse-qmark{position:absolute;right:8px;bottom:7px;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;opacity:0;transform:translateY(8px) scale(.8);transition:opacity .4s,transform .4s;pointer-events:none;z-index:3}
+.muse-smile{background:#fef3c7;color:#92400e;font-size:21px;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+.muse-qmark{background:#f59e0b;color:#fff;font-size:22px;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+.voice-chat.muse-relax .muse-smile{opacity:1;transform:translateY(0) scale(1);animation:museSmileBob 1.6s ease-in-out infinite alternate}
+.voice-chat.muse-question .muse-qmark{opacity:1;transform:translateY(0) scale(1);animation:museSmileBob .9s ease-in-out infinite alternate}
+@keyframes museSmileBob{from{transform:translateY(0) rotate(-4deg)}to{transform:translateY(-4px) rotate(4deg)}}
+.voice-chat.muse-relax .muse-zzz,.voice-chat.muse-relax .muse-coffee{opacity:0!important;animation:none!important}
+.voice-chat.muse-question .muse-wrap{background:linear-gradient(160deg,#fef3c7,#fbbf24)}
+.voice-chat.muse-question .muse-video{opacity:0!important;visibility:hidden!important}
+.voice-chat.muse-question .muse-wrap>img.muse-img{display:block!important;animation:museQuestionTilt 1.8s ease-in-out infinite alternate}
+@keyframes museQuestionTilt{from{transform:rotate(-1.6deg) scale(1.02)}to{transform:rotate(1.6deg) scale(1.02)}}
+.voice-chat.muse-question .muse-name{color:#92400e}
+@media (prefers-reduced-motion:reduce){.muse-smile,.muse-qmark,.voice-chat.muse-question .muse-wrap>img.muse-img{animation:none!important}}
+
 /* v7.0 Folders in Shopping List */
 #foldersApp{display:none;position:fixed;inset:0;background:#0b1220;color:#fff;z-index:90;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 #foldersApp .fd-header{position:sticky;top:0;background:#0f1b33;padding:calc(12px + env(safe-area-inset-top,0px)) 14px 12px;display:flex;align-items:center;gap:8px;z-index:5}
@@ -651,7 +671,7 @@ html{scroll-padding-bottom:calc(190px + env(safe-area-inset-bottom,0px))}
 <div id="storeMenu" class="store-menu" role="menu"><div class="sm-title" id="storeMenuTitle"></div><div class="sm-hint">Sleep om te verplaatsen, of:</div><button id="storeMenuDelete" class="sm-del">🗑 Winkel verwijderen</button><button id="storeMenuCancel" class="sm-cancel">Annuleren</button></div>
 <section id="voiceChat" class="voice-chat muse-relax" aria-live="polite" aria-label="Gesprek met spraak">
 <div class="voice-chat-head"><span class="vc-status"><span class="vc-dot"></span><span id="voiceChatStatus">Spraak</span></span><button id="micStayToggle" class="mic-stay-toggle" type="button" aria-pressed="true" title="Microfoon blijft aan tot je zelf stopt"><span>Microfoon blijft aan</span><span class="ms-state" id="micStayState">Aan</span></button><button id="voiceMicBtn" class="voice-mic-btn" type="button" aria-label="Microfoon, tik om te stoppen" title="Tik om te stoppen"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg></button><button id="voiceChatClose" class="vc-close" type="button" aria-label="Tekstballonnen sluiten">✕</button></div>
-<div class="muse-stage"><div class="muse-wrap"><img class="muse-img" src="icons/muse.svg" alt="Muse" /><video id="museRelaxVideo" class="muse-img muse-video muse-relax-video" src="icons/muse-relax2.mp4" muted autoplay loop playsinline preload="auto" poster="icons/muse.jpg" aria-hidden="true"></video><video id="museWorkVideo" class="muse-img muse-video muse-work-video" src="icons/muse-working.mp4" muted autoplay loop playsinline preload="auto" poster="icons/muse.jpg" aria-hidden="true"></video><span class="muse-zzz">z z</span><span class="muse-hand l"></span><span class="muse-hand r"></span><span class="muse-kb" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="muse-coffee" aria-hidden="true">☕</span></div><div class="muse-meta"><div class="muse-name">Muse</div><div id="museStateText" class="muse-state">Ik wacht op “zet”…</div><div class="muse-dots" aria-hidden="true"><i></i><i></i><i></i></div></div></div>
+<div class="muse-stage"><div class="muse-wrap"><img class="muse-img" src="icons/muse.svg" alt="Muse" /><video id="museRelaxVideo" class="muse-img muse-video muse-relax-video" src="icons/muse-relax2.mp4" muted autoplay loop playsinline preload="auto" poster="icons/muse.jpg" aria-hidden="true"></video><video id="museWorkVideo" class="muse-img muse-video muse-work-video" src="icons/muse-working.mp4" muted autoplay loop playsinline preload="auto" poster="icons/muse.jpg" aria-hidden="true"></video><span class="muse-zzz">z z</span><span class="muse-hand l"></span><span class="muse-hand r"></span><span class="muse-kb" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="muse-coffee" aria-hidden="true">☕</span><span class="muse-smile" aria-hidden="true">☺</span><span class="muse-qmark" aria-hidden="true">?</span></div><div class="muse-meta"><div class="muse-name">Muse</div><div id="museStateText" class="muse-state">Ik wacht op “zet”…</div><div class="muse-dots" aria-hidden="true"><i></i><i></i><i></i></div></div></div>
 <div id="voiceChatList" class="voice-chat-list"></div>
 <button id="voiceTypeOpenBtn" class="voice-type-open-btn" type="button">Intypen</button><div id="voiceTypeRow" class="voice-type-row" hidden><div class="voice-type-box"><div class="voice-type-label">Artikel</div><div class="voice-type-main"><input id="voiceTypeInput" type="text" placeholder="bv. pindakaas" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Alleen het artikel typen"><button id="voiceTypeCancel" class="voice-type-cancel" type="button" aria-label="Typen annuleren">✕</button></div></div><div class="voice-type-box"><div class="voice-type-label" id="voiceTypeStoresLabel">Winkels</div><div id="voiceTypeStores" class="voice-type-stores"></div></div></div>
 </section>
@@ -1428,10 +1448,11 @@ function pauseMuseVideo(v){if(v)try{v.pause()}catch(e){}}
 function syncMuseVideos(state){
  var relaxV=document.getElementById('museRelaxVideo'),workV=document.getElementById('museWorkVideo');
  if(state==='typing'){pauseMuseVideo(relaxV);playMuseVideo(workV,'muse-working.mp4',1)}
+ else if(state==='question'){pauseMuseVideo(workV);pauseMuseVideo(relaxV)}
  else{pauseMuseVideo(workV);playMuseVideo(relaxV,'muse-relax2.mp4',0.85)}
 }
 /* v5.5: als de actieve Muse-video toch pauzeert, vanzelf herstarten */
-setInterval(function(){var el=voiceChatEl();if(!el||!el.classList.contains('open')||voiceChatClosed)return;var v=document.getElementById(museStateNow==='typing'?'museWorkVideo':'museRelaxVideo');if(v&&v.paused)syncMuseVideos(museStateNow)},1800);
+setInterval(function(){var el=voiceChatEl();if(!el||!el.classList.contains('open')||voiceChatClosed)return;var v=document.getElementById(museStateNow==='typing'?'museWorkVideo':(museStateNow==='question'?'':'museRelaxVideo'));if(v&&v.paused)syncMuseVideos(museStateNow)},1800);
 /* v5.6: scherm continu aan — WakeLock met retry + video-fallback (iOS/oude browser) */
 var screenWakeLock=null,screenWakePending=false,noSleepVideo=null;
 function startNoSleepVideo(){try{if(noSleepVideo){if(noSleepVideo.paused){var p=noSleepVideo.play();if(p&&p.catch)p.catch(function(){})}return}var v=document.createElement('video');v.muted=true;v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.setAttribute('aria-hidden','true');v.style.cssText='position:fixed;width:2px;height:2px;opacity:0.01;pointer-events:none;left:0;bottom:0;z-index:-1';v.src=museVideoDir()+'muse-relax2.mp4';document.body.appendChild(v);noSleepVideo=v;var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})}catch(e){}}
@@ -1446,11 +1467,12 @@ function setMuseState(state){
  var el=voiceChatEl();if(!el)return;
  el.classList.toggle('muse-typing',state==='typing');
  el.classList.toggle('muse-relax',state==='relax'||state==='idle');
+ el.classList.toggle('muse-question',state==='question');
  syncMuseVideos(state);
  var t=document.getElementById('museStateText');
- if(t)t.textContent=state==='relax'?'Klaar! Even relaxen ☕':state==='typing'?'Ik typ mee…':'Ik wacht op “zet”…';
+ if(t)t.textContent=state==='relax'?'Klaar! Ik wacht op “zet”…':state==='typing'?'Ik typ mee…':state==='question'?'Bedoelde je dit?':'Ik wacht op “zet”…';
 }
-function museTyping(){if(Date.now()<museRelaxUntil)return;setMuseState('typing')}
+function museTyping(){museRelaxUntil=0;clearTimeout(museRelaxTimer);setMuseState('typing')}
 function museRelax(ms){
  museRelaxUntil=Date.now()+(ms||4200);setMuseState('relax');
  clearTimeout(museRelaxTimer);
@@ -2488,7 +2510,7 @@ function hideVoiceTypeRow(){
 }
 function finishVoiceType(cancelled){
  hideVoiceTypeRow();
- if(cancelled&&voicePendingQuestion){var _pst2=visibleStores().find(function(x){return x.id===voicePendingQuestion.storeId});addVoiceBubble('app','Bedoelde je: '+voicePendingQuestion.item+' bij '+(_pst2?_pst2.name:'')+'?',false,'question');voiceCapturing=true;micCommandDeadline=Date.now()+45000;resumeMicAfterTyping();return}
+ if(cancelled&&voicePendingQuestion){var _pst2=visibleStores().find(function(x){return x.id===voicePendingQuestion.storeId});addVoiceBubble('app','Bedoelde je: '+voicePendingQuestion.item+' bij '+(_pst2?_pst2.name:'')+'?',false,'question');setMuseState('question');voiceCapturing=true;micCommandDeadline=Date.now()+45000;resumeMicAfterTyping();return}
  voiceCapturing=false;micCommandDeadline=0;
  var b=document.getElementById('micBtn');if(b)b.classList.remove('capturing');
  if(isListening&&!voiceChatClosed)setVoiceChatStatus('Wacht op “zet”…',true);
@@ -2568,7 +2590,7 @@ function askVoiceQuestion(item,store){
  var b=document.getElementById('micBtn');if(b)b.classList.add('capturing');
  var vb=document.getElementById('voiceMicBtn');if(vb)vb.classList.add('listening');
  addVoiceBubble('app','Bedoelde je: '+item+' bij '+store.name+'?',false,'question');
- setVoiceChatStatus('Luisteren…',true);museTyping();
+ setVoiceChatStatus('Luisteren…',true);setMuseState('question');
  if(isListening&&!micRecognitionActive&&!micPausedForAudio)scheduleMicRestart(350);
 }
 function voiceStopWord(text){return /\b(stop|stoppen|klaar)\b/.test(String(text||'').toLowerCase())}
@@ -2580,12 +2602,12 @@ function handleVoice(raw,opts){
   var _pq=voicePendingQuestion;var _pst=visibleStores().find(function(x){return x.id===_pq.storeId});
   addVoiceBubble('user',original);
   if(/\b(intypen|typen|typ)\b/.test(text)){showVoiceTypeRow(_pq.item,_pst||fallbackVoiceStore());return}
-  if(/^(nee|neen|nope|niet)\b/.test(text)){voicePendingQuestion=null;voiceCapturing=false;micCommandDeadline=0;addVoiceBubble('app','Oké, opnieuw.');setVoiceChatStatus('Wacht op “zet”…',true);if(!micStayOn)finishVoiceCommand();return}
+  if(/^(nee|neen|nope|niet)\b/.test(text)){voicePendingQuestion=null;voiceCapturing=false;micCommandDeadline=0;addVoiceBubble('app','Oké, opnieuw.');setMuseState('idle');setVoiceChatStatus('Wacht op “zet”…',true);if(!micStayOn)finishVoiceCommand();return}
   var _itemKey=normalizeProductKey(_pq.item),_textKey=normalizeProductKey(text);
   if(/^(ja|jawel|yes|klopt|goed|doe maar)\b/.test(text)||(_itemKey&&_textKey.indexOf(_itemKey)>=0)){
    voicePendingQuestion=null;if(_pst){addVoiceSuccess(_pq.item,_pst);return}
   }
-  addVoiceBubble('app','Bedoelde je: '+_pq.item+' bij '+(_pst?_pst.name:'')+'?',false,'question');return;
+  addVoiceBubble('app','Bedoelde je: '+_pq.item+' bij '+(_pst?_pst.name:'')+'?',false,'question');setMuseState('question');return;
  }
  if(voicePendingQuestion&&voiceTriggerIndex(text)>=0)voicePendingQuestion=null;
  const _tm=voiceTriggerMatch(text);const idx=_tm?_tm.index:-1;
