@@ -587,7 +587,6 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 <nav class="icon-bar" aria-label="Acties"><div class="header-actions">
 <button id="foldersBtn" data-label="Folders" class="mic-btn blue-btn" aria-label="Folders bekijken" title="Folders bekijken"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0V9"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/></svg></button><button id="scanBtn" data-label="Scannen" class="mic-btn blue-btn" aria-label="QR of barcode scannen" title="QR of barcode scannen"><img class="scan-img" src="icons/scan.svg" alt="" /></button><button id="offersBtn" data-label="Aanbiedingen" class="offers-round" aria-label="Aanbiedingen zoeken" title="Aanbiedingen zoeken"><img class="search-img" src="icons/search.svg" alt="" /></button>
 <button id="headerAddBtn" data-label="Toevoegen" class="mic-btn blue-btn" aria-label="Artikel toevoegen" title="Artikel toevoegen">+</button>
-<button id="micBtn" data-label="Spraak" class="mic-btn" aria-label="Spraakbesturing"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg></button>
 </div></nav>
 <main id="homeView" style="display:flex;flex-direction:column;gap:14px">
 <div class="all-bar"><button id="allItemsBtn" class="all-btn" type="button">Alle boodschappen</button></div>
@@ -605,10 +604,18 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
 <div class="bottom-spacer" aria-hidden="true"></div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.82 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.83 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
+<div id="addStepChoice" hidden>
+<div class="add-item-head"><h2 style="font-size:1.1rem">Toevoegen</h2><button id="cancelAddChoice" class="voice-type-cancel" type="button" aria-label="Sluiten">✕</button></div>
+<div style="display:flex;flex-direction:column;gap:12px;margin-top:16px">
+<button id="addChoiceType" type="button" style="background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:999px;padding:16px;font-size:20px;cursor:pointer">✏️ Typen</button>
+<button id="addChoiceVoice" type="button" style="background:#2563eb;color:#fff;border:0;border-radius:999px;padding:16px;font-size:20px;font-weight:800;cursor:pointer">🎤 Spraak</button>
+</div>
+<div style="text-align:center;color:#94a3b8;margin-top:14px">Typen = tekstveld · Spraak = Praat live</div>
+</div>
 <div id="addStepType">
 <div class="add-item-head"><h2 style="font-size:1.1rem">✏️ Intypen</h2><button id="cancelAddItemModal" class="voice-type-cancel" type="button" aria-label="Sluiten">✕</button></div>
 <div class="type-label">Voer hier je boodschappen in</div><div id="modalChips" class="type-chips"></div>
@@ -2426,7 +2433,7 @@ const entries=[];visibleStores().filter(store=>!allExcludedStores.includes(store
 entries.sort((a,b)=>(groupRankFor(a.item)-groupRankFor(b.item))||String(a.item.name||'').localeCompare(String(b.item.name||''),'nl',{sensitivity:'base'})||String(a.store.name||'').localeCompare(String(b.store.name||''),'nl',{sensitivity:'base'}));
 const openAll=entries.length;headerSub.style.display='block';headerSub.textContent=openAll+' openstaand';
 const list=document.getElementById('allItemsList');list.innerHTML='';
-if(!entries.length){const e=document.createElement('div');e.className='card';e.style.textAlign='center';e.style.color='#9aa7c2';e.textContent=visibleStores().every(st=>allExcludedStores.includes(st.id))?'Geen winkel gekozen. Tik op Winkels kiezen.':'Nog geen artikelen. Tik op + of gebruik Spraak.';list.appendChild(e)}
+if(!entries.length){const e=document.createElement('div');e.className='card';e.style.textAlign='center';e.style.color='#9aa7c2';e.textContent=visibleStores().every(st=>allExcludedStores.includes(st.id))?'Geen winkel gekozen. Tik op Winkels kiezen.':'Nog geen artikelen. Tik op + en kies Typen of Spraak.';list.appendChild(e)}
 else{let _lastGroup=-1;entries.forEach(({store,item})=>{const _g=itemGroupFor(item);if(_g!==_lastGroup){_lastGroup=_g;const h=document.createElement('div');h.className='item-group';h.textContent=groupNameFor(_g);list.appendChild(h)}const row=document.createElement('div');row.className='item-row';
 const left=document.createElement('div');left.className='item-left';
 left.innerHTML='<span class="item-text">'+escapeHtml(item.name)+(item.detail?'<span class="item-detail">'+escapeHtml(item.detail)+'</span>':'')+'</span>';const right=document.createElement('div');right.className='all-item-right';const storeLab=document.createElement('span');storeLab.className='all-item-store';storeLab.textContent=store.name;right.appendChild(storeLab);
@@ -2446,7 +2453,7 @@ grid.appendChild(card)});
 homeView.style.display='none';storeView.style.display='flex';allView.style.display='none';backBtn.style.display='none';headerTitle.textContent=store.name;
 const open=visibleItems(store).length;headerSub.style.display='block';headerSub.textContent=open+' openstaand';
 const list=document.getElementById('itemsList');list.innerHTML='';
-if(!visibleItems(store).length){const e=document.createElement('div');e.className='card';e.style.textAlign='center';e.style.color='#9aa7c2';e.textContent='Nog geen artikelen in '+store.name+'. Tik op + of gebruik Spraak.';list.appendChild(e)}
+if(!visibleItems(store).length){const e=document.createElement('div');e.className='card';e.style.textAlign='center';e.style.color='#9aa7c2';e.textContent='Nog geen artikelen in '+store.name+'. Tik op + en kies Typen of Spraak.';list.appendChild(e)}
 else{let _lastGroup=-1;visibleItems(store).forEach(item=>{const _g=itemGroupFor(item);if(_g!==_lastGroup){_lastGroup=_g;const h=document.createElement('div');h.className='item-group';h.textContent=groupNameFor(_g);list.appendChild(h)}const row=document.createElement('div');row.className='item-row';
 const left=document.createElement('div');left.className='item-left';
 left.innerHTML='<span class="item-text">'+escapeHtml(item.name)+(item.detail?'<span class="item-detail">'+escapeHtml(item.detail)+'</span>':'')+'</span>';
@@ -3436,7 +3443,7 @@ function startMicWatchdog(){clearInterval(micWatchdogTimer);micActivity();
  },500)}
 function stopMicWatchdog(){clearInterval(micWatchdogTimer)}
 function isIOSDevice(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
-function stopMic(){try{glStopWake()}catch(e){}try{glStopLive()}catch(e){}try{cancelInterimExecute()}catch(e){}var wasListening=isListening;micStopRequested=true;isListening=false;voicePendingQuestion=null;cancelMicPendingSentence();micSharpUntil=0;micSessionGen++;micAutoOffPending=false;micRecognitionActive=false;micRestartPending=false;micQuestionAt=0;micCommandDeadline=0;voiceCapturing=false;voicePaused=false;glPaused=false;micInterim='';hideVoiceTypeRow();micPausedForAudio=false;stopMicWatchdog();stopFeedbackAudio();clearVoiceInterim();clearTimeout(micRestartTimer);micRestartTimer=null;closeVoiceChat();setVoiceChatStatus('Spraak uit',false);document.getElementById('micBtn').classList.remove('listening');var _vmb=document.getElementById('voiceMicBtn');if(_vmb)_vmb.classList.remove('listening');try{if(recognition)recognition.stop()}catch(e){}if(wasListening)showToast('Microfoon uit');setTimeout(function(){try{glHomeWakeCheck()}catch(e){}},400)}
+function stopMic(){try{glStopWake()}catch(e){}try{glStopLive()}catch(e){}try{cancelInterimExecute()}catch(e){}var wasListening=isListening;micStopRequested=true;isListening=false;voicePendingQuestion=null;cancelMicPendingSentence();micSharpUntil=0;micSessionGen++;micAutoOffPending=false;micRecognitionActive=false;micRestartPending=false;micQuestionAt=0;micCommandDeadline=0;voiceCapturing=false;voicePaused=false;glPaused=false;micInterim='';hideVoiceTypeRow();micPausedForAudio=false;stopMicWatchdog();stopFeedbackAudio();clearVoiceInterim();clearTimeout(micRestartTimer);micRestartTimer=null;closeVoiceChat();setVoiceChatStatus('Spraak uit',false);document.getElementById('micBtn')?.classList.remove('listening');var _vmb=document.getElementById('voiceMicBtn');if(_vmb)_vmb.classList.remove('listening');try{if(recognition)recognition.stop()}catch(e){}if(wasListening)showToast('Microfoon uit');setTimeout(function(){try{glHomeWakeCheck()}catch(e){}},400)}
 var micInterimTimer=null,micInterimStable='';
 function micNorm(t){return String(t||'').toLowerCase().replace(/[^a-z0-9à-ÿ ]/g,' ').replace(/\s+/g,' ').trim()}
 function handleVoiceOnce(t){var now=Date.now();var n=micNorm(t);if(n&&n===micNorm(micLastHandled)&&now-micLastAt<6000&&!(voicePendingQuestion&&voicePendingQuestion.kind==='repeat'))return;micLastHandled=t;micLastAt=now;handleVoice(t)}
@@ -3475,7 +3482,7 @@ function startRecognition(){
  recognition.continuous=!isIOSDevice();recognition.interimResults=true;
  try{recognition.maxAlternatives=3}catch(e){}
  micInterim='';
- recognition.onstart=function(){if(gen!==micSessionGen)return;micRecognitionActive=true;micSessionEventAt=Date.now();if(!isListening||voiceChatClosed)return;micBtn.classList.add('listening');var _vmb3=document.getElementById('voiceMicBtn');if(_vmb3)_vmb3.classList.add('listening');setVoiceChatStatus(micCommandRunning()?micQuestionStatus():'Ik wacht op een commando',true);micStartedOnce=true};
+ recognition.onstart=function(){if(gen!==micSessionGen)return;micRecognitionActive=true;micSessionEventAt=Date.now();if(!isListening||voiceChatClosed)return;micBtn&&micBtn.classList.add('listening');var _vmb3=document.getElementById('voiceMicBtn');if(_vmb3)_vmb3.classList.add('listening');setVoiceChatStatus(micCommandRunning()?micQuestionStatus():'Ik wacht op een commando',true);micStartedOnce=true};
  function pickAlt(r){var best=(r[0]&&r[0].transcript)||'',bs=-1;for(var j=0;j<r.length;j++){var t=(r[j]&&r[j].transcript)||'';var sc=0;if(voiceAnyCommand(t))sc+=4;if(/\b(stop|stoppen|klaar)\b/i.test(t))sc+=3;if(/^\s*(ja|nee|intypen)\b/i.test(t))sc+=3;if(sc>bs){bs=sc;best=t}}return best}
  recognition.onresult=function(e){if(gen!==micSessionGen)return;micRecognitionActive=true;micSessionHadResult=true;micSessionEventAt=Date.now();if(!isListening||voiceChatClosed)return;micActivity();micEmptyEnds=0;micErrorStreak=0;micDeadRestarts=0;var finalT='';for(var i=e.resultIndex;i<e.results.length;i++){var r=e.results[i];if(r.isFinal)finalT+=filterEchoTranscript(pickAlt(r));else{var it=filterEchoTranscript(pickAlt(r)||'');var zidx=voiceTriggerIndex(it);
    if(!it.trim()&&(audioPlaying||Date.now()<micEchoUntil)){micInterim='';clearVoiceInterim();continue}
@@ -3484,7 +3491,7 @@ function startRecognition(){
    micInterim=it.trim();if(micInterim&&(voiceAnyCommand(it)||voiceCapturing||voicePendingQuestion))addVoiceBubble('user',micInterim,true);scheduleInterimExecute(micInterim)}}
   if(finalT.trim()){cancelInterimExecute();micInterim='';handleVoiceOnce(finalT.trim())}};
  recognition.onerror=function(e){if(gen!==micSessionGen)return;micRecognitionActive=false;micSessionEndedAt=Date.now();micSessionEventAt=Date.now();if(!isListening||voiceChatClosed||micStopRequested)return;var err=e&&e.error;
-  if(err==='not-allowed'||err==='service-not-allowed'){micStopRequested=true;isListening=false;clearTimeout(micRestartTimer);micRestartPending=false;micCommandDeadline=0;micBtn.classList.remove('listening');var _vmb=document.getElementById('voiceMicBtn');if(_vmb)_vmb.classList.remove('listening');
+  if(err==='not-allowed'||err==='service-not-allowed'){micStopRequested=true;isListening=false;clearTimeout(micRestartTimer);micRestartPending=false;micCommandDeadline=0;micBtn&&micBtn.classList.remove('listening');var _vmb=document.getElementById('voiceMicBtn');if(_vmb)_vmb.classList.remove('listening');
    var m=isIOSDevice()?'Microfoon geweigerd. Sta microfoon toe in Safari: aA \u2192 Website-instellingen \u2192 Microfoon.':'Geen microfoon-toestemming. Sta de microfoon toe en tik opnieuw op Spraak.';
    addVoiceBubble('app',m);setVoiceChatStatus('Microfoon geweigerd',false);showToast(m);return}
   if(err==='no-speech'){micErrorStreak=0;scheduleMicRestart(600);return}
@@ -3520,10 +3527,10 @@ function toggleMic(){
   /* iPhone-beginscherm-app heeft vaak geen spraakherkenning: val terug op
      dicteren via het iOS-toetsenbord in het toevoegveld. */
   voiceChatClosed=false;addVoiceBubble('app','Spraakherkenning werkt hier niet. Tik op 🎙 op het toetsenbord en spreek het product in.');openAddModal('');showToast('Tik op 🎙 op het toetsenbord en spreek het product in');return}
- try{isListening=true;micStopRequested=false;micErrorStreak=0;micRestartAttempts=0;micAutoOffPending=false;voiceChatClosed=false;micStartedOnce=false;updateMicStayToggle();startMicWatchdog();openVoiceChat();setVoiceChatStatus('Ik wacht op een commando',true);document.getElementById('micBtn').classList.add('listening');
+ try{isListening=true;micStopRequested=false;micErrorStreak=0;micRestartAttempts=0;micAutoOffPending=false;voiceChatClosed=false;micStartedOnce=false;updateMicStayToggle();startMicWatchdog();openVoiceChat();setVoiceChatStatus('Ik wacht op een commando',true);document.getElementById('micBtn')?.classList.add('listening');
   if(isIOSDevice()&&!window.AndroidTts)showToast('Zeg: zet · verwijder · verplaats · verander');
   startRecognition()}
- catch(e){isListening=false;document.getElementById('micBtn').classList.remove('listening');closeVoiceChat();setVoiceChatStatus('Spraak uit',false);showToast('Microfoon starten lukte niet, probeer opnieuw')}
+ catch(e){isListening=false;document.getElementById('micBtn')?.classList.remove('listening');closeVoiceChat();setVoiceChatStatus('Spraak uit',false);showToast('Microfoon starten lukte niet, probeer opnieuw')}
 }
 
 /* v7.69: één-op-één live gesprek met Gemini Live, naast de
@@ -4108,14 +4115,18 @@ try{loadState();render();if(aldiMigrationToast)showToast(aldiMigrationToast)}cat
 bindAutocomplete(document.getElementById('modalItemInput'),document.getElementById('modalSuggestions'));
 bindAutocomplete(document.getElementById('offerInput'),document.getElementById('offerSuggestions'));
 document.getElementById('backBtn').addEventListener('click',()=>{activeStoreId=null;allItemsView=false;render()});document.getElementById('allItemsBtn').addEventListener('click',()=>{allItemsView=true;activeStoreId=null;render();window.scrollTo({top:0})});document.getElementById('allStoreBtn').addEventListener('click',()=>{allStorePanelOpen=!allStorePanelOpen;render()}); document.getElementById('homeBtn').addEventListener('click',()=>{document.querySelectorAll('.modal-backdrop.open').forEach(m=>m.classList.remove('open'));if(typeof closeStoreMenu==='function')closeStoreMenu();activeStoreId=null;allItemsView=false;render();window.scrollTo({top:0,behavior:'smooth'})});
-document.getElementById('micBtn').addEventListener('click',glOpenSpraak);var _vmb2=document.getElementById('voiceMicBtn');if(_vmb2)_vmb2.addEventListener('click',function(){if(glWakeActive){glWakeResume()}else if(glMode==='live'){if(glActive)glStopToWake('live');else glStartLiveFlow()}else if(isListening)glStopToWake('cmd');else toggleMic()});glBindLive();glBindNaam();glBindHomeWake();var _vto=document.getElementById('voiceTypeOpenBtn');if(_vto)_vto.addEventListener('click',function(){var _st=voicePendingQuestion?visibleStores().find(function(x){return x.id===voicePendingQuestion.storeId}):fallbackVoiceStore();showVoiceTypeRow(voicePendingQuestion?voicePendingQuestion.item:'',_st)});document.getElementById('voiceChatClose').addEventListener('click',function(){stopMic()});var _mst=document.getElementById('micStayToggle');if(_mst)_mst.addEventListener('click',toggleMicStay);updateMicStayToggle();bindVoiceType();
+var _vmb2=document.getElementById('voiceMicBtn');if(_vmb2)_vmb2.addEventListener('click',function(){if(glWakeActive){glWakeResume()}else if(glMode==='live'){if(glActive)glStopToWake('live');else glStartLiveFlow()}else if(isListening)glStopToWake('cmd');else toggleMic()});glBindLive();glBindNaam();glBindHomeWake();var _vto=document.getElementById('voiceTypeOpenBtn');if(_vto)_vto.addEventListener('click',function(){var _st=voicePendingQuestion?visibleStores().find(function(x){return x.id===voicePendingQuestion.storeId}):fallbackVoiceStore();showVoiceTypeRow(voicePendingQuestion?voicePendingQuestion.item:'',_st)});document.getElementById('voiceChatClose').addEventListener('click',function(){stopMic()});var _mst=document.getElementById('micStayToggle');if(_mst)_mst.addEventListener('click',toggleMicStay);updateMicStayToggle();bindVoiceType();
 const modal=document.getElementById('addItemModal'),mItem=document.getElementById('modalItemInput');
-window.openAddModal=function(prefill){modalChosen=[];renderTypeChips(mItem);mItem.value=prefill||'';document.getElementById('addStepType').hidden=false;document.getElementById('addStepShop').hidden=true;showTop1000(false);modal.classList.add('open');refreshCatalogInfo();setTimeout(()=>mItem.focus(),50)};
+window.openAddModal=function(prefill){modalChosen=[];renderTypeChips(mItem);mItem.value=prefill||'';document.getElementById('addStepChoice').hidden=true;document.getElementById('addStepType').hidden=false;document.getElementById('addStepShop').hidden=true;showTop1000(false);modal.classList.add('open');refreshCatalogInfo();setTimeout(()=>mItem.focus(),50)};
 function addTypeGo(){const items=modalChosen.slice();splitTypedItems(mItem.value).forEach(it=>{if(!items.some(x=>x.toLowerCase()===it.toLowerCase()))items.push(it)});if(!items.length){showToast('Typ eerst je boodschappen');mItem.focus();return}mItem.blur();document.getElementById('addStepType').hidden=true;const shopStep=document.getElementById('addStepShop');shopStep.hidden=false;renderTypedShopPick(document.getElementById('addShopPick'),items,function(st,added){const msg=addTypedItemsToStore(items,st,added);modalChosen=[];mItem.value='';modal.classList.remove('open');showToast(msg)});shopStep.scrollIntoView({block:'start'})}
 document.getElementById('addTypeCheck').addEventListener('click',addTypeGo);
 mItem.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addTypeGo()}});
 document.getElementById('addShopClose').addEventListener('click',()=>modal.classList.remove('open'));
-document.getElementById('headerAddBtn').addEventListener('click',()=>openAddModal(''));
+window.openAddChoice=function(){document.getElementById('addStepChoice').hidden=false;document.getElementById('addStepType').hidden=true;document.getElementById('addStepShop').hidden=true;showTop1000(false);modal.classList.add('open')};
+document.getElementById('headerAddBtn').addEventListener('click',()=>openAddChoice());
+document.getElementById('addChoiceType').addEventListener('click',()=>openAddModal(''));
+document.getElementById('addChoiceVoice').addEventListener('click',()=>{modal.classList.remove('open');glOpenSpraak()});
+document.getElementById('cancelAddChoice').addEventListener('click',()=>modal.classList.remove('open'));
 window.__slBackMain=function(){var vc=document.getElementById('voiceChat');if(vc&&vc.classList.contains('open')){stopMic();return true}var m=document.querySelector('.modal-backdrop.open');if(m){m.classList.remove('open');return true}var sm=document.getElementById('storeMenu');if(sm&&sm.classList.contains('open')){closeStoreMenu();return true}if(allItemsView){allItemsView=false;render();return true}if(activeStoreId){activeStoreId=null;render();return true}return false};
 document.getElementById('syncBtn').addEventListener('click',openSyncModal);
 document.getElementById('scanBtn').addEventListener('click',()=>{if(window.AndroidScan)AndroidScan.start();else showToast('Scannen niet ondersteund op dit toestel')});
