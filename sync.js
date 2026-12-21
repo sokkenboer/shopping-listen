@@ -412,12 +412,9 @@
         (local.stores || []).forEach(function (st) {
           (st.items || []).forEach(function (it) {
             if (!it || it.deleted || normKey(it.name) !== oldKey) return;
-            var dup = null;
-            if (!it.done) {
-              dup = (st.items || []).find(function (x) {
-                return x.id !== it.id && !x.deleted && !x.done && normKey(x.name) === newKey;
-              }) || null;
-            }
+            var dup = (st.items || []).find(function (x) {
+              return x.id !== it.id && !x.deleted && normKey(x.name) === newKey;
+            }) || null;
             it.name = o.renamedTo;
             it.updatedAt = Math.max(it.updatedAt || 0, o.updatedAt || 0);
             if (local.groupOverrides[newKey] !== undefined) it.group = local.groupOverrides[newKey];

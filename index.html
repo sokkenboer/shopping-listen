@@ -71,9 +71,6 @@ body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px 
 .item-group{font-weight:800;color:#1e3a8a;margin:14px 2px 2px;font-size:15px}
 .item-row{background:var(--bg-card);border:1px solid var(--border);border-radius:16px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .item-left{display:flex;align-items:center;gap:12px;flex:1;min-width:0;cursor:pointer}
-.checkbox{width:24px;height:24px;border-radius:8px;border:2px solid rgba(255,255,255,.3);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
-.checkbox.checked{background:var(--success);border-color:var(--success);color:#fff}
-.item-text.checked{text-decoration:line-through;color:var(--text-muted)}
 .item-qty{font-size:.8rem;color:var(--accent-cyan);margin-left:6px}
 .del-btn{background:rgba(239,68,68,.14);border:1px solid rgba(239,68,68,.35);color:#fca5a5;width:34px;height:34px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
 .group-list{display:flex;flex-direction:column;gap:8px}.group-btn{width:100%;text-align:left;background:rgba(255,255,255,.06);border:1px solid var(--border);color:var(--text);border-radius:14px;padding:13px 14px;font-size:1rem;font-weight:700;cursor:pointer;display:flex;justify-content:space-between;align-items:center}.group-btn:active{transform:scale(.98)}.group-btn.current{border-color:rgba(34,197,94,.7);background:rgba(34,197,94,.14)}.group-hint{color:var(--text-muted);font-size:.85rem}.item-row{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
@@ -436,7 +433,7 @@ button:active{transform:scale(.96)}
 <div id="storeGrid" class="store-grid"></div>
 </main>
 <section id="storeView" style="display:none;flex-direction:column;gap:14px">
-<div class="section-row"><span class="section-title">Artikelen</span><button id="clearDoneBtn" class="btn-ghost">Afgevinkte wissen</button></div>
+<div class="section-row"><span class="section-title">Artikelen</span></div>
 <div id="itemsList" class="items-list"></div>
 <button id="deleteStoreBtn" class="btn-ghost" style="color:#fca5a5;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.12);align-self:center">🗑 Winkel verwijderen</button>
 </section>
@@ -445,7 +442,7 @@ button:active{transform:scale(.96)}
 <div id="allItemsList" class="items-list"></div>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.48 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.49 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
@@ -876,7 +873,7 @@ function findItemStore(item,store){
 }
 function openDuplicateInStore(store,name,excludeId){
  const key=groupKey(name);
- return (store.items||[]).find(i=>i.id!==excludeId&&!i.deleted&&!i.done&&groupKey(i.name)===key)||null;
+ return (store.items||[]).find(i=>i.id!==excludeId&&!i.deleted&&groupKey(i.name)===key)||null;
 }
 function mergeItemFields(target,source,now){
  let changed=false;
@@ -901,7 +898,7 @@ function renameItem(item,store,rawName){
    if(!oldStillUsed)delete groupOverrides[oldKey];
   }
  }
- const dup=(!item.done)?openDuplicateInStore(store,newName,item.id):null;
+ const dup=openDuplicateInStore(store,newName,item.id);
  if(dup){
   mergeItemFields(dup,item,now);
   item.name=newName;item.deleted=true;item.updatedAt=now;
@@ -920,7 +917,7 @@ function moveItemToStore(item,sourceStore,targetStore){
  sourceStore=findItemStore(item,sourceStore);
  if(!item||!sourceStore||!targetStore||sourceStore.id===targetStore.id)return false;
  const now=Date.now(),name=item.name;
- const dup=(!item.done)?openDuplicateInStore(targetStore,name,item.id):null;
+ const dup=openDuplicateInStore(targetStore,name,item.id);
  if(dup){
   mergeItemFields(dup,item,now);
   item.deleted=true;item.updatedAt=now;
@@ -941,7 +938,7 @@ function mergeAldiItemsInto(source,target,now){
  let moved=0;
  (source.items||[]).slice().forEach(item=>{
   if(item.deleted)return;
-  const dup=(!item.done)?openDuplicateInStore(target,item.name,item.id):null;
+  const dup=openDuplicateInStore(target,item.name,item.id);
   if(dup){mergeItemFields(dup,item,now)}
   else{
    const sameId=(target.items||[]).find(i=>i.id===item.id);
@@ -1825,7 +1822,7 @@ function applyCatalogRenames(){
   stores.forEach(s=>{
    (s.items||[]).forEach(i=>{
     if(!i||i.deleted||groupKey(i.name)!==oldKey)return;
-    const dup=(!i.done)?openDuplicateInStore(s,newName,i.id):null;
+    const dup=openDuplicateInStore(s,newName,i.id);
     i.name=newName;i.updatedAt=Math.max(i.updatedAt||0,o.updatedAt||0,Date.now());
     if(validGroupValue(groupOverrides[newKey]))i.group=groupOverrides[newKey];
     if(dup){mergeItemFields(dup,i,i.updatedAt);i.deleted=true}
@@ -1856,7 +1853,7 @@ function renameCatalogProduct(rawName){
  stores.forEach(s=>{
   (s.items||[]).forEach(i=>{
    if(!i||i.deleted||groupKey(i.name)!==oldKey)return;
-   const dup=(!i.done)?openDuplicateInStore(s,newName,i.id):null;
+   const dup=openDuplicateInStore(s,newName,i.id);
    i.name=newName;i.updatedAt=now;
    if(validGroupValue(groupOverrides[newKey]))i.group=groupOverrides[newKey];
    if(dup){mergeItemFields(dup,i,now);i.deleted=true}
@@ -2026,33 +2023,32 @@ if(allItemsView){homeView.style.display='none';storeView.style.display='none';al
 const _panel=document.getElementById('allStorePanel');const _btn=document.getElementById('allStoreBtn');_panel.className='all-store-panel'+(allStorePanelOpen?' open':'');_btn.setAttribute('aria-expanded',allStorePanelOpen?'true':'false');_panel.innerHTML='';visibleStores().forEach(store=>{const lab=document.createElement('label');lab.className='all-store-choice';const cb=document.createElement('input');cb.type='checkbox';cb.checked=!allExcludedStores.includes(store.id);cb.addEventListener('change',()=>{if(cb.checked)allExcludedStores=allExcludedStores.filter(id=>id!==store.id);else if(!allExcludedStores.includes(store.id))allExcludedStores.push(store.id);try{localStorage.setItem('shopping_list_all_excluded_stores',JSON.stringify(allExcludedStores))}catch(e){}render()});const sp=document.createElement('span');sp.textContent=store.name;lab.appendChild(cb);lab.appendChild(sp);_panel.appendChild(lab)});
 const entries=[];visibleStores().filter(store=>!allExcludedStores.includes(store.id)).forEach(store=>{visibleItems(store).forEach(item=>entries.push({store:store,item:item}))});
 entries.sort((a,b)=>(groupRankFor(a.item)-groupRankFor(b.item))||String(a.item.name||'').localeCompare(String(b.item.name||''),'nl',{sensitivity:'base'})||String(a.store.name||'').localeCompare(String(b.store.name||''),'nl',{sensitivity:'base'}));
-const openAll=entries.filter(e=>!e.item.done).length;headerSub.style.display='block';headerSub.textContent=openAll+' openstaand';
+const openAll=entries.length;headerSub.style.display='block';headerSub.textContent=openAll+' openstaand';
 const list=document.getElementById('allItemsList');list.innerHTML='';
 if(!entries.length){const e=document.createElement('div');e.className='card';e.style.textAlign='center';e.style.color='#9aa7c2';e.textContent=visibleStores().every(st=>allExcludedStores.includes(st.id))?'Geen winkel gekozen. Tik op Winkels kiezen.':'Nog geen artikelen. Tik op + of gebruik Spraak.';list.appendChild(e)}
 else{let _lastGroup=-1;entries.forEach(({store,item})=>{const _g=itemGroupFor(item);if(_g!==_lastGroup){_lastGroup=_g;const h=document.createElement('div');h.className='item-group';h.textContent=groupNameFor(_g);list.appendChild(h)}const row=document.createElement('div');row.className='item-row';
 const left=document.createElement('div');left.className='item-left';
-left.innerHTML='<span class="item-text'+(item.done?' checked':'')+'">'+escapeHtml(item.name)+(item.detail?'<span class="item-detail">'+escapeHtml(item.detail)+'</span>':'')+'</span>';const right=document.createElement('div');right.className='all-item-right';const storeLab=document.createElement('span');storeLab.className='all-item-store';storeLab.textContent=store.name;right.appendChild(storeLab);
+left.innerHTML='<span class="item-text">'+escapeHtml(item.name)+(item.detail?'<span class="item-detail">'+escapeHtml(item.detail)+'</span>':'')+'</span>';const right=document.createElement('div');right.className='all-item-right';const storeLab=document.createElement('span');storeLab.className='all-item-store';storeLab.textContent=store.name;right.appendChild(storeLab);
 const del=document.createElement('button');del.type='button';del.className='del-btn';del.textContent='✕';del.setAttribute('aria-label','Verwijder '+item.name+' bij '+store.name);
 del.addEventListener('click',()=>{item.deleted=true;item.updatedAt=Date.now();saveState();render()});
 right.appendChild(del);row.appendChild(left);row.appendChild(right);attachItemLongPress(row,item,store);list.appendChild(row)});}
 return;
 }
 if(!activeStoreId){homeView.style.display='flex';storeView.style.display='none';allView.style.display='none';backBtn.style.display='none';headerTitle.textContent='Shopping List';headerSub.textContent='';headerSub.style.display='none';
-const grid=document.getElementById('storeGrid');grid.innerHTML='';{const _ab=document.getElementById('allItemsBtn');if(_ab){const _n=visibleStores().reduce((t,st)=>t+visibleItems(st).filter(i=>!i.done).length,0);_ab.textContent='Alle boodschappen'+(_n?' · '+_n:'')}}
-const visStores=visibleStores();visStores.forEach((store,idx)=>{const open=visibleItems(store).filter(i=>!i.done).length;const card=document.createElement('div');card.className='store-card';card.setAttribute('role','button');
+const grid=document.getElementById('storeGrid');grid.innerHTML='';{const _ab=document.getElementById('allItemsBtn');if(_ab){const _n=visibleStores().reduce((t,st)=>t+visibleItems(st).length,0);_ab.textContent='Alle boodschappen'+(_n?' · '+_n:'')}}
+const visStores=visibleStores();visStores.forEach((store,idx)=>{const open=visibleItems(store).length;const card=document.createElement('div');card.className='store-card';card.setAttribute('role','button');
 card.innerHTML='<div class="store-logo">'+getStoreLogoSvg(store)+'</div><div><div class="store-name">'+escapeHtml(store.name)+'</div><div class="store-count">'+open+(open===1?' artikel':' artikelen')+'</div></div>';
 card.addEventListener('click',()=>{if(suppressStoreClick)return;activeStoreId=store.id;render()});
 attachStoreDrag(card,store);
 grid.appendChild(card)});
 }else{const store=stores.find(s=>s.id===activeStoreId);if(!store){activeStoreId=null;render();return}
 homeView.style.display='none';storeView.style.display='flex';allView.style.display='none';backBtn.style.display='none';headerTitle.textContent=store.name;
-const open=visibleItems(store).filter(i=>!i.done).length;headerSub.style.display='block';headerSub.textContent=open+' openstaand';
+const open=visibleItems(store).length;headerSub.style.display='block';headerSub.textContent=open+' openstaand';
 const list=document.getElementById('itemsList');list.innerHTML='';
 if(!visibleItems(store).length){const e=document.createElement('div');e.className='card';e.style.textAlign='center';e.style.color='#9aa7c2';e.textContent='Nog geen artikelen in '+store.name+'. Tik op + of gebruik Spraak.';list.appendChild(e)}
 else{let _lastGroup=-1;visibleItems(store).forEach(item=>{const _g=itemGroupFor(item);if(_g!==_lastGroup){_lastGroup=_g;const h=document.createElement('div');h.className='item-group';h.textContent=groupNameFor(_g);list.appendChild(h)}const row=document.createElement('div');row.className='item-row';
 const left=document.createElement('div');left.className='item-left';
-left.innerHTML='<span class="checkbox'+(item.done?' checked':'')+'">'+(item.done?'✓':'')+'</span><span class="item-text'+(item.done?' checked':'')+'">'+escapeHtml(item.name)+(item.detail?'<span class="item-detail">'+escapeHtml(item.detail)+'</span>':'')+'</span>';
-left.addEventListener('click',()=>{if(suppressItemClick)return;item.done=!item.done;item.updatedAt=Date.now();saveState();render()});
+left.innerHTML='<span class="item-text">'+escapeHtml(item.name)+(item.detail?'<span class="item-detail">'+escapeHtml(item.detail)+'</span>':'')+'</span>';
 const del=document.createElement('button');del.type='button';del.className='del-btn';del.textContent='✕';
 del.addEventListener('click',()=>{item.deleted=true;item.updatedAt=Date.now();saveState();render()});
 row.appendChild(left);row.appendChild(del);attachItemLongPress(row,item,store);list.appendChild(row)});}
@@ -2485,7 +2481,6 @@ document.getElementById('storeMenuDelete').addEventListener('click',()=>{const i
 document.getElementById('storeMenuCancel').addEventListener('click',closeStoreMenu);
 document.addEventListener('pointerdown',e=>{const m=document.getElementById('storeMenu');if(m&&m.classList.contains('open')&&!m.contains(e.target)&&!e.target.closest('.store-card'))closeStoreMenu()});
 document.getElementById('deleteStoreBtn').addEventListener('click',()=>deleteStoreById(activeStoreId));
-document.getElementById('clearDoneBtn').addEventListener('click',()=>{const s=stores.find(x=>x.id===activeStoreId);if(!s)return;s.items.forEach(x=>{if(x.done&&!x.deleted){x.deleted=true;x.updatedAt=Date.now()}});saveState();render()});
 const storeModal=document.getElementById('storeModal'),newName=document.getElementById('newStoreNameInput');
 document.getElementById('newStoreBtn').addEventListener('click',()=>{newName.value='';storeModal.classList.add('open');setTimeout(()=>newName.focus(),50)});
 document.getElementById('cancelStoreModal').addEventListener('click',()=>storeModal.classList.remove('open'));
@@ -2653,7 +2648,7 @@ window.__slAddFolderItem=function(shopName,name,detail){
  const store=ensureStoreByName(shopName);if(!store)return null;
  const clean=String(name||'').trim();if(!clean)return null;
  const key=clean.toLowerCase();
- const ex=(store.items||[]).find(i=>!i.deleted&&!i.done&&(i.name||'').trim().toLowerCase()===key);
+ const ex=(store.items||[]).find(i=>!i.deleted&&(i.name||'').trim().toLowerCase()===key);
  if(ex){
   if(detail&&detail.length>(ex.detail||'').length){ex.detail=detail;ex.updatedAt=Date.now();saveState();render()}
   return {exists:true,id:ex.id};
@@ -2676,7 +2671,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=109',{updateViaCache:'none'}).catch(function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=110',{updateViaCache:'none'}).catch(function(){})})}
 (function(){var standalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
 var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 if(isIOS&&!standalone){var h=document.getElementById('installHint');if(h)h.style.display='block'}})();
