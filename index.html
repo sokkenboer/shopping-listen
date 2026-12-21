@@ -442,7 +442,7 @@ button:active{transform:scale(.96)}
 <div id="allItemsList" class="items-list"></div>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.49 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.50 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
@@ -2671,7 +2671,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=110',{updateViaCache:'none'}).catch(function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=111',{updateViaCache:'none'}).catch(function(){})})}
 (function(){var standalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
 var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 if(isIOS&&!standalone){var h=document.getElementById('installHint');if(h)h.style.display='block'}})();
@@ -4396,19 +4396,28 @@ setTimeout(function(){if(watch.length&&selected.length)checkWatch();},4000);
 })();
 </script>
 <script>
-/* v7.45: echte schermgeschiedenis voor Android pijltje terug.
+/* v7.50: echte schermgeschiedenis voor Android pijltje terug.
    Elke geopende laag (winkel, Alle boodschappen, Artikel toevoegen,
    Top 1000, verplaatsvenster, suggesties, groep nakijken,
    winkelvolgorde, Folders + folderpagina, Aanbiedingen, Spraak,
    artikel-popup, groep beheren-invoer, winkels kiezen, winkelmenu)
-   pusht een history-state. Terug sluit alleen de bovenste laag en
-   toont het vorige scherm in dezelfde staat; Annuleren/Terug-knoppen
-   in de app synchroniseren dezelfde stapel (geen dubbele history,
-   geen loop). Alleen op het echte hoofdscherm sluit terug de app.
-   Scannen is native (AndroidScan) en heeft geen web-laag; het
+   pusht precies een history-entry met zijn diepte (slNav).
+   Terug sluit alleen de bovenste laag en toont het vorige scherm
+   in dezelfde staat; Annuleren/Terug-knoppen in de app verbruiken
+   dezelfde entries. Alleen op het echte hoofdscherm sluit terug
+   de app.
+   Fix v7.50 (Robert: terug deed niets en sloot daarna af):
+   history.go(-n) vuurt maar EEN popstate, ook als n>1. De oude
+   code telde n te onderdrukken events, waardoor na sluiten van
+   meerdere lagen tegelijk (bv. groep kiezen in de popup, Folders
+   sluiten vanaf een folderpagina, home-knop) echte terug-drukken
+   werden ingeslikt terwijl de browser wel terugnavigeerde, tot
+   de app sloot met het scherm nog open. Nu telt elke verbruikte
+   sprong als een event en ijkt popstate op de diepte uit de
+   entry zelf. Scannen is native en heeft geen web-laag; het
    resultaat opent Artikel toevoegen als laag. */
 (function(){
- var stack=[],suppressPop=0,restoring=false,leaving=false;
+ var stack=[],suppressEvents=0,restoring=false,histDepth=0;
  var nativeBack=!!window.AndroidBridge;
  function el(id){return document.getElementById(id)}
  function open(id){var e=el(id);return !!(e&&e.classList&&e.classList.contains('open'))}
@@ -4442,21 +4451,39 @@ setTimeout(function(){if(watch.length&&selected.length)checkWatch();},4000);
   if(open('storeMenu'))parts.push('storemenu');
   return parts.join('|');
  }
- function histPush(){if(nativeBack)return;try{history.pushState({slNav:stack.length},'',location.href)}catch(e){}}
- function histReplace(){if(nativeBack)return;try{history.replaceState({slNav:stack.length},'',location.href)}catch(e){}}
+ function histPush(){
+  if(nativeBack)return;
+  histDepth=stack.length-1;
+  try{history.pushState({slNav:histDepth},'',location.href)}catch(e){}
+ }
+ function histReplace(depth){
+  if(nativeBack)return;
+  histDepth=(typeof depth==='number')?depth:stack.length-1;
+  try{history.replaceState({slNav:histDepth},'',location.href)}catch(e){}
+ }
+ /* Verbruik n entries in een sprong: dat geeft precies een
+    popstate, dus onderdruk er ook precies een. */
  function histConsume(n){
-  if(nativeBack||n<=0)return;
-  suppressPop+=n;
-  try{if(n===1)history.back();else history.go(-n)}catch(e){suppressPop=Math.max(0,suppressPop-n)}
+  if(nativeBack)return;
+  n=Math.min(n,histDepth);
+  if(n<=0)return;
+  suppressEvents+=1;
+  histDepth-=n;
+  try{if(n===1)history.back();else history.go(-n)}
+  catch(e){suppressEvents=Math.max(0,suppressEvents-1);histDepth+=n}
  }
  function restoreScroll(entry){
   if(!entry)return;
   try{window.scrollTo(0,entry.scrollY||0)}catch(e){}
  }
  function syncNav(){
-  if(restoring||leaving)return;
+  if(restoring)return;
   var sig=signature();
-  if(!stack.length){if(sig==='home'){stack.push({sig:sig,scrollY:window.scrollY||0});histReplace()}else{stack.push({sig:'home',scrollY:0},{sig:sig,scrollY:0});histReplace();histPush()}return}
+  if(!stack.length){
+   if(sig==='home'){stack.push({sig:sig,scrollY:window.scrollY||0});histReplace(0)}
+   else{stack.push({sig:'home',scrollY:0},{sig:sig,scrollY:0});histReplace(0);histPush()}
+   return;
+  }
   var top=stack[stack.length-1];
   if(sig===top.sig)return;
   top.scrollY=window.scrollY||0;
@@ -4518,16 +4545,35 @@ setTimeout(function(){if(watch.length&&selected.length)checkWatch();},4000);
   }catch(e){}
   return false;
  }
+ /* Stapel en scherm weer gelijk trekken na een terug-sprong:
+    thuis met restlagen -> rest verbruiken; diep scherm zonder
+    laag eronder -> home eronder zetten met een guard-entry,
+    zodat de volgende terug naar home gaat en niet de app uit. */
+ function repairAfterBack(){
+  var sig=signature();
+  if(sig==='home'){
+   if(stack.length>1){stack.length=1;stack[0].sig='home';histConsume(histDepth)}
+   return;
+  }
+  if(stack.length===1){
+   stack=[{sig:'home',scrollY:0},{sig:sig,scrollY:0}];
+   histPush();
+   return;
+  }
+  stack[stack.length-1].sig=sig;
+  restoreScroll(stack[stack.length-1]);
+ }
  window.__slBack=function(){
   if(stack.length<=1&&signature()==='home')return false;
   restoring=true;
   var ok=backOne();
   if(ok&&stack.length>1)stack.pop();
   restoring=false;
-  if(ok){var sig=signature();if(stack.length)stack[stack.length-1].sig=sig;restoreScroll(stack[stack.length-1])}
+  if(ok)repairAfterBack();
   return ok;
  };
- window.__slNav={stack:stack,sync:syncNav,back:backOne,signature:signature};
+ window.__slNav={stack:stack,sync:syncNav,back:backOne,signature:signature,
+  depth:function(){return histDepth},suppressed:function(){return suppressEvents}};
  syncNav();
  if(typeof MutationObserver!=='undefined'&&document.body){
   var queued=false;
@@ -4540,23 +4586,26 @@ setTimeout(function(){if(watch.length&&selected.length)checkWatch();},4000);
  }
  document.addEventListener('click',function(){setTimeout(syncNav,0)},true);
  if(nativeBack)return;
- window.addEventListener('popstate',function(){
-  if(suppressPop>0){suppressPop--;return}
-  if(leaving)return;
-  if(stack.length<=1){leaving=true;return}
-  restoring=true;
-  var ok=backOne();
-  if(ok){
-   stack.pop();
-   var sig=signature();
-   if(stack.length)stack[stack.length-1].sig=sig;
-   restoreScroll(stack[stack.length-1]);
-  }else{
-   /* Stapel en scherm liepen uiteen: opnieuw ijken, niet sluiten. */
-   stack.length=0;stack.push({sig:signature(),scrollY:window.scrollY||0});
-   histPush();
+ window.addEventListener('popstate',function(ev){
+  var depth=(ev&&ev.state&&typeof ev.state.slNav==='number')?ev.state.slNav:null;
+  if(suppressEvents>0){
+   suppressEvents--;
+   if(depth!==null)histDepth=depth;
+   return;
   }
+  if(depth!==null)histDepth=depth;
+  if(stack.length<=1&&signature()==='home')return;
+  /* Sluit zoveel lagen als de browser is teruggegaan (normaal 1). */
+  var target=(depth!==null)?Math.max(1,depth+1):stack.length-1;
+  restoring=true;
+  var guard=0;
+  while(stack.length>target&&guard++<20){
+   if(!backOne())break;
+   stack.pop();
+  }
+  if(stack.length>target)stack.length=target;
   restoring=false;
+  repairAfterBack();
  });
 })();
 </script>
