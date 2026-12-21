@@ -115,6 +115,9 @@ body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px 
 .shop-order-arrows{display:flex;gap:8px;flex-shrink:0}
 .shop-order-arrows button{background:#2563eb;color:#fff;border:none;border-radius:999px;width:44px;height:38px;font-size:1.05rem;font-weight:800;cursor:pointer}
 .shop-order-arrows button:disabled{opacity:.35;cursor:default}
+/* v7.35: artikel uit Top 1000 naar andere groep, zelfde stijl */
+.move-group-btn{width:100%;text-align:left;background:rgba(37,99,235,.28);border:1px solid rgba(96,165,250,.65);color:#fff;border-radius:14px;padding:13px 15px;font:inherit;font-weight:800;cursor:pointer}
+.move-group-btn.current{background:rgba(37,99,235,.55);border-color:#93c5fd}
 /* v7.32: Toon Top 1000, zelfde stijl */
 .top1000-panel{display:none;flex-direction:column;gap:12px;min-height:0;flex:1}.top1000-panel.open{display:flex}.top1000-list{overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:2px}.top1000-row{display:flex;justify-content:space-between;align-items:center;gap:12px;background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:14px;padding:11px 13px}.top1000-row .top1000-group{color:#93c5fd;font-size:.85rem;font-weight:700;text-align:right;flex-shrink:0}.add-item-form{display:flex;flex-direction:column;gap:12px}.add-item-form.hidden{display:none}
 .aldi-default{display:flex;justify-content:space-between;align-items:center;gap:10px;background:rgba(5,150,105,.16);border:1px solid rgba(52,211,153,.5);border-radius:12px;padding:9px 11px;font-size:.86rem}
@@ -408,7 +411,7 @@ button:active{transform:scale(.96)}
 <div id="allItemsList" class="items-list"></div>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.34 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.35 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
@@ -443,6 +446,12 @@ button:active{transform:scale(.96)}
 <div id="shopOrderStatus" class="reclassify-status">Tik op ↑ of ↓ om een groep te verplaatsen. De volgorde wordt bewaard en gesynchroniseerd.</div>
 <div id="shopOrderList" class="top1000-list"></div>
 <div class="modal-actions"><button id="backFromShopOrderBtn" class="btn-ghost" style="flex:1">Terug</button></div>
+</div>
+<div id="moveArticlePanel" class="top1000-panel">
+<div class="add-item-head"><h2 id="moveArticleTitle" style="font-size:1.1rem">Artikel verplaatsen</h2></div>
+<div id="moveArticleCurrent" class="review-progress"></div>
+<div id="moveArticleList" class="top1000-list"></div>
+<div class="modal-actions"><button id="cancelMoveArticleBtn" class="btn-ghost" style="flex:1">Annuleren</button></div>
 </div>
 </div></div>
 <div id="storeModal" class="modal-backdrop"><div class="modal">
@@ -714,8 +723,9 @@ function renderShopOrderList(){
 }
 function showShopOrder(open){
  const form=document.getElementById('addItemForm'),panel=document.getElementById('top1000Panel'),
- review=document.getElementById('groupReviewPanel'),order=document.getElementById('shopOrderPanel');
+ review=document.getElementById('groupReviewPanel'),order=document.getElementById('shopOrderPanel'),move=document.getElementById('moveArticlePanel');
  if(review)review.classList.remove('open');
+ if(move)move.classList.remove('open');
  if(open){
   if(form)form.classList.add('hidden');
   if(panel)panel.classList.remove('open');
@@ -1384,6 +1394,7 @@ function startGroupReview(group){
  document.getElementById('top1000Panel').classList.remove('open');
  document.getElementById('addItemForm').classList.add('hidden');
  const _so=document.getElementById('shopOrderPanel');if(_so)_so.classList.remove('open');
+ const _mv=document.getElementById('moveArticlePanel');if(_mv)_mv.classList.remove('open');
  document.getElementById('groupReviewPanel').classList.add('open');
  renderGroupReview();
 }
@@ -1451,7 +1462,7 @@ function renderTop1000List(){
  /* v7.34: artikelen op winkelvolgorde (groep), alfabetisch binnen de groep */
  const products=getAllProducts().slice().sort((a,b)=>(groupRankValue(effectiveGroupForName(a))-groupRankValue(effectiveGroupForName(b)))||a.localeCompare(b,'nl'));
  const count=document.getElementById('top1000Count');
- if(count)count.textContent='Top 1000 · '+products.length+' artikelen op winkelvolgorde · tik op een groep om die na te kijken';
+ if(count)count.textContent='Top 1000 · '+products.length+' artikelen op winkelvolgorde · tik op een groepskop om na te kijken, op de groep bij een artikel om te verplaatsen';
  list.innerHTML='';
  const totals={};products.forEach(name=>{const gv=effectiveGroupForName(name);totals[String(gv)]=(totals[String(gv)]||0)+1});
  let lastGroup=null,first=true;
@@ -1470,12 +1481,66 @@ function renderTop1000List(){
   const row=document.createElement('div');row.className='top1000-row';
   const n=document.createElement('span');n.textContent=name;
   const g=document.createElement('button');g.type='button';g.className='top1000-group';
-  g.textContent=groupNameFor(gv);g.title='Tik om '+plainGroupName(gv)+' na te kijken';
-  g.addEventListener('click',()=>startGroupReview(gv));
+  g.textContent=groupNameFor(gv);g.title='Tik om '+name+' te verplaatsen';
+  g.setAttribute('aria-label',name+' verplaatsen, nu '+plainGroupName(gv));
+  g.addEventListener('click',()=>openMoveArticle(name));
   row.appendChild(n);row.appendChild(g);list.appendChild(row);
  });
 }
-function showTop1000(open){const form=document.getElementById('addItemForm'),panel=document.getElementById('top1000Panel'),review=document.getElementById('groupReviewPanel'),order=document.getElementById('shopOrderPanel');if(review)review.classList.remove('open');if(order)order.classList.remove('open');if(form)form.classList.toggle('hidden',!!open);if(panel)panel.classList.toggle('open',!!open);if(open)renderTop1000List()}
+/* v7.35: tik op de groepsnaam rechts bij een artikel in de Top 1000
+   opent een duidelijke lijst onder elkaar om dat artikel te
+   verplaatsen. De blauwe groepskop blijft het nakijk-scherm openen. */
+let moveArticle={name:'',scrollTop:0,modalScrollTop:0};
+function restoreTop1000Scroll(){
+ const list=document.getElementById('top1000List');
+ const modal=document.querySelector('#addItemModal .modal');
+ const apply=()=>{if(list)list.scrollTop=moveArticle.scrollTop;if(modal)modal.scrollTop=moveArticle.modalScrollTop};
+ apply();if(window.requestAnimationFrame)window.requestAnimationFrame(apply);
+}
+function closeMoveArticle(){
+ const panel=document.getElementById('moveArticlePanel');if(panel)panel.classList.remove('open');
+ showTop1000(true);restoreTop1000Scroll();
+}
+function chooseMoveArticle(g){
+ const name=moveArticle.name;if(!name||!validGroupValue(g))return;
+ const current=effectiveGroupForName(name);
+ if(g!==current){
+  const key=groupKey(name),now=Date.now();
+  groupOverrides[key]=g;
+  stores.forEach(s=>(s.items||[]).forEach(i=>{if(i&&!i.deleted&&groupKey(i.name)===key){i.group=g;i.updatedAt=now}}));
+  saveState();render();
+ }
+ closeMoveArticle();
+ showToast(name+' \u2192 '+plainGroupName(g)+' \u2713');
+}
+function openMoveArticle(name){
+ const list=document.getElementById('top1000List');
+ const modal=document.querySelector('#addItemModal .modal');
+ moveArticle={name:name,scrollTop:list?list.scrollTop:0,modalScrollTop:modal?modal.scrollTop:0};
+ const current=effectiveGroupForName(name);
+ const title=document.getElementById('moveArticleTitle');
+ const cur=document.getElementById('moveArticleCurrent');
+ const groupsEl=document.getElementById('moveArticleList');
+ if(title)title.textContent=name+' verplaatsen';
+ if(cur)cur.textContent='Nu: '+plainGroupName(current)+' \u00b7 kies de juiste groep';
+ if(groupsEl){
+  groupsEl.innerHTML='';
+  normalizedGroupOrder().forEach(g=>{
+   const b=document.createElement('button');b.type='button';
+   b.className='move-group-btn'+(g===current?' current':'');
+   b.textContent=groupNameFor(g)+(g===current?' \u00b7 nu':'');
+   b.setAttribute('aria-label',name+' naar '+plainGroupName(g)+(g===current?', huidige groep':''));
+   b.addEventListener('click',()=>chooseMoveArticle(g));
+   groupsEl.appendChild(b);
+  });
+ }
+ document.getElementById('top1000Panel').classList.remove('open');
+ document.getElementById('addItemForm').classList.add('hidden');
+ const review=document.getElementById('groupReviewPanel');if(review)review.classList.remove('open');
+ const order=document.getElementById('shopOrderPanel');if(order)order.classList.remove('open');
+ document.getElementById('moveArticlePanel').classList.add('open');
+}
+function showTop1000(open){const form=document.getElementById('addItemForm'),panel=document.getElementById('top1000Panel'),review=document.getElementById('groupReviewPanel'),order=document.getElementById('shopOrderPanel'),move=document.getElementById('moveArticlePanel');if(review)review.classList.remove('open');if(order)order.classList.remove('open');if(move)move.classList.remove('open');if(form)form.classList.toggle('hidden',!!open);if(panel)panel.classList.toggle('open',!!open);if(open)renderTop1000List()}
 function deleteCatalogProduct(name){const c=String(name||'').trim();if(!c)return false;catalogOverrides[c.toLowerCase()]={name:c,hidden:true,updatedAt:Date.now()};saveState();refreshCatalogInfo();showToast('"'+c+'" verwijderd uit top 1000');return true}
 function addProductToCatalog(name){const c=(name||'').trim();if(!c)return;if(isCatalogHidden(c)){catalogOverrides[c.toLowerCase()]={name:c,hidden:false,updatedAt:Date.now()};saveState();refreshCatalogInfo();return}if(!getAllProducts().some(p=>p.toLowerCase()===c.toLowerCase())){customProducts.unshift(c.charAt(0).toUpperCase()+c.slice(1));saveState();refreshCatalogInfo()}}
 
@@ -1958,6 +2023,7 @@ document.getElementById('showTop1000Btn').addEventListener('click',()=>showTop10
 document.getElementById('backFromTop1000Btn').addEventListener('click',()=>showTop1000(false));
 document.getElementById('shopOrderBtn').addEventListener('click',()=>showShopOrder(true));
 document.getElementById('backFromShopOrderBtn').addEventListener('click',()=>showShopOrder(false));
+document.getElementById('cancelMoveArticleBtn').addEventListener('click',()=>closeMoveArticle());
 document.getElementById('groupReviewYes').addEventListener('click',()=>groupReviewAnswer(true));document.getElementById('groupReviewNo').addEventListener('click',()=>groupReviewAnswer(false));document.getElementById('groupReviewCancel').addEventListener('click',()=>closeGroupReview());
 document.getElementById('cancelAddItemModal').addEventListener('click',()=>modal.classList.remove('open'));
 document.getElementById('saveAddItemModal').addEventListener('click',()=>{if(addItem(sel.value,mItem.value,''))modal.classList.remove('open')});
