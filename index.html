@@ -411,6 +411,38 @@ button:active{transform:scale(.96)}
 .all-item-store{font-size:.78rem;color:#93c5fd;font-weight:700;text-align:right;white-space:nowrap}
 .item-detail{display:block;font-size:.8rem;color:#93c5fd;margin-top:2px;font-weight:600;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
 
+
+/* v7.55: spraak vol scherm, groter, gesprek beide kanten als tekst.
+   Microfoon bovenaan rood tijdens luisteren, tik = stop.
+   Geen ja/nee-knoppen, geen rode stopknop. */
+.voice-chat{left:0;right:0;top:var(--vv-top,0px);bottom:auto;transform:translateY(16px);width:auto;max-width:none;height:var(--vvh,100dvh);max-height:none;border:none;border-radius:0;background:#0f172a;box-shadow:none;padding:calc(14px + env(safe-area-inset-top,0px)) 16px calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;-webkit-backdrop-filter:none;backdrop-filter:none;z-index:130}
+.voice-chat.open{transform:translateY(0)}
+.voice-chat-head{font-size:1rem;padding-bottom:12px}
+.voice-mic-btn{width:60px;height:60px;border-radius:50%;border:3px solid rgba(147,197,253,.7);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,#0ea5e9,#2563eb,#7c3aed);box-shadow:0 6px 20px rgba(37,99,235,.45);flex-shrink:0}
+.voice-mic-btn.listening{background:linear-gradient(135deg,#f87171,#dc2626,#991b1b);border-color:#fca5a5;box-shadow:0 0 22px rgba(220,38,38,.75);animation:pulseRingRed 1.4s infinite}
+.voice-chat .muse-stage{flex-shrink:0}
+.voice-chat .muse-wrap{height:min(15vh,112px)}
+.voice-chat-list{flex:1;min-height:0;max-height:none;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;gap:12px;padding:8px 2px;scroll-behavior:auto}
+.vc-row{max-width:88%}
+.vc-name{font-size:.78rem}
+.vc-bubble{padding:13px 16px;font-size:1.18rem;line-height:1.4;box-shadow:none}
+.vc-row.question .vc-bubble{font-size:1.45rem;font-weight:800;color:#bfdbfe;border-color:rgba(147,197,253,.6)}
+.vc-row.success .vc-bubble{background:#14532d;border:1px solid #22c55e;color:#fff;font-weight:800}
+.voice-type-open-btn{width:100%;margin-top:12px;background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:999px;padding:15px;font-size:1.1rem;font-weight:700;cursor:pointer;flex-shrink:0}
+.voice-chat.type-open .voice-chat-list{max-height:none}
+.voice-chat.type-open .voice-type-open-btn{display:none}
+body.kb-open .voice-chat.type-open{display:flex;bottom:auto;max-height:none;height:var(--vvh,100dvh)}
+/* v7.55 onthouden: slepen en scrollen allebei soepeler.
+   Momentum-scroll op alle lijsten, geen zware blur/schaduw tijdens
+   scrollen, drag alleen transform (translate3d) via rAF. */
+html{scroll-behavior:auto}
+body{-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
+.modal,.modal-backdrop,.top1000-list,.suggestions,#modalSuggestions,.item-store-list,#foldersApp,.voice-chat-list,.shop-order-list{ -webkit-overflow-scrolling:touch;overscroll-behavior:contain;scroll-behavior:auto}
+.top1000-row,.item-row,.store-card{contain:layout style}
+.shop-order-row{will-change:auto;transition:transform .18s cubic-bezier(.2,.8,.25,1)}
+.shop-order-row.dragging{will-change:transform;transition:none;box-shadow:0 8px 20px rgba(0,0,0,.4)}
+.shop-order-list.dragging .shop-order-row:not(.dragging){transition:transform .18s cubic-bezier(.2,.8,.25,1)}
+.store-card.dragging{will-change:transform}
 </style>
 
 <style>
@@ -471,7 +503,7 @@ html{scroll-padding-bottom:calc(190px + env(safe-area-inset-bottom,0px))}
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
 <div class="bottom-spacer" aria-hidden="true"></div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.54 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.55 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
@@ -618,10 +650,10 @@ html{scroll-padding-bottom:calc(190px + env(safe-area-inset-bottom,0px))}
 <div id="groupModal" class="modal-backdrop"><div class="modal item-modal"><h2 id="groupModalTitle" style="font-size:1.15rem">Artikel</h2><div class="item-edit-label">Naam corrigeren</div><div class="item-edit-row"><input id="itemNameInput" class="input" type="text" autocomplete="on" autocorrect="on" autocapitalize="words" spellcheck="true" aria-label="Artikelnaam corrigeren" /><button id="saveItemNameBtn" class="btn-primary item-save-btn" type="button">Bewaar</button></div><div class="item-edit-label">Verplaatsen naar winkel</div><div id="itemStoreList" class="group-list item-store-list"></div><button id="itemGroupToggle" class="group-btn item-group-toggle" type="button" aria-expanded="false"><span id="itemGroupLabel">Groep: Diversen</span><span style="color:var(--text-muted);font-size:.82rem">wijzigen</span></button><div id="groupList" class="group-list" style="display:none"></div><div class="group-actions"><button id="newGroupBtn" class="new-group-btn" type="button">+ Nieuwe groep</button><button id="renameGroupBtn" class="rename-group-btn" type="button">✎ Naam wijzigen</button><button id="deleteGroupBtn" class="delete-group-btn" type="button">🗑 Groep verwijderen</button></div><div id="newGroupRow" class="new-group-row"><input id="newGroupInput" class="input" type="text" placeholder="Naam nieuwe groep, bv. Vis" autocomplete="off" autocapitalize="words" aria-label="Naam nieuwe groep" /><button id="createGroupBtn" class="btn-primary item-save-btn" type="button">Maak</button></div><div id="renameGroupRow" class="new-group-row"><input id="renameGroupInput" class="input" type="text" placeholder="Nieuwe groepsnaam" autocomplete="off" autocapitalize="words" aria-label="Groepsnaam wijzigen" /><button id="saveGroupNameBtn" class="btn-primary item-save-btn" type="button">Bewaar</button></div><div class="aldi-default"><span>“Aldi” zeggen → Aldi Nederland</span><span class="aldi-on">Aan</span></div><div class="modal-actions"><button id="cancelGroupModal" class="btn-ghost" style="flex:1">Sluiten</button></div></div></div>
 <div id="storeMenu" class="store-menu" role="menu"><div class="sm-title" id="storeMenuTitle"></div><div class="sm-hint">Sleep om te verplaatsen, of:</div><button id="storeMenuDelete" class="sm-del">🗑 Winkel verwijderen</button><button id="storeMenuCancel" class="sm-cancel">Annuleren</button></div>
 <section id="voiceChat" class="voice-chat muse-relax" aria-live="polite" aria-label="Gesprek met spraak">
-<div class="voice-chat-head"><span class="vc-status"><span class="vc-dot"></span><span id="voiceChatStatus">Spraak</span></span><button id="micStayToggle" class="mic-stay-toggle" type="button" aria-pressed="true" title="Microfoon blijft aan tot je zelf stopt"><span>Microfoon blijft aan</span><span class="ms-state" id="micStayState">Aan</span></button><button id="voiceChatClose" class="vc-close" type="button" aria-label="Tekstballonnen sluiten">✕</button></div>
+<div class="voice-chat-head"><span class="vc-status"><span class="vc-dot"></span><span id="voiceChatStatus">Spraak</span></span><button id="micStayToggle" class="mic-stay-toggle" type="button" aria-pressed="true" title="Microfoon blijft aan tot je zelf stopt"><span>Microfoon blijft aan</span><span class="ms-state" id="micStayState">Aan</span></button><button id="voiceMicBtn" class="voice-mic-btn" type="button" aria-label="Microfoon, tik om te stoppen" title="Tik om te stoppen"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg></button><button id="voiceChatClose" class="vc-close" type="button" aria-label="Tekstballonnen sluiten">✕</button></div>
 <div class="muse-stage"><div class="muse-wrap"><img class="muse-img" src="icons/muse.svg" alt="Muse" /><video id="museRelaxVideo" class="muse-img muse-video muse-relax-video" src="icons/muse-relax2.mp4" muted autoplay loop playsinline preload="auto" poster="icons/muse.jpg" aria-hidden="true"></video><video id="museWorkVideo" class="muse-img muse-video muse-work-video" src="icons/muse-working.mp4" muted autoplay loop playsinline preload="auto" poster="icons/muse.jpg" aria-hidden="true"></video><span class="muse-zzz">z z</span><span class="muse-hand l"></span><span class="muse-hand r"></span><span class="muse-kb" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="muse-coffee" aria-hidden="true">☕</span></div><div class="muse-meta"><div class="muse-name">Muse</div><div id="museStateText" class="muse-state">Ik wacht op “zet”…</div><div class="muse-dots" aria-hidden="true"><i></i><i></i><i></i></div></div></div>
 <div id="voiceChatList" class="voice-chat-list"></div>
-<div id="voiceTypeRow" class="voice-type-row" hidden><div class="voice-type-box"><div class="voice-type-label">Artikel</div><div class="voice-type-main"><input id="voiceTypeInput" type="text" placeholder="bv. pindakaas" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Alleen het artikel typen"><button id="voiceTypeCancel" class="voice-type-cancel" type="button" aria-label="Typen annuleren">✕</button></div></div><div class="voice-type-box"><div class="voice-type-label" id="voiceTypeStoresLabel">Winkels</div><div id="voiceTypeStores" class="voice-type-stores"></div></div></div>
+<button id="voiceTypeOpenBtn" class="voice-type-open-btn" type="button">Intypen</button><div id="voiceTypeRow" class="voice-type-row" hidden><div class="voice-type-box"><div class="voice-type-label">Artikel</div><div class="voice-type-main"><input id="voiceTypeInput" type="text" placeholder="bv. pindakaas" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Alleen het artikel typen"><button id="voiceTypeCancel" class="voice-type-cancel" type="button" aria-label="Typen annuleren">✕</button></div></div><div class="voice-type-box"><div class="voice-type-label" id="voiceTypeStoresLabel">Winkels</div><div id="voiceTypeStores" class="voice-type-stores"></div></div></div>
 </section>
 <div id="toast" class="toast"></div>
 <script src="sync.js"></script>
@@ -886,12 +918,12 @@ function shopOrderDragMove(d,clientY){
  d.rows.forEach(function(r,i){
   if(i===d.from)return;
   let t='';
-  if(d.from<idx&&i>d.from&&i<=idx)t='translateY('+(-shift)+'px)';
-  else if(idx<d.from&&i>=idx&&i<d.from)t='translateY('+shift+'px)';
+  if(d.from<idx&&i>d.from&&i<=idx)t='translate3d(0,'+(-shift)+'px,0)';
+  else if(idx<d.from&&i>=idx&&i<d.from)t='translate3d(0,'+shift+'px,0)';
   if(r.row.style.transform!==t)r.row.style.transform=t;
  });
  const dy=(clientY-d.grabOffsetY)-(lr.top-list.scrollTop+d.rows[d.from].top);
- d.row.style.transform='translateY('+dy+'px) scale(1.02)';
+ d.row.style.transform='translate3d(0,'+dy+'px,0) scale(1.02)';
  shopOrderAutoScrollStart(d);
 }
 function shopOrderAutoScrollStart(d){
@@ -903,8 +935,8 @@ function shopOrderAutoScrollStart(d){
   if(!d.active||d.ended)return;
   const list=d.list,r=list.getBoundingClientRect();
   let step=0;
-  if(d.lastY<r.top+edge)step=-Math.min(14,Math.max(2,Math.round((r.top+edge-d.lastY)/4)));
-  else if(d.lastY>r.bottom-edge)step=Math.min(14,Math.max(2,Math.round((d.lastY-(r.bottom-edge))/4)));
+  if(d.lastY<r.top+edge)step=-Math.min(16,Math.max(2,(r.top+edge-d.lastY)/3.5));
+  else if(d.lastY>r.bottom-edge)step=Math.min(16,Math.max(2,(d.lastY-(r.bottom-edge))/3.5));
   if(!step)return;
   const max=Math.max(0,list.scrollHeight-list.clientHeight);
   const before=list.scrollTop;
@@ -920,7 +952,8 @@ function endShopOrderDrag(d,commit){
  d.ended=true;
  if(d.timer)clearTimeout(d.timer);
  if(d.raf)cancelAnimationFrame(d.raf);
- d.raf=null;
+ if(d.moveRaf)cancelAnimationFrame(d.moveRaf);
+ d.raf=null;d.moveRaf=null;
  if(d.cleanup)d.cleanup();
  document.removeEventListener('touchmove',d.blockTouch,{passive:false});
  document.removeEventListener('keydown',d.onKey,true);
@@ -964,7 +997,7 @@ function attachShopOrderDrag(row,list){
     return;
    }
    ev.preventDefault();
-   try{shopOrderDragMove(d,ev.clientY)}catch(err){endShopOrderDrag(d,false)}
+    if(!d.moveRaf){d.moveRaf=requestAnimationFrame(function(){d.moveRaf=null;if(d.active&&!d.ended){try{shopOrderDragMove(d,d.lastY)}catch(err){endShopOrderDrag(d,false)}}})}
   };
   const up=function(ev){
    if(ev.pointerId!==d.pointerId)return;
@@ -1424,7 +1457,7 @@ function museRelax(ms){
  museRelaxTimer=setTimeout(function(){museRelaxUntil=0;if(isListening&&!voiceChatClosed&&!voiceCapturing)setMuseState('idle')},ms||4200);
 }
 
-function addVoiceBubble(who,text,interim){
+function addVoiceBubble(who,text,interim,extraClass){
  text=String(text||'').trim();if(!text||voiceChatClosed)return null;
  if(who==='user'&&voiceCapturing)museTyping();
  openVoiceChat();
@@ -1438,13 +1471,13 @@ function addVoiceBubble(who,text,interim){
    voiceInterimRow=null;
    list.scrollTop=list.scrollHeight;return null;
   }
-  var row=document.createElement('div');row.className='vc-row '+(who==='user'?'user':'app')+(interim?' interim':'');
-  var name=document.createElement('div');name.className='vc-name';name.textContent=who==='user'?'Jij':'Muse';
+  var row=document.createElement('div');row.className='vc-row '+(who==='user'?'user':'app')+(interim?' interim':'')+(extraClass?' '+extraClass:'');
+  var name=document.createElement('div');name.className='vc-name';name.textContent=who==='user'?'Jij':'Muis';
   var bubble=document.createElement('div');bubble.className='vc-bubble';bubble.textContent=text;
   row.appendChild(name);row.appendChild(bubble);list.appendChild(row);
   if(interim)voiceInterimRow=row;
  }
- while(list.children.length>8)list.removeChild(list.firstChild);
+ while(list.children.length>30)list.removeChild(list.firstChild);
  list.scrollTop=list.scrollHeight;
  return null;
 }
@@ -1461,7 +1494,7 @@ var audioUnlocked=false,lastUtterance=null,nlVoice=null,feedbackAudio=null,audio
    herkenning niet stoppen voor feedback (dat gaf pling aan/uit), eigen
    stem wegfilteren, na stilte rustig herstarten. iOS en de Android-app
    (AndroidTts) houden het v7.11-gedrag. Uit: één opdracht per tik. */
-var micStayOn=true;try{micStayOn=localStorage.getItem('shopping_list_mic_stay_on')!=='0'}catch(e){}
+var micStayOn=false;try{if(localStorage.getItem('shopping_list_mic_stay_v755')!=='1'){localStorage.setItem('shopping_list_mic_stay_v755','1');localStorage.setItem('shopping_list_mic_stay_on','0')}micStayOn=localStorage.getItem('shopping_list_mic_stay_on')==='1'}catch(e){}
 var micEchoUntil=0,micEchoPhrase='',micEchoPhraseUntil=0,micAutoOffPending=false,micRecognitionActive=false;
 /* v7.14: dode sessie tijdens een opdracht herkennen. Een sessie kan na
    een final result stil sterven (geen onend/onerror); de vlag bleef dan
@@ -2290,8 +2323,8 @@ function ensureStoreByName(raw,silent){
    "...bij de Jumbo op de lijst", "bij Jumbo bananen op de lijst". */
 function stripListPhrase(c){
  return String(c||'')
-  .replace(/\b(?:in|op|aan|bij|naar)\s+(?:de|het|een|mijn|onze)\s+(?:boodschappenlijstje|boodschappenlijst|lijstje|lijst|leest|liest)\b/g,' ')
-  .replace(/\b(?:boodschappenlijstje|boodschappenlijst|lijstje|lijst|leest|liest)\b/g,' ')
+  .replace(/\b(?:in|op|aan|bij|naar)\s+(?:de|het|een|mijn|onze)\s+(?:boodschappenlijstje|boodschappenlijst|lijstje|lijst|leest|lees|liest|lijts|leis)\b/g,' ')
+  .replace(/\b(?:boodschappenlijstje|boodschappenlijst|lijstje|lijst|leest|lees|liest|lijts|leis)\b/g,' ')
   .replace(/\s+/g,' ').trim();
 }
 function stripTrailingVoiceVerb(c){
@@ -2425,6 +2458,7 @@ function hideVoiceTypeRow(){
 }
 function finishVoiceType(cancelled){
  hideVoiceTypeRow();
+ if(cancelled&&voicePendingQuestion){var _pst2=visibleStores().find(function(x){return x.id===voicePendingQuestion.storeId});addVoiceBubble('app','Bedoelde je: '+voicePendingQuestion.item+' bij '+(_pst2?_pst2.name:'')+'?',false,'question');voiceCapturing=true;micCommandDeadline=Date.now()+45000;resumeMicAfterTyping();return}
  voiceCapturing=false;micCommandDeadline=0;
  var b=document.getElementById('micBtn');if(b)b.classList.remove('capturing');
  if(isListening&&!voiceChatClosed)setVoiceChatStatus('Wacht op “zet”…',true);
@@ -2456,10 +2490,10 @@ function bindVoiceType(){
  if(cancel)cancel.addEventListener('click',function(){finishVoiceType(true)});
 }
 function addVoiceSuccess(item,store){
- cancelMicPendingSentence();micSharpUntil=Date.now()+MIC_EXTRA_LISTEN_MS;
+ voicePendingQuestion=null;cancelMicPendingSentence();micSharpUntil=Date.now()+MIC_EXTRA_LISTEN_MS;
  rememberVoiceStore(store);
  addItem(store.id,item,'',true);
- addVoiceBubble('app','✓ '+item+' → '+store.name);
+ addVoiceBubble('app','✓ '+item+' → '+store.name,false,'success');
  museRelax(3000);
  voiceCapturing=false;micCommandDeadline=0;
  var b=document.getElementById('micBtn');if(b)b.classList.remove('capturing');
@@ -2475,10 +2509,50 @@ function plausibleVoiceProduct(p){
  if(t.split(/\s+/).length>5)return false;
  return true;
 }
+
+/* v7.55: twijfel = vragen, nooit onzin toevoegen. Antwoord met stem. */
+var voicePendingQuestion=null;
+function voiceProductMatch(spoken){
+ var key=normalizeProductKey(spoken);if(!key)return{name:'',kind:'none'};
+ var all=getAllProducts();
+ for(var i=0;i<all.length;i++){if(normalizeProductKey(all[i])===key)return{name:all[i],kind:'exact'}}
+ var stripped=String(spoken||'').toLowerCase().replace(/^\s*(\d+|een|twee|drie|vier|vijf|zes|zeven|acht|negen|tien)\s+(pak|pakken|fles|flessen|blik|blikken|zak|zakken|doos|dozen|stuk|stuks)?\s*/,'');
+ var key2=normalizeProductKey(stripped);
+ if(key2&&key2!==key){for(var j=0;j<all.length;j++){if(normalizeProductKey(all[j])===key2)return{name:all[j],kind:'exact'}}}
+ var pk=phoneticKey(spoken);var phon=all.filter(function(p){return phoneticKey(p)===pk});
+ if(phon.length===1)return{name:phon[0],kind:'phonetic'};
+ var best='',bestDist=99,secondDist=99;
+ for(var k=0;k<all.length;k++){var d=Math.min(productEditDistance(key,normalizeProductKey(all[k])),productEditDistance(pk,phoneticKey(all[k])));if(d<bestDist){secondDist=bestDist;bestDist=d;best=all[k]}else if(d<secondDist){secondDist=d}}
+ var maxDist=key.length<=4?1:(key.length<=7?2:3);
+ if(best&&bestDist<=maxDist&&bestDist<secondDist)return{name:best,kind:'fuzzy'};
+ return{name:'',kind:'none'};
+}
+function askVoiceQuestion(item,store){
+ voicePendingQuestion={item:item,storeId:store?store.id:''};
+ voiceCapturing=true;micCommandDeadline=Date.now()+45000;
+ var b=document.getElementById('micBtn');if(b)b.classList.add('capturing');
+ var vb=document.getElementById('voiceMicBtn');if(vb)vb.classList.add('listening');
+ addVoiceBubble('app','Bedoelde je: '+item+' bij '+store.name+'?',false,'question');
+ setVoiceChatStatus('Luisteren…',true);museTyping();
+ if(isListening&&!micRecognitionActive&&!micPausedForAudio)scheduleMicRestart(350);
+}
+function voiceStopWord(text){return /\b(stop|stoppen|klaar)\b/.test(String(text||'').toLowerCase())}
 function handleVoice(raw,opts){
  opts=opts||{};
  const original=String(raw||'').trim();const text=original.toLowerCase();if(!text)return;
- if(/^(stop|stoppen|klaar)[.!?]*$/.test(text)||(/\bstop\b/.test(text)&&voiceTriggerIndex(text)<0&&!voiceCapturing)){cancelMicPendingSentence();voiceCapturing=false;stopMic();return}
+ if(voiceStopWord(text)){addVoiceBubble('user',original);cancelMicPendingSentence();voicePendingQuestion=null;voiceCapturing=false;stopMic();return}
+ if(voicePendingQuestion&&voiceTriggerIndex(text)<0){
+  var _pq=voicePendingQuestion;var _pst=visibleStores().find(function(x){return x.id===_pq.storeId});
+  addVoiceBubble('user',original);
+  if(/\b(intypen|typen|typ)\b/.test(text)){showVoiceTypeRow(_pq.item,_pst||fallbackVoiceStore());return}
+  if(/^(nee|neen|nope|niet)\b/.test(text)){voicePendingQuestion=null;voiceCapturing=false;micCommandDeadline=0;addVoiceBubble('app','Oké, opnieuw.');setVoiceChatStatus('Wacht op “zet”…',true);return}
+  var _itemKey=normalizeProductKey(_pq.item),_textKey=normalizeProductKey(text);
+  if(/^(ja|jawel|yes|klopt|goed|doe maar)\b/.test(text)||(_itemKey&&_textKey.indexOf(_itemKey)>=0)){
+   voicePendingQuestion=null;if(_pst){addVoiceSuccess(_pq.item,_pst);return}
+  }
+  addVoiceBubble('app','Bedoelde je: '+_pq.item+' bij '+(_pst?_pst.name:'')+'?',false,'question');return;
+ }
+ if(voicePendingQuestion&&voiceTriggerIndex(text)>=0)voicePendingQuestion=null;
  const _tm=voiceTriggerMatch(text);const idx=_tm?_tm.index:-1;
  if(idx<0){
   /* Vervolg binnen het +1s-venster ("bij de aldi" na een pauze):
@@ -2495,7 +2569,7 @@ function handleVoice(raw,opts){
  if(ex&&ex.rest){st=ensureStoreByName(ex.storeName,true);if(st)cmdForItem=ex.rest}
  if(!st)st=findStoreByText(cmdText);
  const spokenItem=cleanItem(cmdForItem,st);
- const item=spokenItem?(findCatalogProduct(spokenItem)||spokenItem):'';
+ const _match=spokenItem?voiceProductMatch(spokenItem):{name:'',kind:'none'};const item=_match.name||spokenItem;const _misheardList=/\b(lees|leest|liest|lijts|leis)\b/.test(text);
  /* Onvolledige zin (geen winkel in de zin, of product niet plausibel):
     eerst het +1s-venster afwachten voor een vervolg na een pauze.
     Pas daarna bestaande stroom: open/laatste winkel of typrij. */
@@ -2521,8 +2595,10 @@ function handleVoice(raw,opts){
   showVoiceTypeRow(item,null);
   return;
  }
+ if(_match.kind==='fuzzy'||_match.kind==='none'||_misheardList){askVoiceQuestion(item,st);return}
  addVoiceSuccess(item,st);
 }
+window.__slVoice={handle:handleVoice,pending:function(){return voicePendingQuestion},stores:function(){return stores},listening:function(){return isListening},setListening:function(v){isListening=!!v;voiceChatClosed=!v}};
 var micRestartTimer=null,micInterim='',micLastHandled='',micLastAt=0,micStartedOnce=false;
 var micWatchdogTimer=null,micLastActivity=0;
 function micActivity(){micLastActivity=Date.now()}
@@ -2558,7 +2634,7 @@ function startMicWatchdog(){clearInterval(micWatchdogTimer);micActivity();
  },1000)}
 function stopMicWatchdog(){clearInterval(micWatchdogTimer)}
 function isIOSDevice(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
-function stopMic(){var wasListening=isListening;isListening=false;cancelMicPendingSentence();micSharpUntil=0;micSessionGen++;micAutoOffPending=false;micRecognitionActive=false;micRestartPending=false;micQuestionAt=0;micCommandDeadline=0;voiceCapturing=false;micInterim='';hideVoiceTypeRow();micPausedForAudio=false;stopMicWatchdog();stopFeedbackAudio();clearVoiceInterim();clearTimeout(micRestartTimer);micRestartTimer=null;closeVoiceChat();setVoiceChatStatus('Spraak uit',false);document.getElementById('micBtn').classList.remove('listening');try{if(recognition)recognition.stop()}catch(e){}if(wasListening)showToast('Microfoon uit')}
+function stopMic(){var wasListening=isListening;isListening=false;voicePendingQuestion=null;cancelMicPendingSentence();micSharpUntil=0;micSessionGen++;micAutoOffPending=false;micRecognitionActive=false;micRestartPending=false;micQuestionAt=0;micCommandDeadline=0;voiceCapturing=false;micInterim='';hideVoiceTypeRow();micPausedForAudio=false;stopMicWatchdog();stopFeedbackAudio();clearVoiceInterim();clearTimeout(micRestartTimer);micRestartTimer=null;closeVoiceChat();setVoiceChatStatus('Spraak uit',false);document.getElementById('micBtn').classList.remove('listening');var _vmb=document.getElementById('voiceMicBtn');if(_vmb)_vmb.classList.remove('listening');try{if(recognition)recognition.stop()}catch(e){}if(wasListening)showToast('Microfoon uit')}
 function handleVoiceOnce(t){var now=Date.now();if(t===micLastHandled&&now-micLastAt<4000)return;micLastHandled=t;micLastAt=now;handleVoice(t)}
 function startRecognition(){
  if(micAutoOffPending||micRecognitionActive)return;
@@ -2572,15 +2648,13 @@ function startRecognition(){
  recognition.continuous=!isIOSDevice();recognition.interimResults=true;
  try{recognition.maxAlternatives=3}catch(e){}
  micInterim='';
- recognition.onstart=function(){if(gen!==micSessionGen)return;micRecognitionActive=true;micSessionEventAt=Date.now();if(!isListening||voiceChatClosed)return;micBtn.classList.add('listening');setVoiceChatStatus(micCommandRunning()?micQuestionStatus():'Wacht op “zet”…',true);micStartedOnce=true};
- function pickAlt(r){var best=(r[0]&&r[0].transcript)||'',bs=-1;for(var j=0;j<r.length;j++){var t=(r[j]&&r[j].transcript)||'';var sc=0;if(voiceTriggerIndex(t)>=0)sc+=4;if(/\bstop(pen)?\b/i.test(t))sc+=2;if(sc>bs){bs=sc;best=t}}return best}
+ recognition.onstart=function(){if(gen!==micSessionGen)return;micRecognitionActive=true;micSessionEventAt=Date.now();if(!isListening||voiceChatClosed)return;micBtn.classList.add('listening');var _vmb3=document.getElementById('voiceMicBtn');if(_vmb3)_vmb3.classList.add('listening');setVoiceChatStatus(micCommandRunning()?micQuestionStatus():'Wacht op “zet”…',true);micStartedOnce=true};
+ function pickAlt(r){var best=(r[0]&&r[0].transcript)||'',bs=-1;for(var j=0;j<r.length;j++){var t=(r[j]&&r[j].transcript)||'';var sc=0;if(voiceTriggerIndex(t)>=0)sc+=4;if(/\b(stop|stoppen|klaar)\b/i.test(t))sc+=3;if(/^\s*(ja|nee|intypen)\b/i.test(t))sc+=3;if(sc>bs){bs=sc;best=t}}return best}
  recognition.onresult=function(e){if(gen!==micSessionGen)return;micRecognitionActive=true;micSessionEventAt=Date.now();if(!isListening||voiceChatClosed)return;micActivity();micEmptyEnds=0;micErrorStreak=0;micDeadRestarts=0;var finalT='';for(var i=e.resultIndex;i<e.results.length;i++){var r=e.results[i];if(r.isFinal)finalT+=filterEchoTranscript(pickAlt(r));else{var it=filterEchoTranscript(pickAlt(r)||'');var zidx=voiceTriggerIndex(it);
    if(!it.trim()&&(audioPlaying||Date.now()<micEchoUntil)){micInterim='';clearVoiceInterim();continue}
-   if(voiceCapturing&&zidx<0){/* vervolg van dezelfde zin: alleen tonen als hij met zet begon */
-     if(micPendingSentence){micInterim=(micPendingSentence+' '+it.trim()).trim();addVoiceBubble('user',micInterim,true)}
-     else if(/^zet\b/i.test(micInterim)){micInterim=it.trim();if(micInterim)addVoiceBubble('user',micInterim,true)}}
-   else if(zidx>=0){var _zm=voiceTriggerMatch(it);micInterim='zet'+it.slice(zidx+(_zm?_zm.length:3));startVoiceCapture();if(micInterim.trim())addVoiceBubble('user',micInterim.trim(),true)}
-   else{if(/\bstop(pen)?\b/i.test(it)){stopMic();return}micInterim=''}}}
+   if(voiceStopWord(it)){stopMic();return}
+   if(zidx>=0)startVoiceCapture();
+   micInterim=it.trim();if(micInterim)addVoiceBubble('user',micInterim,true)}}
   if(finalT.trim()){micInterim='';handleVoiceOnce(finalT.trim())}};
  recognition.onerror=function(e){if(gen!==micSessionGen)return;micRecognitionActive=false;micSessionEventAt=Date.now();if(!isListening||voiceChatClosed)return;var err=e&&e.error;micErrorStreak++;
   if(err==='not-allowed'||err==='service-not-allowed'){isListening=false;clearTimeout(micRestartTimer);micRestartPending=false;micCommandDeadline=0;micBtn.classList.remove('listening');
@@ -2626,7 +2700,7 @@ try{loadState();render();if(aldiMigrationToast)showToast(aldiMigrationToast)}cat
 bindAutocomplete(document.getElementById('modalItemInput'),document.getElementById('modalSuggestions'));
 bindAutocomplete(document.getElementById('offerInput'),document.getElementById('offerSuggestions'));
 document.getElementById('backBtn').addEventListener('click',()=>{activeStoreId=null;allItemsView=false;render()});document.getElementById('allItemsBtn').addEventListener('click',()=>{allItemsView=true;activeStoreId=null;render();window.scrollTo({top:0})});document.getElementById('allStoreBtn').addEventListener('click',()=>{allStorePanelOpen=!allStorePanelOpen;render()}); document.getElementById('homeBtn').addEventListener('click',()=>{document.querySelectorAll('.modal-backdrop.open').forEach(m=>m.classList.remove('open'));if(typeof closeStoreMenu==='function')closeStoreMenu();activeStoreId=null;allItemsView=false;render();window.scrollTo({top:0,behavior:'smooth'})});
-document.getElementById('micBtn').addEventListener('click',toggleMic);document.getElementById('voiceChatClose').addEventListener('click',function(){stopMic()});var _mst=document.getElementById('micStayToggle');if(_mst)_mst.addEventListener('click',toggleMicStay);updateMicStayToggle();bindVoiceType();
+document.getElementById('micBtn').addEventListener('click',toggleMic);var _vmb2=document.getElementById('voiceMicBtn');if(_vmb2)_vmb2.addEventListener('click',function(){if(isListening)stopMic();else toggleMic()});var _vto=document.getElementById('voiceTypeOpenBtn');if(_vto)_vto.addEventListener('click',function(){var _st=voicePendingQuestion?visibleStores().find(function(x){return x.id===voicePendingQuestion.storeId}):fallbackVoiceStore();showVoiceTypeRow(voicePendingQuestion?voicePendingQuestion.item:'',_st)});document.getElementById('voiceChatClose').addEventListener('click',function(){stopMic()});var _mst=document.getElementById('micStayToggle');if(_mst)_mst.addEventListener('click',toggleMicStay);updateMicStayToggle();bindVoiceType();
 const modal=document.getElementById('addItemModal'),sel=document.getElementById('modalStoreSelect'),mItem=document.getElementById('modalItemInput');
 window.openAddModal=function(prefill){sel.innerHTML='';visibleStores().forEach(s=>{const o=document.createElement('option');o.value=s.id;o.textContent=s.name;if(activeStoreId&&s.id===activeStoreId)o.selected=true;sel.appendChild(o)});mItem.value=prefill||'';showTop1000(false);modal.classList.add('open');refreshCatalogInfo();setTimeout(()=>mItem.focus(),50)};
 document.getElementById('headerAddBtn').addEventListener('click',()=>openAddModal(''));
@@ -2917,7 +2991,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=114',{updateViaCache:'none'}).catch(function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=116',{updateViaCache:'none'}).catch(function(){})})}
 (function(){var standalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
 var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 if(isIOS&&!standalone){var h=document.getElementById('installHint');if(h)h.style.display='block'}})();
