@@ -350,7 +350,15 @@ button:active{transform:scale(.96)}
 .fd-card .fd-tile{position:absolute;inset:0;display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;font-size:13px;font-weight:bold;color:#cbd5e1;text-align:center;padding:8px;background:#1e293b}
 .fd-card .fd-spin{font-size:26px;animation:fdspin 1.2s linear infinite}
 @keyframes fdspin{to{transform:rotate(360deg)}}
-.fd-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;background:#1e3a5f}
+.fd-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;background:#1e3a5f}
+.fd-card .fd-tile .fd-tile-nm{font-size:20px;font-weight:900;color:#fff;line-height:1.15}
+.fd-card .fd-tile .fd-tile-when{font-size:13px;font-weight:700;color:#93c5fd}
+#fd-pagestate{display:none;position:absolute;inset:0;z-index:5;flex-direction:column;gap:14px;align-items:center;justify-content:center;text-align:center;padding:24px;background:#0b1220;color:#fff}
+#fd-pagestate .fd-ps-icon{font-size:44px}
+#fd-pagestate .fd-ps-msg{font-size:18px;font-weight:800;line-height:1.4;max-width:340px}
+#fd-pagestate .fd-ps-btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+#fd-pagestate button{background:#2563eb;color:#fff;border:0;border-radius:999px;padding:14px 20px;font-size:16px;font-weight:800;cursor:pointer}
+#fd-pagestate button.fd-ps-grey{background:#334155}
 .fd-card .fd-nm{font-weight:bold;font-size:15px;margin-top:6px}
 .fd-card .fd-st{font-size:11px;color:#93c5fd}
 .fd-shoprow{display:flex;align-items:center;gap:12px;background:#16233f;border-radius:12px;padding:14px 12px;margin:7px 0;font-size:16px;cursor:pointer}
@@ -436,7 +444,7 @@ button:active{transform:scale(.96)}
 <div id="allItemsList" class="items-list"></div>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.45 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.46 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
@@ -564,7 +572,7 @@ button:active{transform:scale(.96)}
 <div id="fd-viewer">
  <div id="fd-vbar"><button onclick="fdCloseViewer()">✕</button><div class="fd-t" id="fd-vtitle"></div>
  <button onclick="fdGoPage(-1)">◀</button><span id="fd-pageno"></span><button onclick="fdGoPage(1)">▶</button></div>
- <div id="fd-stage"><img id="fd-pageimg" alt="Folderpagina"><div id="fd-hotspot"></div><div id="fd-marker"></div></div>
+ <div id="fd-stage"><img id="fd-pageimg" alt="Folderpagina"><div id="fd-hotspot"></div><div id="fd-marker"></div><div id="fd-pagestate"><div class="fd-ps-icon" id="fd-ps-icon">⏳</div><div class="fd-ps-msg" id="fd-ps-msg">Folderpagina laden…</div><div class="fd-ps-btns" id="fd-ps-btns" style="display:none"><button type="button" onclick="fdRetryPage()">Opnieuw proberen</button><button type="button" class="fd-ps-grey" onclick="fdCloseViewer()">Terug naar folders</button></div></div></div>
  <div id="fd-addbar"><div class="fd-nm" id="fd-addname"></div><button onclick="fdAddHighlighted()">+ Op lijst</button><button class="fd-x" onclick="fdClearHighlight()">✕</button></div>
  <div id="fd-hint">Veeg om te bladeren • tik op productplaatje = meteen op je Shopping List • knijp = inzoomen</div>
 </div>
@@ -2596,7 +2604,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=106',{updateViaCache:'none'}).catch(function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=107',{updateViaCache:'none'}).catch(function(){})})}
 (function(){var standalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
 var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 if(isIOS&&!standalone){var h=document.getElementById('installHint');if(h)h.style.display='block'}})();
@@ -2809,19 +2817,34 @@ function parseFlyerData(html){
  }
  return null;
 }
-function parseFolder(html){
+/* v7.46: alleen echte folderpagina's. Een geraden week-URL die nog niet
+   bestaat geeft bij de bron een generieke/verlopen pagina met het
+   FolderAanbod-logo (blauw vlak, afgesneden "erAa") en winkel-logo's;
+   die werden als cover/pagina's geaccepteerd -> zwarte viewer. */
+function fdBadImg(src){
+ if(!src)return true;
+ var p=src.toLowerCase();
+ if(p.indexOf('/flyers/')<0)return true; // winkel-logo's staan onder /stores/
+ if(/logo|placeholder|banner|og[-_]?image|default|no[-_]?image|folderaanbod|onlyfolders[-_]?logo/.test(p.split('/flyers/')[1]||''))return true;
+ return false;
+}
+function parseFolder(html,shop){
  if(!html)return null;
+ var fd0=parseFlyerData(html);
+ if(!fd0&&/(flyer you were looking for has expired|folder die je zocht is verlopen|deze folder is verlopen|page not found|pagina niet gevonden)/i.test(html))return null;
  var imgRe=/<img[^>]*>/gi,m,imgs=[];
  while((m=imgRe.exec(html))){
    var tag=m[0],sm=tag.match(/(?:src|data-src)=["']([^"']+)["']/i);
    if(!sm)continue;
    var src=decode(sm[1]);
-   if(src.indexOf("onlyfolders")<0&&src.indexOf("/flyers/")<0)continue;
+   if(fdBadImg(src))continue;
    // srcset is AVIF: dat decodeert de WebView op Roberts toestel niet.
    // Cover/pagina altijd de WebP-src gebruiken.
    var best=src,thumb=src;
    imgs.push({src:best,thumb:thumb,at:m.index,end:imgRe.lastIndex});
  }
+ if(shop&&shop.slug){var mine=imgs.filter(function(im){return im.src.toLowerCase().indexOf('/flyers/'+shop.slug+'/')>=0;});
+   if(mine.length)imgs=mine;else if(!fd0)return null;}
  var seen={},pages=[];
  imgs.forEach(function(im,i){
    var file=im.src.split("/").pop();
@@ -2846,7 +2869,7 @@ function parseFolder(html){
      if(pg&&fp.hotspots)pg.hotspots=pg.hotspots.concat(fp.hotspots);
    });});
  }
- return pages.length>=2?pages:null;
+ return pages.length>=1?pages:null; // ook 1-pagina folders (bv. Scapino) zijn echt
 }
 var fullCache={},fetchInFlight={};
 var MONTHS={januari:0,februari:1,maart:2,april:3,mei:4,juni:5,juli:6,augustus:7,september:8,oktober:9,november:10,december:11};
@@ -2925,7 +2948,7 @@ function fallbackUrls(shop){
 }
 function fetchCandidate(shop,u){
  return fetchText(u.url,15000).then(function(html){
-   var pages=parseFolder(html);
+   var pages=parseFolder(html,shop);
    if(!pages)return null;
    var valid=parseValidity(html)||inferValid(u.week,u.year);
    return {day:new Date().toDateString(),week:u.week,year:u.year,url:u.url,pages:pages,
@@ -3019,10 +3042,25 @@ function cardFor(s,variant){
  if(a&&variant==="next"&&a.start)when="vanaf "+fmtDate(a.start);
  else if(a&&a.end)when="t/m "+fmtDate(a.end);
  else if(a&&a.week)when="week "+a.week;
+ if(cover&&fdBadImg(cover))cover=""; // oude gecachte logo-cover nooit meer tonen
+ var tileWhen=(variant==="next"&&a&&a.start)?("Folder vanaf "+fmtDate(a.start)):(when?("Folder "+when):"Folder");
  var card=document.createElement("button");card.className="fd-card";
- card.innerHTML='<div class="fd-cover"><div class="fd-tile"><span class="fd-spin">⏳</span>voorkant laden…</div>'+
-   (cover?'<img decoding="async" fetchpriority="high" alt="Voorkant '+s.name+'" src="'+cover+'" onload="this.previousElementSibling.style.display=\'none\'" onerror="var n=+(this.dataset.r||0);if(n<3){this.dataset.r=n+1;var u=this.src.split(\'?\')[0];this.src=u+\'?v16=\'+(n+1);}else this.remove()">':'')+'</div>'+
+ card.innerHTML='<div class="fd-cover"><div class="fd-tile"><span>📰</span><span class="fd-tile-nm">'+s.name+'</span><span class="fd-tile-when">'+tileWhen+'</span></div>'+
+   (cover?'<img decoding="async" fetchpriority="high" alt="Voorkant '+s.name+'" src="'+cover+'">':'')+'</div>'+
    '<div class="fd-nm">'+s.name+'</div><div class="fd-st">'+when+'</div>';
+ var cimg=card.querySelector("img");
+ if(cimg){
+   cimg.onload=function(){
+     // Logo/banner/placeholder is breed of piepklein: dan naamtegel laten staan.
+     if(!cimg.naturalWidth||!cimg.naturalHeight||cimg.naturalWidth>cimg.naturalHeight*1.6||cimg.naturalWidth<80){cimg.remove();return;}
+     cimg.previousElementSibling.style.display="none";
+   };
+   cimg.onerror=function(){
+     var n=+(cimg.dataset.r||0);
+     if(n<2){cimg.dataset.r=n+1;cimg.src=cover.split("?")[0]+"?v46="+(n+1);}
+     else cimg.remove(); // naamtegel blijft zichtbaar
+   };
+ }
  card.onclick=function(){openFolder(s,0,variant);};
  return card;
 }
@@ -3075,7 +3113,8 @@ function refreshAll(){
  var tasks=[];
  order.forEach(function(s){
    var m=meta[s.id];
-   if(!m||!m.checked||Date.now()-m.checked>staleMs||(!m.cur&&!m.next))
+   var badCover=m&&((m.cur&&fdBadImg(m.cur.cover))||(m.next&&fdBadImg(m.next.cover)));
+   if(!m||!m.checked||Date.now()-m.checked>staleMs||(!m.cur&&!m.next)||badCover)
      tasks.push(function(){return discoverShop(s).then(function(){render();});});
  });
  pool(tasks,8);
@@ -3086,7 +3125,7 @@ var highlight=null; // {pageIdx,rect:{left,top,width,height},headline,shopName}
 function openFolder(shop,gotoPage,variant,opts){
  toast("Folder laden…");
  fetchFolder(shop,variant||"cur").then(function(data){
-   if(!data){toast("Geen folder gevonden voor "+shop.name);return;}
+   if(!data||!data.pages||!data.pages.length){toast("Deze folder is nog niet beschikbaar bij de bron");return;}
    cur={shop:shop,data:data};
    pageIdx=Math.max(0,Math.min(gotoPage||0,data.pages.length-1));
    highlight=(opts&&opts.highlight)?opts.highlight:null;
@@ -3094,7 +3133,7 @@ function openFolder(shop,gotoPage,variant,opts){
    showPage();render();loadRetailerProducts(shop);warmOcr();
  });
 }
-function closeViewer(){document.getElementById("fd-viewer").style.display="none";highlight=null;updateHighlight();}
+function closeViewer(){clearTimeout(pageLoadTimer);pageState(null);document.getElementById("fd-viewer").style.display="none";highlight=null;updateHighlight();}
 function clearHighlight(){highlight=null;updateHighlight();}
 function addHighlighted(){
  if(!highlight||!cur)return;
@@ -3117,14 +3156,50 @@ function updateHighlight(){
  document.getElementById("fd-addname").textContent=highlight.headline+(highlight.detail?" — "+highlight.detail:"");
  bar.style.display="flex";
 }
+var pageLoadTimer=null,pageRetry=0;
+function pageState(icon,msg,buttons){
+ var box=document.getElementById("fd-pagestate");if(!box)return;
+ if(!msg){box.style.display="none";return;}
+ document.getElementById("fd-ps-icon").textContent=icon;
+ document.getElementById("fd-ps-msg").textContent=msg;
+ document.getElementById("fd-ps-btns").style.display=buttons?"flex":"none";
+ box.style.display="flex";
+}
+function pageFailed(){
+ var p=cur&&cur.data.pages[pageIdx];
+ // Eerst thumbnail-variant proberen, daarna eerlijke melding (nooit zwart).
+ if(p&&pageRetry===0&&p.thumb&&p.thumb!==p.img){pageRetry=1;loadPageImg(p.thumb);return;}
+ if(p&&pageRetry<2){pageRetry=2;loadPageImg(p.img.split("?")[0]+"?v46=1");return;}
+ var fut=cur&&cur.data.valid&&cur.data.valid.start>todayIso();
+ pageState("📰",fut?"Deze folderpagina is nog niet beschikbaar bij de bron.":"Pagina laden mislukt.",true);
+}
+function loadPageImg(src){
+ var img=document.getElementById("fd-pageimg");
+ pageState("⏳","Folderpagina laden…",false);
+ img.style.visibility="hidden";
+ clearTimeout(pageLoadTimer);
+ pageLoadTimer=setTimeout(function(){if(img.style.visibility==="hidden")pageFailed();},15000);
+ img.onload=function(){
+   clearTimeout(pageLoadTimer);
+   if(!img.naturalWidth||!img.naturalHeight){pageFailed();return;}
+   img.style.visibility="visible";pageState(null);updateHighlight();
+ };
+ img.onerror=function(){clearTimeout(pageLoadTimer);pageFailed();};
+ img.src=src;
+}
+function retryPage(){pageRetry=0;if(cur)loadPageImg(cur.data.pages[pageIdx].img);}
 function showPage(){
- var p=cur.data.pages[pageIdx],img=document.getElementById("fd-pageimg");
- resetZoom();img.onload=function(){updateHighlight();};img.src=p.img;
+ var p=cur.data.pages[pageIdx];
+ resetZoom();pageRetry=0;
  document.getElementById("fd-vtitle").textContent=cur.shop.name+" folder week "+cur.data.week;
  document.getElementById("fd-pageno").textContent=(pageIdx+1)+" / "+cur.data.pages.length;
+ if(!p||!p.img||fdBadImg(p.img)){
+   var fut=cur.data.valid&&cur.data.valid.start>todayIso();
+   pageState("📰",fut?"Deze folderpagina is nog niet beschikbaar bij de bron.":"Pagina laden mislukt.",true);
+ }else loadPageImg(p.img);
  updateHighlight();
  requestAnimationFrame(updateHighlight);
- [-1,1,2].forEach(function(d){var n=cur.data.pages[pageIdx+d];if(n){var pre=new Image();pre.src=n.img;}});
+ [-1,1,2].forEach(function(d){var n=cur.data.pages[pageIdx+d];if(n&&!fdBadImg(n.img)){var pre=new Image();pre.src=n.img;}});
 }
 function goPage(d){var n=pageIdx+d;if(n<0||n>=cur.data.pages.length)return;pageIdx=n;showPage();}
 var scale=1,tx=0,ty=0;
@@ -4169,6 +4244,7 @@ window.fdSearchArticles=searchArticles;
 window.fdAddWatch=addWatch;
 window.fdCloseViewer=closeViewer;
 window.fdGoPage=goPage;
+window.fdRetryPage=retryPage;
 window.fdAddHighlighted=addHighlighted;
 window.fdClearHighlight=clearHighlight;
 window.fdToastAction=toastActionClick;
