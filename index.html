@@ -576,7 +576,7 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
 <div class="bottom-spacer" aria-hidden="true"></div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.75 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.76 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
@@ -2400,7 +2400,7 @@ row.appendChild(left);row.appendChild(del);attachItemLongPress(row,item,store);l
 
 /* v6.3: winkel noemen die nog niet in de lijst staat = automatisch toevoegen,
    met logo/huisstijl (bv. Spar groen + favicon) en sync via saveState. */
-const CANONICAL_STORES={albertheijn:'Albert Heijn',ah:'Albert Heijn',appie:'Albert Heijn',aldi:'Aldi Nederland',aldinederland:'Aldi Nederland',lidl:'Lidl',jumbo:'Jumbo',plus:'Plus',dirk:'Dirk',spar:'Spar',coop:'Coop',hoogvliet:'Hoogvliet',vomar:'Vomar',dekamarkt:'DekaMarkt',deka:'DekaMarkt',nettorama:'Nettorama',netto:'Nettorama',action:'Action',kruidvat:'Kruidvat',etos:'Etos',hema:'HEMA',ekoplaza:'Ekoplaza',picnic:'Picnic',boni:'Boni',poiesz:'Poiesz',janlinders:'Jan Linders',gallgall:'Gall & Gall',gall:'Gall & Gall',blokker:'Blokker',xenos:'Xenos',wibra:'Wibra',zeeman:'Zeeman',ikea:'IKEA',mediamarkt:'MediaMarkt',coolblue:'Coolblue',bol:'bol',bolcom:'bol',decathlon:'Decathlon',gamma:'Gamma',praxis:'Praxis',karwei:'Karwei',hornbach:'Hornbach',intratuin:'Intratuin',welkoop:'Welkoop',jysk:'JYSK',kwantum:'Kwantum',leenbakker:'Leen Bakker',douglas:'Douglas',trekpleister:'Trekpleister',bruna:'Bruna',primera:'Primera',primark:'Primark',amazon:'Amazon',petsplace:'Pets Place',amazingoriental:'Amazing Oriental',dagwinkel:'Dagwinkel',boonsmarkt:"Boon's Markt",boons:"Boon's Markt",mitra:'Mitra'};
+const CANONICAL_STORES={albertheijn:'Albert Heijn',ah:'Albert Heijn',appie:'Albert Heijn',aldi:'Aldi Nederland',aldinederland:'Aldi Nederland',lidl:'Lidl',jumbo:'Jumbo',plus:'Plus',dirk:'Dirk',spar:'Spar',coop:'Coop',hoogvliet:'Hoogvliet',vomar:'Vomar',dekamarkt:'DekaMarkt',deka:'DekaMarkt',nettorama:'Nettorama',netto:'Nettorama',action:'Action',kruidvat:'Kruidvat',etos:'Etos',hema:'HEMA',ekoplaza:'Ekoplaza',picnic:'Picnic',boni:'Boni',poiesz:'Poiesz',janlinders:'Jan Linders',gallgall:'Gall & Gall',gall:'Gall & Gall',blokker:'Blokker',xenos:'Xenos',wibra:'Wibra',zeeman:'Zeeman',ikea:'IKEA',mediamarkt:'MediaMarkt',coolblue:'Coolblue',bol:'bol.com',bolcom:'bol.com',decathlon:'Decathlon',gamma:'Gamma',praxis:'Praxis',karwei:'Karwei',hornbach:'Hornbach',intratuin:'Intratuin',welkoop:'Welkoop',jysk:'JYSK',kwantum:'Kwantum',leenbakker:'Leen Bakker',douglas:'Douglas',trekpleister:'Trekpleister',bruna:'Bruna',primera:'Primera',primark:'Primark',amazon:'Amazon',petsplace:'Pets Place',amazingoriental:'Amazing Oriental',dagwinkel:'Dagwinkel',boonsmarkt:"Boon's Markt",boons:"Boon's Markt",mitra:'Mitra',mediamark:'MediaMarkt',expert:'Expert',bcc:'BCC',alternate:'Alternate',azerty:'Azerty',megekko:'Megekko',mycom:'MyCom',paradigit:'Paradigit',saturn:'MediaMarkt',casa:'Casa',hollandbarrett:'Holland & Barrett',holland:'Holland & Barrett',intersport:'Intersport',perry:'Perry Sport',perrysport:'Perry Sport',scapino:'Scapino',vanharen:'vanHaren',bristol:'Bristol',hubo:'Hubo',bouwhof:'Bouwhof',tuincentrum:'Tuincentrum',maxizoo:'Maxi Zoo',jumper:'Jumper',zalando:'Zalando',wehkamp:'Wehkamp',otto:'OTTO',fonq:'fonQ',vidaxl:'vidaXL',makro:'Makro',sligro:'Sligro',hanos:'Hanos',aldiduitsland:'Aldi Duitsland',budgetfood:'Budget Food',vomar:'Vomar',nettorama:'Nettorama',dekamarkt:'DekaMarkt',hoogvliet:'Hoogvliet',ekoplaza:'Ekoplaza',picnic:'Picnic',action:'Action',kruidvat:'Kruidvat',hema:'HEMA',ikea:'IKEA',gamma:'Gamma',praxis:'Praxis',blokker:'Blokker'};
 function cleanSpokenStoreName(raw){
  let n=String(raw||'').toLowerCase().replace(/[.!?]+$/,'').trim();
  n=n.replace(/^(bij|in|van|naar)\s+(de\s+|het\s+|een\s+)?/,'').replace(/^(de|het|een)\s+/,'');
@@ -2477,7 +2477,7 @@ c=c.replace(new RegExp('\\b'+esc+'\\b','g'),' ');
 if(n==='albert heijn')c=c.replace(/\b(?:bij|in|van|naar)?\s*(?:de\s+)?(?:ah|appie)\b/g,' ');
 if(isAldiNederlandStoreName(store.name))c=c.replace(/\b(?:bij|in|van|naar)?\s*(?:de\s+)?aldi(?:\s+nederland)?\b/g,' ')}
 c=stripTrailingVoiceVerb(c);
-c=c.replace(/^(?:de|het)\s+/,'').replace(/\s+(?:de|het)$/,'');
+c=c.replace(/^(?:de|het|een)\s+/,'').replace(/\s+(?:de|het)$/,'');
 c=c.replace(/[.!?]+$/,'').replace(/\s+/g,' ').trim();
 return c?c.charAt(0).toUpperCase()+c.slice(1):'';
 }
@@ -2740,8 +2740,13 @@ function askVoiceChoice(item,alt,store,note){
 function askVoiceStoreQuestion(item,alt,matchKind,spokenStore,proposal,misheard){
  askVoicePending({item:item,altItem:alt||'',matchKind:matchKind,misheard:!!misheard,spokenStore:spokenStore||'',proposalStoreName:proposal?proposal.name:'',storeId:proposal?proposal.id:'',kind:'store'});
 }
-function finishVoiceWithStore(item,alt,matchKind,store,misheard,note){
+function finishVoiceWithStore(item,alt,matchKind,store,misheard,note,explicit){
  if(matchKind==='ambiguous'&&alt){askVoiceChoice(item,alt,store,note);return}
+ /* v7.76: expliciet product+winkel = gewoon doen, direct Gedaan.
+    Geen commentaar dat product niet bij winkel past, geen
+    bevestigingsvraag. Alleen echte twijfel (ambiguous/fuzzy
+    klankverwarring of misheard lijstwoord) vraagt door. */
+ if(explicit&&matchKind==='none'&&!misheard){addVoiceSuccess(item,store,note);return}
  if(matchKind==='fuzzy'||matchKind==='none'||misheard){askVoiceQuestion(item,store,note);return}
  addVoiceSuccess(item,store,note);
 }
@@ -3221,9 +3226,9 @@ function handleVoice(raw,opts){
    if(/^(nee|neen|nope|niet)\b/.test(text)){if(voiceNeeCorrection(original))return;voiceNeeWait(_pq);return}
    var _named=findStoreByText(text);
    if(!_named){var _kn=knownVoiceStoreNames().find(function(n){return normalizeProductKey(text).indexOf(normalizeProductKey(n))>=0});if(_kn){var _wasThere=visibleStores().some(function(x){return normStoreName(x.name)===normStoreName(_kn)});_named=ensureStoreByName(_kn,true);if(!_wasThere)_named._slAddedNote=_named.name+' toegevoegd aan je winkels ✓'}}
-   if(_named){voicePendingQuestion=null;finishVoiceWithStore(_pq.item,_pq.altItem,_pq.matchKind,_named,_pq.misheard,_named._slAddedNote||'');return}
+   if(_named){voicePendingQuestion=null;finishVoiceWithStore(_pq.item,_pq.altItem,_pq.matchKind,_named,_pq.misheard,_named._slAddedNote||'',true);return}
    if(/^(ja|jawel|yes|klopt|goed|doe maar)\b/.test(text)){
-    if(_pq.spokenStore){var _eigen2=ensureStoreByName(_pq.spokenStore,true);voicePendingQuestion=null;finishVoiceWithStore(_pq.item,_pq.altItem,_pq.matchKind,_eigen2,_pq.misheard,_eigen2.name+' toegevoegd aan je winkels ✓');return}
+    if(_pq.spokenStore){var _eigen2=ensureStoreByName(_pq.spokenStore,true);voicePendingQuestion=null;finishVoiceWithStore(_pq.item,_pq.altItem,_pq.matchKind,_eigen2,_pq.misheard,_eigen2.name+' toegevoegd aan je winkels ✓',true);return}
     if(_pst){voicePendingQuestion=null;finishVoiceWithStore(_pq.item,_pq.altItem,_pq.matchKind,_pst,_pq.misheard);return}}
    addVoiceBubble('app',voiceQuestionText(_pq),false,'question');setMuseState('question');return;
   }
@@ -3288,7 +3293,7 @@ function handleVoice(raw,opts){
   voiceNotUnderstood(original,{storeId:st?st.id:''});
   return;
  }
- finishVoiceWithStore(item,_match.alt,_match.kind,st,_misheardList,_storeNote);
+ finishVoiceWithStore(item,_match.alt,_match.kind,st,_misheardList,_storeNote,!!(ex&&ex.rest));
 }
 window.__slVoice={handle:handleVoice,cmd:voiceCmdMatch,anyCommand:voiceAnyCommand,findItems:findVoiceItems,layout:function(){return slLayout},wishes:slWishes,muisje:muisjeMatch,match:voiceProductMatch,resolveStore:resolveSpokenStore,pending:function(){return voicePendingQuestion},paused:function(){return voicePaused||glPaused},pauseMatch:voicePauseMatch,resumeMatch:voiceResumeMatch,sentenceComplete:voiceSentenceComplete,combineIncomplete:combineIncomplete,stores:function(){return stores},listening:function(){return isListening},setListening:function(v){isListening=!!v;voiceChatClosed=!v}};
 var micRestartTimer=null,micInterim='',micLastHandled='',micLastAt=0,micStartedOnce=false;
@@ -3443,16 +3448,16 @@ function glInstruction(){
  (glPersoonlijk()?'Persoonlijkheid op dit toestel: warm en speels, plagen mag beide kanten op, maar geen flauwe standaardgrapjes. Compliment alleen als het echt verdiend is. ':'Houd het netjes en beperkt: vriendelijk en behulpzaam, niet te persoonlijk of uitbundig en niet plagen. Geen flauwe standaardgrapjes, compliment alleen als het echt verdiend is. ')+
  'Praat gewoon één-op-één: De gebruiker hoeft geen vaste commando\'s te gebruiken. Versta je het niet of twijfel je, vraag dan door, bijvoorbeeld: Wat bedoelde je dan? Herhaal het nog eens. Verzin niets en beweer nooit dat iets gedaan is voordat het functieresultaat terug is. '+
  'Winkels op het hoofdscherm: '+winkels+'. Noemt de gebruiker expliciet een bekende winkel die daar nog niet staat, bijvoorbeeld Nettorama, gebruik dan gewoon de functie: de app voegt die winkel zelf toe aan de winkels. Verzin zelf nooit een winkel. Is een winkel echt onbekend, dan vraagt de app of hij als eigen winkel aangemaakt moet worden; wacht het ja of nee van de gebruiker af. Aldi betekent Aldi Nederland. '+
- 'Gebruik de functies voor alles op de lijst: toevoegen, verwijderen, verplaatsen, naam veranderen, lijst voorlezen en scherm openen. Bevestig daarna alleen kort met het resultaat, bijvoorbeeld: Gedaan, melk en gehakt staan bij de Vomar. Mislukt het, zeg dat eerlijk. '+
+ 'Voer elke expliciete opdracht gelijk uit met de functie, zonder commentaar vooraf, zonder bevestigingsvraag en zonder te zeggen dat iets niet zomaar kan of dat een product niet bij een winkel past. Noemt de gebruiker product en winkel, bijvoorbeeld een koelkast bij de MediaMarkt, dan gewoon doen. Bevestig daarna alleen kort: Gedaan. Vraag nooit of je verder kunt helpen na een opdracht. Alleen doorvragen bij echte onduidelijkheid, een echt onbekende winkel of na een nee-herhaling. Mislukt het echt, zeg dat eerlijk. '+
  'Zegt de gebruiker nee op je voorstel, doe dan niets en vraag: Wat bedoelde je dan? Herhaal het nog eens. '+
  'Stilte betekent dat de gebruiker nadenkt: vraag dan niet of je verder kunt helpen en herhaal niets, wacht gewoon stil. Zegt hij wacht even, momentje of even denken, zeg dan alleen kort: Oké, ik wacht. Daarna stil blijven tot hij ga verder zegt of een nieuwe zin begint. '+
  (glPersoonlijk()?'Begint de gebruiker met het woord muisje (of mutsje), dan onderschept de app dat zelf als privé-wens aan Muse over de app. Zeg dan helemaal niets, voer niets uit en roep geen functie aan; de app handelt het af en daarna praten jullie live verder. ':'')+
  'Zegt de gebruiker stop, zeg dan kort: Gestopt, tot zo. Gebruik geen naam, behalve de naam die in de begroeting wordt opgegeven; neem nooit aan dat de gebruiker Robert heet.';
 }
 function glTools(){return[{functionDeclarations:[
- {name:'zet_op_lijst',description:'Zet een product echt op de Shopping List bij een bestaande winkel.',parameters:{type:'OBJECT',properties:{product:{type:'STRING'},winkel:{type:'STRING'}},required:['product','winkel']}},
+ {name:'zet_op_lijst',description:'Zet een product echt op de Shopping List bij de genoemde winkel. Bekende winkel wordt automatisch toegevoegd. Gewoon doen, ook als product geen boodschap is.',parameters:{type:'OBJECT',properties:{product:{type:'STRING'},winkel:{type:'STRING'}},required:['product','winkel']}},
  {name:'verwijder_van_lijst',description:'Verwijder een product van de lijst, eventueel bij een winkel.',parameters:{type:'OBJECT',properties:{product:{type:'STRING'},winkel:{type:'STRING'}},required:['product']}},
- {name:'verplaats_product',description:'Verplaats een product naar een andere bestaande winkel.',parameters:{type:'OBJECT',properties:{product:{type:'STRING'},naar_winkel:{type:'STRING'},van_winkel:{type:'STRING'}},required:['product','naar_winkel']}},
+ {name:'verplaats_product',description:'Verplaats een product naar de genoemde winkel. Bekende winkel wordt automatisch toegevoegd.',parameters:{type:'OBJECT',properties:{product:{type:'STRING'},naar_winkel:{type:'STRING'},van_winkel:{type:'STRING'}},required:['product','naar_winkel']}},
  {name:'verander_naam',description:'Verander de naam van een product op de lijst.',parameters:{type:'OBJECT',properties:{product:{type:'STRING'},nieuwe_naam:{type:'STRING'}},required:['product','nieuwe_naam']}},
  {name:'lees_lijst',description:'Lees voor wat er op de lijst staat, eventueel van één winkel.',parameters:{type:'OBJECT',properties:{winkel:{type:'STRING'}}}},
  {name:'open_scherm',description:'Open folders, aanbiedingen, alle boodschappen of een bestaande winkel.',parameters:{type:'OBJECT',properties:{scherm:{type:'STRING'}},required:['scherm']}}
@@ -3507,7 +3512,7 @@ function glActie(naam,args){
    var rs=resolveSpokenStore(winkel);
    if(rs.unknown&&!args._bevestigd){glPendingWinkel={actie:'zet_op_lijst',args:{product:product,winkel:rs.spoken||winkel}};return'Vraag exact: Winkel "'+(rs.spoken||winkel)+'" bestaat niet in de lijst. Zal ik hem als eigen winkel aanmaken? Wacht op ja of nee en roep geen functie aan.'}
    if(rs.unknown){var _eigen3=ensureStoreByName(rs.spoken||winkel,true);rs={store:_eigen3,note:_eigen3.name+' toegevoegd aan je winkels ✓'}}
-   var itemName=match.name||(product.charAt(0).toUpperCase()+product.slice(1));
+   var _prod=product.replace(/^(een|de|het)\s+/i,'');var itemName=(match.kind==='exact'||match.kind==='phonetic')?match.name:(_prod.charAt(0).toUpperCase()+_prod.slice(1));
    if(!addItem(rs.store.id,itemName,'',true))return'Toevoegen lukte niet. Niets bevestigd.';
    var ok=(rs.store.items||[]).some(function(it){return !it.deleted&&normalizeProductKey(it.name)===normalizeProductKey(itemName)});
    if(!ok)return'Toevoegen is niet bevestigd op de lijst.';
