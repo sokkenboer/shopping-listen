@@ -113,9 +113,9 @@ body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px 
 .top1000-group-head{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;background:rgba(37,99,235,.28);border:1px solid rgba(96,165,250,.65);color:#fff;border-radius:14px;padding:11px 13px;font:inherit;font-weight:800;cursor:pointer}
 .top1000-group-head span:last-child{color:#93c5fd;font-size:.85rem;font-weight:700;flex-shrink:0}
 .shop-order-btn{align-self:flex-start}
-.shop-order-arrows{display:flex;gap:8px;flex-shrink:0}
-.shop-order-arrows button{background:#2563eb;color:#fff;border:none;border-radius:999px;width:44px;height:38px;font-size:1.05rem;font-weight:800;cursor:pointer}
-.shop-order-arrows button:disabled{opacity:.35;cursor:default}
+.shop-order-row{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:pan-y;cursor:grab}
+.shop-order-row.dragging{background:#1d4ed8;border-color:#93c5fd;box-shadow:0 10px 28px rgba(0,0,0,.45);position:relative;z-index:5;cursor:grabbing;touch-action:none}
+#shopOrderList.dragging{overflow:hidden}
 /* v7.35: artikel uit Top 1000 naar andere groep, zelfde stijl */
 .move-group-btn{width:100%;text-align:left;background:rgba(37,99,235,.28);border:1px solid rgba(96,165,250,.65);color:#fff;border-radius:14px;padding:13px 15px;font:inherit;font-weight:800;cursor:pointer}
 .move-group-btn.current{background:rgba(37,99,235,.55);border-color:#93c5fd}
@@ -442,7 +442,7 @@ button:active{transform:scale(.96)}
 <div id="allItemsList" class="items-list"></div>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.50 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.51 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
@@ -474,7 +474,7 @@ button:active{transform:scale(.96)}
 </div>
 <div id="shopOrderPanel" class="top1000-panel">
 <div class="add-item-head"><h2 style="font-size:1.1rem">Winkelvolgorde</h2></div>
-<div id="shopOrderStatus" class="reclassify-status">Tik op ↑ of ↓ om een groep te verplaatsen. De volgorde wordt bewaard en gesynchroniseerd.</div>
+<div id="shopOrderStatus" class="reclassify-status">Vasthouden en slepen om te verplaatsen</div>
 <div id="shopOrderList" class="top1000-list"></div>
 <div class="modal-actions"><button id="backFromShopOrderBtn" class="btn-ghost" style="flex:1">Terug</button></div>
 </div>
@@ -806,32 +806,152 @@ function groupRankValue(g){
  if(idx>=0)return idx;
  return 1000;
 }
-function moveGroupInOrder(value,dir){
- const order=normalizedGroupOrder();
- const i=order.indexOf(value),j=i+dir;
- if(i<0||j<0||j>=order.length)return false;
- const tmp=order[i];order[i]=order[j];order[j]=tmp;
- groupOrder=order;groupOrderUpdatedAt=Date.now();
- saveState();renderShopOrderList();render();
+/* v7.51: winkelvolgorde slepen i.p.v. pijltjes (Robert keurde
+   voorbeeld goed). Vasthouden ~350ms pakt de groep op; bewegen
+   voor die tijd is gewoon scrollen. Slepen schuift andere groepen
+   zichtbaar opzij, auto-scroll aan de randen, loslaten bewaart +
+   synct, annuleren herstelt de oude volgorde. */
+var shopOrderDrag=null;
+function shopOrderStatusHint(){
  const st=document.getElementById('shopOrderStatus');
- if(st)st.textContent='Winkelvolgorde bewaard ✓';
- return true;
+ if(st)st.textContent='Vasthouden en slepen om te verplaatsen';
+}
+function saveShopOrderFromDom(list){
+ const order=[];
+ Array.prototype.forEach.call(list.children,function(row){
+  const v=row.getAttribute('data-group');
+  if(v===null)return;
+  order.push(/^\d+$/.test(v)?Number(v):v);
+ });
+ const before=normalizedGroupOrder();
+ if(order.length!==before.length||order.some(function(g,i){return g!==before[i]})){
+  groupOrder=order;groupOrderUpdatedAt=Date.now();
+  saveState();render();
+  const st=document.getElementById('shopOrderStatus');
+  if(st)st.textContent='Winkelvolgorde bewaard ✓';
+  return true;
+ }
+ shopOrderStatusHint();
+ return false;
+}
+function shopOrderDragMove(d,clientY){
+ const list=d.list,lr=list.getBoundingClientRect();
+ d.lastY=clientY;
+ /* Invoegplek: tel rijen (zonder de gesleepte) waarvan het midden
+    boven de vinger ligt, in lijst-coordinaten. */
+ const contentY=clientY-lr.top+list.scrollTop;
+ let idx=0;
+ Array.prototype.forEach.call(list.children,function(row){
+  if(row===d.row)return;
+  const mid=row.offsetTop+row.offsetHeight/2;
+  if(contentY>mid)idx++;
+ });
+ const rows=Array.prototype.slice.call(list.children);
+ const cur=rows.indexOf(d.row);
+ if(idx!==cur){
+  const ref=rows.filter(function(r){return r!==d.row})[idx]||null;
+  list.insertBefore(d.row,ref);
+ }
+ /* Visuele positie volgt de vinger, ook na DOM-verplaatsing en
+    auto-scroll. */
+ const dy=(clientY-d.grabOffsetY)-(lr.top-list.scrollTop+d.row.offsetTop);
+ d.row.style.transform='translateY('+dy+'px) scale(1.02)';
+}
+function shopOrderAutoScroll(d){
+ if(!d||!d.active)return;
+ const list=d.list,lr=list.getBoundingClientRect(),edge=56;
+ let step=0;
+ if(d.lastY<lr.top+edge)step=-Math.max(2,Math.round((lr.top+edge-d.lastY)/4));
+ else if(d.lastY>lr.bottom-edge)step=Math.max(2,Math.round((d.lastY-(lr.bottom-edge))/4));
+ if(step){
+  const before=list.scrollTop;
+  list.scrollTop=Math.max(0,Math.min(list.scrollHeight-list.clientHeight,list.scrollTop+step));
+  if(list.scrollTop!==before)shopOrderDragMove(d,d.lastY);
+ }
+ d.raf=requestAnimationFrame(function(){shopOrderAutoScroll(d)});
+}
+function endShopOrderDrag(d,commit){
+ if(!d)return;
+ if(d.timer)clearTimeout(d.timer);
+ if(d.raf)cancelAnimationFrame(d.raf);
+ document.removeEventListener('touchmove',d.blockTouch,{passive:false});
+ document.removeEventListener('keydown',d.onKey,true);
+ if(shopOrderDrag===d)shopOrderDrag=null;
+ if(!d.active)return;
+ d.active=false;
+ d.row.classList.remove('dragging');
+ d.row.style.transform='';
+ d.list.classList.remove('dragging');
+ if(commit)saveShopOrderFromDom(d.list);
+ else{renderShopOrderList();shopOrderStatusHint();}
+}
+function attachShopOrderDrag(row,list){
+ row.addEventListener('contextmenu',function(e){e.preventDefault()});
+ row.addEventListener('pointerdown',function(e){
+  if(shopOrderDrag)return;
+  if(e.pointerType==='mouse'&&e.button!==0)return;
+  const d={row:row,list:list,active:false,pointerId:e.pointerId,
+   startX:e.clientX,startY:e.clientY,lastY:e.clientY,timer:null,raf:null,
+   grabOffsetY:0,
+   blockTouch:function(ev){if(d.active)ev.preventDefault()},
+   onKey:function(ev){if(ev.key==='Escape')endShopOrderDrag(d,false)}};
+  shopOrderDrag=d;
+  d.timer=setTimeout(function(){
+   if(shopOrderDrag!==d)return;
+   d.active=true;
+   const r=row.getBoundingClientRect();
+   d.grabOffsetY=d.lastY-r.top;
+   row.classList.add('dragging');
+   list.classList.add('dragging');
+   try{row.setPointerCapture(d.pointerId)}catch(err){}
+   try{if(navigator.vibrate)navigator.vibrate(15)}catch(err){}
+   document.addEventListener('touchmove',d.blockTouch,{passive:false});
+   document.addEventListener('keydown',d.onKey,true);
+   shopOrderDragMove(d,d.lastY);
+   d.raf=requestAnimationFrame(function(){shopOrderAutoScroll(d)});
+  },350);
+  const move=function(ev){
+   if(ev.pointerId!==d.pointerId)return;
+   d.lastY=ev.clientY;
+   if(!d.active){
+    if(Math.hypot(ev.clientX-d.startX,ev.clientY-d.startY)>10){
+     cleanup();if(shopOrderDrag===d)shopOrderDrag=null;
+     if(d.timer)clearTimeout(d.timer);
+    }
+    return;
+   }
+   ev.preventDefault();
+   shopOrderDragMove(d,ev.clientY);
+  };
+  const up=function(ev){
+   if(ev.pointerId!==d.pointerId)return;
+   cleanup();endShopOrderDrag(d,true);
+  };
+  const cancel=function(ev){
+   if(ev.pointerId!==d.pointerId)return;
+   cleanup();endShopOrderDrag(d,false);
+  };
+  function cleanup(){
+   row.removeEventListener('pointermove',move);
+   row.removeEventListener('pointerup',up);
+   row.removeEventListener('pointercancel',cancel);
+  }
+  row.addEventListener('pointermove',move);
+  row.addEventListener('pointerup',up);
+  row.addEventListener('pointercancel',cancel);
+ });
 }
 function renderShopOrderList(){
  const list=document.getElementById('shopOrderList');if(!list)return;
+ if(shopOrderDrag&&shopOrderDrag.active)endShopOrderDrag(shopOrderDrag,false);
  const order=normalizedGroupOrder();list.innerHTML='';
- order.forEach((g,idx)=>{
-  const row=document.createElement('div');row.className='top1000-row';
+ order.forEach((g)=>{
+  const row=document.createElement('div');row.className='top1000-row shop-order-row';
+  row.setAttribute('data-group',String(g));
+  row.setAttribute('aria-label',plainGroupName(g)+', vasthouden en slepen om te verplaatsen');
   const n=document.createElement('span');n.textContent=groupNameFor(g);
-  const arrows=document.createElement('span');arrows.className='shop-order-arrows';
-  const up=document.createElement('button');up.type='button';up.textContent='↑';up.disabled=idx===0;
-  up.setAttribute('aria-label',plainGroupName(g)+' omhoog');
-  up.addEventListener('click',()=>moveGroupInOrder(g,-1));
-  const down=document.createElement('button');down.type='button';down.textContent='↓';down.disabled=idx===order.length-1;
-  down.setAttribute('aria-label',plainGroupName(g)+' omlaag');
-  down.addEventListener('click',()=>moveGroupInOrder(g,1));
-  arrows.appendChild(up);arrows.appendChild(down);
-  row.appendChild(n);row.appendChild(arrows);list.appendChild(row);
+  row.appendChild(n);list.appendChild(row);
+  attachShopOrderDrag(row,list);
  });
 }
 function showShopOrder(open){
@@ -2671,7 +2791,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=111',{updateViaCache:'none'}).catch(function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=112',{updateViaCache:'none'}).catch(function(){})})}
 (function(){var standalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
 var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 if(isIOS&&!standalone){var h=document.getElementById('installHint');if(h)h.style.display='block'}})();
@@ -4396,7 +4516,7 @@ setTimeout(function(){if(watch.length&&selected.length)checkWatch();},4000);
 })();
 </script>
 <script>
-/* v7.50: echte schermgeschiedenis voor Android pijltje terug.
+/* v7.51: echte schermgeschiedenis voor Android pijltje terug.
    Elke geopende laag (winkel, Alle boodschappen, Artikel toevoegen,
    Top 1000, verplaatsvenster, suggesties, groep nakijken,
    winkelvolgorde, Folders + folderpagina, Aanbiedingen, Spraak,
@@ -4417,7 +4537,7 @@ setTimeout(function(){if(watch.length&&selected.length)checkWatch();},4000);
    entry zelf. Scannen is native en heeft geen web-laag; het
    resultaat opent Artikel toevoegen als laag. */
 (function(){
- var stack=[],suppressEvents=0,restoring=false,histDepth=0;
+ var stack=[],suppressEvents=0,suppressHash=0,restoring=false,histDepth=0;
  var nativeBack=!!window.AndroidBridge;
  function el(id){return document.getElementById(id)}
  function open(id){var e=el(id);return !!(e&&e.classList&&e.classList.contains('open'))}
@@ -4451,15 +4571,50 @@ setTimeout(function(){if(watch.length&&selected.length)checkWatch();},4000);
   if(open('storeMenu'))parts.push('storemenu');
   return parts.join('|');
  }
+ /* v7.51 (Robert, footer v7.50, Winkelvolgorde): terug sloot de
+    app helemaal, alsof er geen history-entries waren. Entries met
+    dezelfde URL worden op zijn toestel kennelijk niet als echte
+    schermen doorlopen. Daarom krijgt elke laag nu een eigen hash
+    in de URL, uniek per diepte (bv. #sl3-winkelvolgorde), zodat
+    Android/Chrome echt een entry per scherm heeft. Push gebeurt
+    bovendien synchroon in de klik (zie onder), binnen de
+    gebruikersactie, niet pas in een rAF/timeout erna. */
+ function layerName(sig){
+  if(sig==='home')return 'home';
+  if(/(^|\|)add:order$/.test(sig))return 'winkelvolgorde';
+  if(/(^|\|)add:top1000$/.test(sig))return 'top1000';
+  if(/(^|\|)add:form$/.test(sig))return 'toevoegen';
+  if(/(^|\|)add:move/.test(sig))return 'verplaatsen';
+  if(/(^|\|)add:suggest$/.test(sig))return 'suggesties';
+  if(/(^|\|)add:review$/.test(sig))return 'groep-nakijken';
+  if(sig.indexOf('folders:')>=0)return sig.indexOf('folderpage')>=0?'folderpagina':'folders';
+  if(sig.indexOf('voice')>=0)return 'spraak';
+  if(sig.indexOf('groupmodal')>=0)return 'artikel';
+  if(sig.indexOf('allstores')>=0)return 'winkels-kiezen';
+  if(sig.indexOf('storemenu')>=0)return 'winkelmenu';
+  if(sig.indexOf('modal:offersModal')>=0)return 'aanbiedingen';
+  if(sig.indexOf('modal:')>=0)return 'venster';
+  if(sig==='all')return 'alle-boodschappen';
+  if(sig.indexOf('store:')===0)return 'winkel';
+  return 'scherm';
+ }
+ function layerUrl(depth,sig){
+  return location.pathname+location.search+'#sl'+depth+'-'+layerName(sig||'home');
+ }
+ function hashDepth(){
+  var m=/^#sl(\d+)-/.exec(location.hash||'');
+  return m?Number(m[1]):null;
+ }
  function histPush(){
   if(nativeBack)return;
   histDepth=stack.length-1;
-  try{history.pushState({slNav:histDepth},'',location.href)}catch(e){}
+  try{history.pushState({slNav:histDepth},'',layerUrl(histDepth,stack[histDepth].sig))}catch(e){}
  }
  function histReplace(depth){
   if(nativeBack)return;
   histDepth=(typeof depth==='number')?depth:stack.length-1;
-  try{history.replaceState({slNav:histDepth},'',location.href)}catch(e){}
+  var sig=(stack[histDepth]&&stack[histDepth].sig)||'home';
+  try{history.replaceState({slNav:histDepth},'',layerUrl(histDepth,sig))}catch(e){}
  }
  /* Verbruik n entries in een sprong: dat geeft precies een
     popstate, dus onderdruk er ook precies een. */
@@ -4467,10 +4622,10 @@ setTimeout(function(){if(watch.length&&selected.length)checkWatch();},4000);
   if(nativeBack)return;
   n=Math.min(n,histDepth);
   if(n<=0)return;
-  suppressEvents+=1;
+  suppressEvents+=1;suppressHash+=1;
   histDepth-=n;
   try{if(n===1)history.back();else history.go(-n)}
-  catch(e){suppressEvents=Math.max(0,suppressEvents-1);histDepth+=n}
+  catch(e){suppressEvents=Math.max(0,suppressEvents-1);suppressHash=Math.max(0,suppressHash-1);histDepth+=n}
  }
  function restoreScroll(entry){
   if(!entry)return;
@@ -4584,10 +4739,10 @@ setTimeout(function(){if(watch.length&&selected.length)checkWatch();},4000);
   });
   obs.observe(document.body,{attributes:true,attributeFilter:['class','style'],subtree:true});
  }
- document.addEventListener('click',function(){setTimeout(syncNav,0)},true);
+ document.addEventListener('click',function(){syncNav();setTimeout(syncNav,0)});
  if(nativeBack)return;
- window.addEventListener('popstate',function(ev){
-  var depth=(ev&&ev.state&&typeof ev.state.slNav==='number')?ev.state.slNav:null;
+ function onBackNav(depth){
+  if(depth===null)depth=hashDepth();
   if(suppressEvents>0){
    suppressEvents--;
    if(depth!==null)histDepth=depth;
@@ -4606,6 +4761,20 @@ setTimeout(function(){if(watch.length&&selected.length)checkWatch();},4000);
   if(stack.length>target)stack.length=target;
   restoring=false;
   repairAfterBack();
+ }
+ window.addEventListener('popstate',function(ev){
+  var depth=(ev&&ev.state&&typeof ev.state.slNav==='number')?ev.state.slNav:null;
+  onBackNav(depth);
+ });
+ /* Vangnet: als alleen hashchange vuurt (geen popstate), sluit
+    alsnog alleen de bovenste laag. Dubbel vuren wordt voorkomen
+    doordat popstate histDepth al heeft bijgewerkt. */
+ window.addEventListener('hashchange',function(){
+  if(suppressHash>0){suppressHash--;return}
+  var depth=hashDepth();
+  if(depth===null||depth===histDepth)return;
+  if(depth>histDepth){histDepth=depth;return}
+  onBackNav(depth);
  });
 })();
 </script>
