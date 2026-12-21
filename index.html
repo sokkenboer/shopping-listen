@@ -3155,7 +3155,7 @@ function handleVoice(raw,opts){
  var _mm=muisjeMatch(text);
  if(_mm){if(voicePendingQuestion)voicePendingQuestion=null;handleMuisje(original,original.slice(_mm.length),opts.suppressBubble);return}
  var _nv2=glNaamVeranderMatch(original);
- if(_nv2!==null){if(glPersoonlijk()){addVoiceBubble('user',original);glNaamVerander(_nv2)}return}
+ if(_nv2!==null){addVoiceBubble('user',original);glNaamVerander(_nv2);return} /* eigen naam: elk toestel */
  var _vc=voiceCmdMatch(text);
  if(_vc){voicePendingQuestion=null;handleVoiceCmd(original,_vc,opts.suppressBubble);return}
  if(voicePendingQuestion&&voicePendingQuestion.kind==='cmd'){answerVoiceCmd(voicePendingQuestion,original,text);return}
@@ -3549,7 +3549,7 @@ function glVerwerkBericht(msg){
   glInTekst+=sc.inputTranscription.text;glLaatste=Date.now();museTyping();setVoiceChatStatus('Luisteren…',true);
   /* v7.70: muisje-zin (of ja/nee-antwoord erop) onderscheppen vóór
      Gemini antwoordt: zijn geluid/tekst/tool wordt onderdrukt. */
-  if(glMuisjeBezig||muisjeMatch(glInTekst.trim())||(glPersoonlijk()&&glNaamVeranderMatch(glInTekst.trim())!==null))glOnderdrukGemini=true;
+  if(glMuisjeBezig||muisjeMatch(glInTekst.trim())||glNaamVeranderMatch(glInTekst.trim())!==null)glOnderdrukGemini=true;
   if(!glOnderdrukGemini&&/\bstop\b/i.test(glInTekst)&&glInTekst.trim().split(/\s+/).length<=3){glInTekst='';glStopToWake('live');return}
  }
  if(sc.outputTranscription&&sc.outputTranscription.text&&!glOnderdrukGemini){glOutTekst+=sc.outputTranscription.text;glLaatste=Date.now()}
@@ -3557,7 +3557,7 @@ function glVerwerkBericht(msg){
  if(!glOnderdrukGemini)parts.forEach(function(p){if(p.inlineData&&p.inlineData.data)glSpeelPcm(p.inlineData.data);if(p.text&&!glOutTekst)glOutTekst=p.text});
  if(sc.turnComplete){
   var gehoord=glInTekst.trim(),antwoord=glOutTekst.trim();glInTekst='';glOutTekst='';
-  if(gehoord&&(glMuisjeBezig||muisjeMatch(gehoord)||(glPersoonlijk()&&glNaamVeranderMatch(gehoord)!==null))){
+  if(gehoord&&(glMuisjeBezig||muisjeMatch(gehoord)||glNaamVeranderMatch(gehoord)!==null)){
    /* v7.70: muisje natuurlijk in Praat live. Layout direct of
       wens versleuteld naar Muse (ja/nee via volgende live-zin),
       daarna live gesprek hervatten. Gemini antwoord onderdrukt. */
