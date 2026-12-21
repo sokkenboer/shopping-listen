@@ -1,8 +1,8 @@
 'use strict';
-/* Zwevende Muis webversie v1.1 — Gemini Live praat, Shopping List schrijft echt.
+/* Zwevende Muis webversie v1.2 — Gemini Live praat, Shopping List schrijft echt.
    Sleutel + deelcode alleen op dit toestel (localStorage), nooit in de code.
    Microfoon uit in rust: stream bestaat alleen tijdens een gesprek. */
-var VERSIE = 'v1.1 web';
+var VERSIE = 'v1.2 web';
 var INSTRUCTIE = 'Je bent Muis, een vrolijke, warme, spontane assistente. Spreek alleen Nederlands. ' +
   'Antwoord kort: 1 tot 2 zinnen. Verzin niets. Versta je het niet, zeg dan alleen: Wat zei je? ' +
   'Zeg zijn naam bijna nooit, alleen in de begroeting. ' +
@@ -315,10 +315,42 @@ if (typeof document !== 'undefined') {
     if (melding) status(melding);
   }
 
+  var installPrompt = null;
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault(); installPrompt = e;
+    var b = $('installeer'); if (b) b.style.display = '';
+  });
+  window.addEventListener('appinstalled', function () {
+    installPrompt = null;
+    var b = $('installeer'), h = $('installeerHulp');
+    if (b) b.style.display = 'none';
+    if (h) { h.style.display = 'block'; h.textContent = 'Geïnstalleerd ✓ Open Muis vanaf je beginscherm.'; }
+  });
+  function installeer() {
+    var h = $('installeerHulp');
+    if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone) {
+      h.style.display = 'block'; h.textContent = 'Muis is al geïnstalleerd ✓'; return;
+    }
+    if (installPrompt) {
+      installPrompt.prompt();
+      installPrompt.userChoice.then(function (keuze) {
+        if (keuze && keuze.outcome === 'accepted') { $('installeer').style.display = 'none'; }
+        else { h.style.display = 'block'; h.textContent = 'Niet geïnstalleerd. Tik opnieuw op Installeren, of via Chrome ⋮ → App installeren.'; }
+        installPrompt = null;
+      });
+      return;
+    }
+    h.style.display = 'block';
+    h.textContent = /iphone|ipad|ipod/i.test(navigator.userAgent)
+      ? 'Installeren: tik in Safari op Deel → Zet op beginscherm → Voeg toe.'
+      : 'Installeren: tik in Chrome rechtsboven op ⋮ → App installeren (of: Toevoegen aan startscherm). Zie je dat niet, ververs de pagina en wacht even.';
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     $('versie').textContent = VERSIE;
     checklist();
     $('figuur').addEventListener('click', startGesprek);
+    $('installeer').addEventListener('click', installeer);
     $('bewaar').addEventListener('click', bewaar);
     $('wis').addEventListener('click', wis);
     $('typKnop').addEventListener('click', function () {
