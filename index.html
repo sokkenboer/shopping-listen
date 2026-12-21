@@ -467,7 +467,7 @@ body{-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
 .shop-order-list.dragging .shop-order-row:not(.dragging){transition:transform .18s cubic-bezier(.2,.8,.25,1)}
 .store-card.dragging{will-change:transform}
 
-/* v7.68: één-op-één live gesprek (Gemini) naast commando's */
+/* v7.69: één-op-één live gesprek (Gemini) naast commando's */
 .gl-mode-row{display:flex;gap:8px;align-items:center;margin:10px 0 2px;flex-shrink:0}
 .gl-mode-btn{flex:1;background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:999px;padding:12px;font-size:1rem;font-weight:700;cursor:pointer}
 .gl-mode-btn.gl-aan{background:#2563eb;color:#fff;border-color:#2563eb}
@@ -565,7 +565,7 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
 <div class="bottom-spacer" aria-hidden="true"></div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.68 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.69 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
@@ -3046,7 +3046,7 @@ function handleVoiceCmd(original,cmd,suppressBubble){
 
 /* v7.66: nee = niets doen, vragen wat hij bedoelde, blijven luisteren.
    Intyp-scherm alleen na expliciet "intypen" of Intypen-knop. */
-/* v7.68: na nee/niet-begrepen blijft herhaling actief. Vraag werd eerst
+/* v7.69: na nee/niet-begrepen blijft herhaling actief. Vraag werd eerst
    gewist en wachtstand eiste weer een commandowoord, dus "jam bij de
    Lidl" of alleen "jam" viel stil weg. Nu repeat-stand met context. */
 function askRepeat(msg,ctx){
@@ -3122,7 +3122,7 @@ function answerVoiceCmd(pq,original,text){
 function handleVoice(raw,opts){
  opts=opts||{};
  const original=String(raw||'').trim();const text=original.toLowerCase();if(!text)return;
- if(voiceStopWord(text)){addVoiceBubble('user',original);cancelMicPendingSentence();voicePendingQuestion=null;voiceCapturing=false;stopMic();return}
+ if(voiceStopWord(text)){addVoiceBubble('user',original);cancelMicPendingSentence();voicePendingQuestion=null;voiceCapturing=false;glStopToWake('cmd');return}
  if(/^\s*(nee[\s,.:;-]*)?(intypen|typen|typ)\b/.test(text)){addVoiceBubble('user',original);var _tpq=voicePendingQuestion;showVoiceTypeRow(_tpq?_tpq.item:'',(_tpq?visibleStores().find(function(x){return x.id===_tpq.storeId}):null)||fallbackVoiceStore());return}
  if(voicePendingQuestion&&voicePendingQuestion.kind==='incomplete'&&!isNewVoiceCommand(text)){
   var _ipq=voicePendingQuestion;
@@ -3273,7 +3273,7 @@ function startMicWatchdog(){clearInterval(micWatchdogTimer);micActivity();
  },500)}
 function stopMicWatchdog(){clearInterval(micWatchdogTimer)}
 function isIOSDevice(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
-function stopMic(){try{glStopLive()}catch(e){}try{cancelInterimExecute()}catch(e){}var wasListening=isListening;micStopRequested=true;isListening=false;voicePendingQuestion=null;cancelMicPendingSentence();micSharpUntil=0;micSessionGen++;micAutoOffPending=false;micRecognitionActive=false;micRestartPending=false;micQuestionAt=0;micCommandDeadline=0;voiceCapturing=false;micInterim='';hideVoiceTypeRow();micPausedForAudio=false;stopMicWatchdog();stopFeedbackAudio();clearVoiceInterim();clearTimeout(micRestartTimer);micRestartTimer=null;closeVoiceChat();setVoiceChatStatus('Spraak uit',false);document.getElementById('micBtn').classList.remove('listening');var _vmb=document.getElementById('voiceMicBtn');if(_vmb)_vmb.classList.remove('listening');try{if(recognition)recognition.stop()}catch(e){}if(wasListening)showToast('Microfoon uit')}
+function stopMic(){try{glStopWake()}catch(e){}try{glStopLive()}catch(e){}try{cancelInterimExecute()}catch(e){}var wasListening=isListening;micStopRequested=true;isListening=false;voicePendingQuestion=null;cancelMicPendingSentence();micSharpUntil=0;micSessionGen++;micAutoOffPending=false;micRecognitionActive=false;micRestartPending=false;micQuestionAt=0;micCommandDeadline=0;voiceCapturing=false;micInterim='';hideVoiceTypeRow();micPausedForAudio=false;stopMicWatchdog();stopFeedbackAudio();clearVoiceInterim();clearTimeout(micRestartTimer);micRestartTimer=null;closeVoiceChat();setVoiceChatStatus('Spraak uit',false);document.getElementById('micBtn').classList.remove('listening');var _vmb=document.getElementById('voiceMicBtn');if(_vmb)_vmb.classList.remove('listening');try{if(recognition)recognition.stop()}catch(e){}if(wasListening)showToast('Microfoon uit')}
 var micInterimTimer=null,micInterimStable='';
 function micNorm(t){return String(t||'').toLowerCase().replace(/[^a-z0-9à-ÿ ]/g,' ').replace(/\s+/g,' ').trim()}
 function handleVoiceOnce(t){var now=Date.now();var n=micNorm(t);if(n&&n===micNorm(micLastHandled)&&now-micLastAt<6000&&!(voicePendingQuestion&&voicePendingQuestion.kind==='repeat'))return;micLastHandled=t;micLastAt=now;handleVoice(t)}
@@ -3316,7 +3316,7 @@ function startRecognition(){
  function pickAlt(r){var best=(r[0]&&r[0].transcript)||'',bs=-1;for(var j=0;j<r.length;j++){var t=(r[j]&&r[j].transcript)||'';var sc=0;if(voiceAnyCommand(t))sc+=4;if(/\b(stop|stoppen|klaar)\b/i.test(t))sc+=3;if(/^\s*(ja|nee|intypen)\b/i.test(t))sc+=3;if(sc>bs){bs=sc;best=t}}return best}
  recognition.onresult=function(e){if(gen!==micSessionGen)return;micRecognitionActive=true;micSessionHadResult=true;micSessionEventAt=Date.now();if(!isListening||voiceChatClosed)return;micActivity();micEmptyEnds=0;micErrorStreak=0;micDeadRestarts=0;var finalT='';for(var i=e.resultIndex;i<e.results.length;i++){var r=e.results[i];if(r.isFinal)finalT+=filterEchoTranscript(pickAlt(r));else{var it=filterEchoTranscript(pickAlt(r)||'');var zidx=voiceTriggerIndex(it);
    if(!it.trim()&&(audioPlaying||Date.now()<micEchoUntil)){micInterim='';clearVoiceInterim();continue}
-   if(voiceStopWord(it)){stopMic();return}
+   if(voiceStopWord(it)){glStopToWake('cmd');return}
    if(voiceAnyCommand(it))startVoiceCapture();
    micInterim=it.trim();if(micInterim&&(voiceAnyCommand(it)||voiceCapturing||voicePendingQuestion))addVoiceBubble('user',micInterim,true);scheduleInterimExecute(micInterim)}}
   if(finalT.trim()){cancelInterimExecute();micInterim='';handleVoiceOnce(finalT.trim())}};
@@ -3363,7 +3363,7 @@ function toggleMic(){
  catch(e){isListening=false;document.getElementById('micBtn').classList.remove('listening');closeVoiceChat();setVoiceChatStatus('Spraak uit',false);showToast('Microfoon starten lukte niet, probeer opnieuw')}
 }
 
-/* v7.68: één-op-één live gesprek met Gemini Live, naast de
+/* v7.69: één-op-één live gesprek met Gemini Live, naast de
    bestaande commando's. Eerlijk: Gemini praat live, niet Muse.
    Sleutel alleen op dit toestel (zelfde opslag als Zwevende Muis
    web op deze origin), versleuteld gesynct met de deelcode via
@@ -3517,7 +3517,7 @@ function glVerwerkBericht(msg){
  var sc=msg.serverContent;if(!sc)return;
  if(sc.inputTranscription&&sc.inputTranscription.text){
   glInTekst+=sc.inputTranscription.text;glLaatste=Date.now();museTyping();setVoiceChatStatus('Luisteren…',true);
-  if(/\bstop\b/i.test(glInTekst)&&glInTekst.trim().split(/\s+/).length<=3){glStopLive('Gestopt. Microfoon uit.');return}
+  if(/\bstop\b/i.test(glInTekst)&&glInTekst.trim().split(/\s+/).length<=3){glInTekst='';glStopToWake('live');return}
  }
  if(sc.outputTranscription&&sc.outputTranscription.text){glOutTekst+=sc.outputTranscription.text;glLaatste=Date.now()}
  var parts=(sc.modelTurn&&sc.modelTurn.parts)||[];
@@ -3591,7 +3591,7 @@ function glStartLive(){
   glProc.onaudioprocess=function(e){glStuurAudio(e.inputBuffer.getChannelData(0),glActx.sampleRate)};
   glSource.connect(glProc);glProc.connect(glActx.destination);
   glLaatste=Date.now();
-  glStilTimer=setInterval(function(){if(glActive&&glSetupKlaar&&Date.now()-glLaatste>90000)glStopLive('Even stil geweest. Microfoon uit.')},1000);
+  glStilTimer=setInterval(function(){if(glActive&&glSetupKlaar&&Date.now()-glLaatste>90000)glStopToWake('live')},1000);
   glVerbind();
  })
  .catch(function(){glStopLive();addVoiceBubble('app','Microfoon geweigerd. Sta microfoon toe in de browser. De commando\'s werken wel.');setVoiceChatStatus('Microfoon geweigerd',false)});
@@ -3629,7 +3629,7 @@ function glStopRecognitionOnly(){
  try{if(recognition)recognition.stop()}catch(e){}
 }
 function glSetMode(mode){
- glMode=mode;
+ glStopWake();glMode=mode;
  var bc=document.getElementById('glModeCmd'),bl=document.getElementById('glModeLive'),note=document.getElementById('glNote');
  if(bc)bc.classList.toggle('gl-aan',mode==='cmd');
  if(bl)bl.classList.toggle('gl-aan',mode==='live');
@@ -3669,12 +3669,72 @@ function glBindLive(){
  });
 }
 
+
+/* v7.69: wekwoord "Hee Muis", alleen binnen het open spraakvenster.
+   Stop gezegd = gesprek stopt, venster blijft open en luistert
+   alleen naar het wekwoord om weer te praten. Venster sluiten
+   (X/terug) = microfoon echt uit, geen wekwoord. */
+var glWakeActive=false,glWakeRec=null,glWakeMode='cmd',glWakeRestart=null;
+function glWakeMatch(text){
+ var t=String(text||'').toLowerCase().replace(/[^a-zà-ÿ ]/g,' ').replace(/\s+/g,' ').trim();
+ return /\b(hee|hey|he)\s*(muis|muisje|muts|mutje|meusje|meus)\b/.test(t)||/\b(hee|hey)(muis|muts|muisje)\b/.test(t.replace(/ /g,''));
+}
+function glStopWake(){
+ glWakeActive=false;clearTimeout(glWakeRestart);glWakeRestart=null;
+ if(glWakeRec){try{glWakeRec.onresult=null;glWakeRec.onend=null;glWakeRec.onerror=null;glWakeRec.stop()}catch(e){}glWakeRec=null}
+}
+function glWakeResume(){
+ var mode=glWakeMode;glStopWake();
+ addVoiceBubble('app','Ja? Ik luister weer.');
+ if(mode==='live'){glMode='live';glStartLiveFlow()}
+ else{glMode='cmd';if(!isListening)toggleMic()}
+}
+function glStartWake(mode){
+ glWakeMode=mode||glMode||'cmd';
+ glStopLive();glStopRecognitionOnly();hideVoiceTypeRow();
+ voiceChatClosed=false;openVoiceChat();
+ var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ setMuseState('idle');
+ var note=document.getElementById('glNote');if(note)note.textContent='Zeg Hee Muis om weer te praten';
+ setVoiceChatStatus('Zeg Hee Muis om weer te praten',true);
+ addVoiceBubble('app','Gestopt. Zeg Hee Muis om weer te praten.');
+ var vmb=document.getElementById('voiceMicBtn');if(vmb)vmb.classList.remove('listening');
+ var mb=document.getElementById('micBtn');if(mb)mb.classList.remove('listening');
+ if(!SR){addVoiceBubble('app','Wekwoord werkt hier niet (geen spraakherkenning). Tik op de microfoon om weer te praten.');return}
+ glWakeActive=true;
+ var start=function(){
+  if(!glWakeActive||voiceChatClosed)return;
+  try{
+   glWakeRec=new SR();glWakeRec.lang='nl-NL';glWakeRec.continuous=true;glWakeRec.interimResults=true;glWakeRec.maxAlternatives=3;
+   glWakeRec.onresult=function(e){
+    for(var i=e.resultIndex;i<e.results.length;i++){
+     for(var a=0;a<e.results[i].length;a++){
+      if(glWakeMatch(e.results[i][a].transcript)){glWakeResume();return}
+     }
+    }
+   };
+   glWakeRec.onerror=function(ev){
+    if(ev&&(ev.error==='not-allowed'||ev.error==='service-not-allowed')){
+     glWakeActive=false;setVoiceChatStatus('Microfoon geweigerd',false);
+     addVoiceBubble('app','Microfoon geweigerd. Sta microfoon toe in de browser, of tik op de microfoon.');
+    }
+   };
+   glWakeRec.onend=function(){
+    if(glWakeActive&&!voiceChatClosed){clearTimeout(glWakeRestart);glWakeRestart=setTimeout(start,600)}
+   };
+   glWakeRec.start();
+  }catch(e){if(glWakeActive&&!voiceChatClosed){clearTimeout(glWakeRestart);glWakeRestart=setTimeout(start,1200)}}
+ };
+ start();
+}
+function glStopToWake(mode){glStartWake(mode)}
+
 function init(){
 try{loadState();render();if(aldiMigrationToast)showToast(aldiMigrationToast)}catch(err){console.error(err);render()}
 bindAutocomplete(document.getElementById('modalItemInput'),document.getElementById('modalSuggestions'));
 bindAutocomplete(document.getElementById('offerInput'),document.getElementById('offerSuggestions'));
 document.getElementById('backBtn').addEventListener('click',()=>{activeStoreId=null;allItemsView=false;render()});document.getElementById('allItemsBtn').addEventListener('click',()=>{allItemsView=true;activeStoreId=null;render();window.scrollTo({top:0})});document.getElementById('allStoreBtn').addEventListener('click',()=>{allStorePanelOpen=!allStorePanelOpen;render()}); document.getElementById('homeBtn').addEventListener('click',()=>{document.querySelectorAll('.modal-backdrop.open').forEach(m=>m.classList.remove('open'));if(typeof closeStoreMenu==='function')closeStoreMenu();activeStoreId=null;allItemsView=false;render();window.scrollTo({top:0,behavior:'smooth'})});
-document.getElementById('micBtn').addEventListener('click',toggleMic);var _vmb2=document.getElementById('voiceMicBtn');if(_vmb2)_vmb2.addEventListener('click',function(){if(glMode==='live'){if(glActive)glStopLive('Gestopt. Microfoon uit.');else glStartLiveFlow()}else if(isListening)stopMic();else toggleMic()});glBindLive();var _vto=document.getElementById('voiceTypeOpenBtn');if(_vto)_vto.addEventListener('click',function(){var _st=voicePendingQuestion?visibleStores().find(function(x){return x.id===voicePendingQuestion.storeId}):fallbackVoiceStore();showVoiceTypeRow(voicePendingQuestion?voicePendingQuestion.item:'',_st)});document.getElementById('voiceChatClose').addEventListener('click',function(){stopMic()});var _mst=document.getElementById('micStayToggle');if(_mst)_mst.addEventListener('click',toggleMicStay);updateMicStayToggle();bindVoiceType();
+document.getElementById('micBtn').addEventListener('click',toggleMic);var _vmb2=document.getElementById('voiceMicBtn');if(_vmb2)_vmb2.addEventListener('click',function(){if(glWakeActive){glWakeResume()}else if(glMode==='live'){if(glActive)glStopToWake('live');else glStartLiveFlow()}else if(isListening)glStopToWake('cmd');else toggleMic()});glBindLive();var _vto=document.getElementById('voiceTypeOpenBtn');if(_vto)_vto.addEventListener('click',function(){var _st=voicePendingQuestion?visibleStores().find(function(x){return x.id===voicePendingQuestion.storeId}):fallbackVoiceStore();showVoiceTypeRow(voicePendingQuestion?voicePendingQuestion.item:'',_st)});document.getElementById('voiceChatClose').addEventListener('click',function(){stopMic()});var _mst=document.getElementById('micStayToggle');if(_mst)_mst.addEventListener('click',toggleMicStay);updateMicStayToggle();bindVoiceType();
 const modal=document.getElementById('addItemModal'),sel=document.getElementById('modalStoreSelect'),mItem=document.getElementById('modalItemInput');
 window.openAddModal=function(prefill){sel.innerHTML='';visibleStores().forEach(s=>{const o=document.createElement('option');o.value=s.id;o.textContent=s.name;if(activeStoreId&&s.id===activeStoreId)o.selected=true;sel.appendChild(o)});mItem.value=prefill||'';showTop1000(false);modal.classList.add('open');refreshCatalogInfo();setTimeout(()=>mItem.focus(),50)};
 document.getElementById('headerAddBtn').addEventListener('click',()=>openAddModal(''));
