@@ -550,7 +550,7 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
 <div class="bottom-spacer" aria-hidden="true"></div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.66 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.67 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
@@ -2635,6 +2635,7 @@ function voiceQuestionText(pq){
  var st=visibleStores().find(function(x){return x.id===pq.storeId});
  if(pq.kind==='store')return pq.proposalStoreName?('Welke winkel bedoelde je? '+pq.proposalStoreName+'?'):('Welke winkel bedoelde je? Ik ken "'+(pq.spokenStore||'')+'" niet.');
  if(pq.kind==='incomplete')return pq.question||incompleteQuestion(pq.action,pq.partial);
+ if(pq.kind==='repeat')return pq.question||'Wat bedoelde je dan? Herhaal het nog eens.';
  if(pq.kind==='wish')return 'Wens: '+pq.item+'. Versleuteld naar Muse sturen?';
  if(pq.kind==='cmd'){
   if(pq.q==='choice')return 'Bedoelde je '+pq.item+' of '+pq.altItem+'?';
@@ -3029,7 +3030,34 @@ function handleVoiceCmd(original,cmd,suppressBubble){
 
 /* v7.66: nee = niets doen, vragen wat hij bedoelde, blijven luisteren.
    Intyp-scherm alleen na expliciet "intypen" of Intypen-knop. */
-function voiceNeeWait(){voiceCmdFail("Oké, niets gedaan. Wat bedoelde je dan? Herhaal het nog eens.")}
+/* v7.67: na nee/niet-begrepen blijft herhaling actief. Vraag werd eerst
+   gewist en wachtstand eiste weer een commandowoord, dus "jam bij de
+   Lidl" of alleen "jam" viel stil weg. Nu repeat-stand met context. */
+function askRepeat(msg,ctx){
+ ctx=ctx||{};
+ askVoicePending({kind:'repeat',item:ctx.item||'',storeId:ctx.storeId||'',action:ctx.action||'',question:msg});
+ setVoiceChatStatus('Wat bedoelde je dan? Herhaal het nog eens.',true);setMuseState('question');
+}
+function voiceNeeWait(ctx){askRepeat("Oké, niets gedaan. Wat bedoelde je dan? Herhaal het nog eens.",ctx)}
+function voiceNotUnderstood(original,ctx){askRepeat('Ik hoorde: "'+original+'" Wat bedoelde je dan? Zeg bijvoorbeeld zet jam bij de Vomar',ctx)}
+function handleRepeat(pq,original,text){
+ addVoiceBubble('user',original);
+ var rest=original.replace(/^\s*(nee|neen|nope|niet|annuleer)\b[\s,.:;-]*/i,'').trim();
+ if(!rest||/^(ja|jawel|yes|klopt|goed)\b/i.test(rest)){askRepeat('Wat bedoelde je dan? Herhaal het nog eens, bijvoorbeeld: zet jam bij de Vomar',pq);return}
+ if(isNewVoiceCommand(rest.toLowerCase())){voicePendingQuestion=null;handleVoice(rest,{suppressBubble:true});return}
+ var ex=extractSpokenStore(rest),store=null,part=rest;
+ if(ex&&ex.rest){part=ex.rest;var rs=resolveSpokenStore(ex.storeName);
+  if(rs.unknown){var pm=voiceProductMatch(cleanItem(part,null));askVoiceStoreQuestion(pm.name||cleanItem(part,null),pm.alt,pm.kind,rs.spoken,rs.proposal,false);return}
+  store=rs.store;}
+ if(!store)store=findStoreByText(rest);
+ var product=cleanItem(part,store);
+ if(!plausibleVoiceProduct(product)||/^(uh+|eh+|hm+)\b/i.test(rest)){voiceNotUnderstood(original,pq);return}
+ if(store){voicePendingQuestion=null;handleVoice('zet '+product+' bij de '+store.name,{suppressBubble:true});return}
+ var ctxStore=pq.storeId?visibleStores().find(function(x){return x.id===pq.storeId}):null;
+ if(ctxStore){voicePendingQuestion=null;handleVoice('zet '+product+' bij de '+ctxStore.name,{suppressBubble:true});return}
+ var m2=voiceProductMatch(product);
+ askVoiceStoreQuestion(m2.name||product,m2.alt,m2.kind,'',fallbackVoiceStore(),false);
+}
 function voiceNeeCorrection(original){
  var m=String(original||'').match(/^\s*(nee|neen|nope|niet|annuleer)\b[\s,.:;-]*/i);
  if(!m)return false;
@@ -3048,7 +3076,7 @@ function answerVoiceCmd(pq,original,text){
   var it=(st.items||[]).find(function(i){return i.id===itemId&&!i.deleted});
   return it?{item:it,store:st}:null;
  }
- if(/^(nee|neen|nope|niet|annuleer)\b/.test(text)){if(voiceNeeCorrection(original))return;voiceNeeWait();return}
+ if(/^(nee|neen|nope|niet|annuleer)\b/.test(text)){if(voiceNeeCorrection(original))return;voiceNeeWait(pq);return}
  if(pq.q==='storechoice'){
   var named=findStoreByText(text);
   if(named){
@@ -3082,10 +3110,11 @@ function handleVoice(raw,opts){
  if(/^\s*(nee[\s,.:;-]*)?(intypen|typen|typ)\b/.test(text)){addVoiceBubble('user',original);var _tpq=voicePendingQuestion;showVoiceTypeRow(_tpq?_tpq.item:'',(_tpq?visibleStores().find(function(x){return x.id===_tpq.storeId}):null)||fallbackVoiceStore());return}
  if(voicePendingQuestion&&voicePendingQuestion.kind==='incomplete'&&!isNewVoiceCommand(text)){
   var _ipq=voicePendingQuestion;
-  if(/^(nee|neen|nope|annuleer)\b/.test(text)){voicePendingQuestion=null;voiceCapturing=false;micCommandDeadline=0;addVoiceBubble('user',original);if(voiceNeeCorrection(original))return;addVoiceBubble('app','Oké, niets gedaan. Wat bedoelde je dan? Herhaal het nog eens.');setMuseState('idle');setVoiceChatStatus('Ik wacht op een commando',true);return}
+  if(/^(nee|neen|nope|annuleer)\b/.test(text)){voicePendingQuestion=null;voiceCapturing=false;micCommandDeadline=0;addVoiceBubble('user',original);if(voiceNeeCorrection(original))return;askRepeat('Oké, niets gedaan. Wat bedoelde je dan? Herhaal het nog eens.',_ipq);return}
   voicePendingQuestion=null;addVoiceBubble('user',original);
   handleVoice(combineIncomplete(_ipq,original),{fromIncomplete:true,suppressBubble:true});return;
  }
+ if(voicePendingQuestion&&voicePendingQuestion.kind==='repeat'){var _rpq=voicePendingQuestion;handleRepeat(_rpq,original,text);return}
  var _mm=muisjeMatch(text);
  if(_mm){if(voicePendingQuestion)voicePendingQuestion=null;handleMuisje(original,original.slice(_mm.length),opts.suppressBubble);return}
  var _vc=voiceCmdMatch(text);
@@ -3120,7 +3149,7 @@ function handleVoice(raw,opts){
   addVoiceBubble('user',original);
   if(/\b(intypen|typen|typ)\b/.test(text)){showVoiceTypeRow(_pq.item,_pst||fallbackVoiceStore());return}
   if(_pq.kind==='store'){
-   if(/^(nee|neen|nope|niet)\b/.test(text)){if(voiceNeeCorrection(original))return;voiceNeeWait();return}
+   if(/^(nee|neen|nope|niet)\b/.test(text)){if(voiceNeeCorrection(original))return;voiceNeeWait(_pq);return}
    var _named=findStoreByText(text);
    if(!_named){var _kn=knownVoiceStoreNames().find(function(n){return normalizeProductKey(text).indexOf(normalizeProductKey(n))>=0});if(_kn)_named=ensureStoreByName(_kn,true)}
    if(_named){voicePendingQuestion=null;finishVoiceWithStore(_pq.item,_pq.altItem,_pq.matchKind,_named,_pq.misheard);return}
@@ -3131,10 +3160,10 @@ function handleVoice(raw,opts){
    var _altKey=normalizeProductKey(_pq.altItem),_firstKey=normalizeProductKey(_pq.item),_ansKey=normalizeProductKey(text);
    if(_altKey&&_ansKey.indexOf(_altKey)>=0&&_ansKey.indexOf(_firstKey)<0){voicePendingQuestion=null;if(_pst)addVoiceSuccess(_pq.altItem,_pst);return}
    if(/^(ja|jawel|yes|klopt|goed|doe maar)\b/.test(text)||(_firstKey&&_ansKey.indexOf(_firstKey)>=0)){voicePendingQuestion=null;if(_pst)addVoiceSuccess(_pq.item,_pst);return}
-   if(/^(nee|neen|nope|niet)\b/.test(text)){if(voiceNeeCorrection(original))return;voiceNeeWait();return}
+   if(/^(nee|neen|nope|niet)\b/.test(text)){if(voiceNeeCorrection(original))return;voiceNeeWait(_pq);return}
    addVoiceBubble('app',voiceQuestionText(_pq),false,'question');setMuseState('question');return;
   }
-  if(/^(nee|neen|nope|niet)\b/.test(text)){voicePendingQuestion=null;voiceCapturing=false;micCommandDeadline=0;if(voiceNeeCorrection(original))return;addVoiceBubble('app','Oké, niets gedaan. Wat bedoelde je dan? Herhaal het nog eens.');setMuseState('idle');setVoiceChatStatus('Ik wacht op een commando',true);return}
+  if(/^(nee|neen|nope|niet)\b/.test(text)){voicePendingQuestion=null;voiceCapturing=false;micCommandDeadline=0;if(voiceNeeCorrection(original))return;askRepeat('Oké, niets gedaan. Wat bedoelde je dan? Herhaal het nog eens.',_pq);return}
   var _itemKey=normalizeProductKey(_pq.item),_textKey=normalizeProductKey(text);
   if(/^(ja|jawel|yes|klopt|goed|doe maar)\b/.test(text)||(_itemKey&&_textKey.indexOf(_itemKey)>=0)){
    voicePendingQuestion=null;if(_pst){addVoiceSuccess(_pq.item,_pst);return}
@@ -3149,7 +3178,7 @@ function handleVoice(raw,opts){
   if(micPendingSentence&&!opts.finalize){var _combined=micPendingSentence+' '+original;cancelMicPendingSentence();handleVoice(_combined,{finalize:true,suppressBubble:true});return}
   /* v7.64: nooit stil niets. Transcript dat als commando/capture binnenkwam
      maar niet begrepen werd, krijgt zichtbare terugkoppeling. */
-  if(voiceCapturing||voiceAnyCommand(text)){startVoiceCapture();addVoiceBubble('user',original);voiceCmdFail('Ik hoorde: "'+original+'" maar begreep het niet. Zeg het nog eens, bijvoorbeeld: verander jam in aardbeienjam.');return}
+  if(voiceCapturing||voiceAnyCommand(text)){startVoiceCapture();addVoiceBubble('user',original);voiceNotUnderstood(original,voicePendingQuestion);return}
   return;
  }
  if(micPendingSentence&&!opts.finalize)cancelMicPendingSentence(); /* nieuwe zet-zin vervangt de wachtende */
@@ -3177,7 +3206,7 @@ function handleVoice(raw,opts){
  if(!plausibleVoiceProduct(spokenItem)){
   voiceCapturing=false;micCommandDeadline=0;
   var _bt=document.getElementById('micBtn');if(_bt)_bt.classList.remove('capturing');
-  voiceCmdFail('Niet begrepen. Herhaal het nog eens, of zeg intypen.');
+  voiceNotUnderstood(original,{storeId:st?st.id:''});
   return;
  }
  if(unknownStore){askVoiceStoreQuestion(item,_match.alt,_match.kind,unknownStore.spoken,unknownStore.proposal,_misheardList);return}
@@ -3185,7 +3214,7 @@ function handleVoice(raw,opts){
  if(!st){
   voiceCapturing=false;micCommandDeadline=0;
   var _bs=document.getElementById('micBtn');if(_bs)_bs.classList.remove('capturing');
-  voiceCmdFail('Niet begrepen. Herhaal het nog eens, of zeg intypen.');
+  voiceNotUnderstood(original,{storeId:st?st.id:''});
   return;
  }
  finishVoiceWithStore(item,_match.alt,_match.kind,st,_misheardList);
@@ -3231,14 +3260,14 @@ function isIOSDevice(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(nav
 function stopMic(){try{cancelInterimExecute()}catch(e){}var wasListening=isListening;micStopRequested=true;isListening=false;voicePendingQuestion=null;cancelMicPendingSentence();micSharpUntil=0;micSessionGen++;micAutoOffPending=false;micRecognitionActive=false;micRestartPending=false;micQuestionAt=0;micCommandDeadline=0;voiceCapturing=false;micInterim='';hideVoiceTypeRow();micPausedForAudio=false;stopMicWatchdog();stopFeedbackAudio();clearVoiceInterim();clearTimeout(micRestartTimer);micRestartTimer=null;closeVoiceChat();setVoiceChatStatus('Spraak uit',false);document.getElementById('micBtn').classList.remove('listening');var _vmb=document.getElementById('voiceMicBtn');if(_vmb)_vmb.classList.remove('listening');try{if(recognition)recognition.stop()}catch(e){}if(wasListening)showToast('Microfoon uit')}
 var micInterimTimer=null,micInterimStable='';
 function micNorm(t){return String(t||'').toLowerCase().replace(/[^a-z0-9à-ÿ ]/g,' ').replace(/\s+/g,' ').trim()}
-function handleVoiceOnce(t){var now=Date.now();var n=micNorm(t);if(n&&n===micNorm(micLastHandled)&&now-micLastAt<6000)return;micLastHandled=t;micLastAt=now;handleVoice(t)}
+function handleVoiceOnce(t){var now=Date.now();var n=micNorm(t);if(n&&n===micNorm(micLastHandled)&&now-micLastAt<6000&&!(voicePendingQuestion&&voicePendingQuestion.kind==='repeat'))return;micLastHandled=t;micLastAt=now;handleVoice(t)}
 /* v7.64: Chrome Android levert in continue wachtstand soms alleen interim
    en geen final (sessie blijft open). Voer een volledige commandozin uit
    zodra hij kort ongewijzigd blijft (pauze), met deduplicatie tegen final. */
 function voiceSentenceComplete(t){
  var x=String(t||'').toLowerCase().trim();if(!x)return false;
  if(voiceStopWord(x))return true;
- if(voicePendingQuestion&&voicePendingQuestion.kind==='incomplete')return x.length>=2;
+ if(voicePendingQuestion&&(voicePendingQuestion.kind==='incomplete'||voicePendingQuestion.kind==='repeat'))return x.length>=2;
  if(voicePendingQuestion)return /^(ja|jawel|yes|klopt|goed|doe maar|nee|neen|nope|niet|intypen|typen)\b/.test(x)||!!findStoreByText(x)||x.split(/\s+/).length>=2;
  var mm=muisjeMatch(x);if(mm)return true;
  var vc=voiceCmdMatch(x);
