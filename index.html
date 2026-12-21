@@ -441,7 +441,10 @@ button:active{transform:scale(.96)}
 .voice-mic-btn{width:60px;height:60px;border-radius:50%;border:3px solid rgba(147,197,253,.7);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,#0ea5e9,#2563eb,#7c3aed);box-shadow:0 6px 20px rgba(37,99,235,.45);flex-shrink:0}
 .voice-mic-btn.listening{background:linear-gradient(135deg,#f87171,#dc2626,#991b1b);border-color:#fca5a5;box-shadow:0 0 22px rgba(220,38,38,.75);animation:pulseRingRed 1.4s infinite}
 .voice-chat .muse-stage{flex-shrink:0}
-.voice-chat .muse-wrap{height:min(15vh,112px)}
+/* v7.58: avatarvenster duidelijk groter, gezicht goed zichtbaar.
+   Gesprek blijft flexibel scrollen, Intypen blijft onderaan bereikbaar. */
+.voice-chat .muse-wrap{width:min(82vw,360px);height:min(28dvh,230px);min-height:168px}
+.voice-chat .muse-img{object-position:center 20%}
 .voice-chat-list{flex:1;min-height:0;max-height:none;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;gap:12px;padding:8px 2px;scroll-behavior:auto}
 .vc-row{max-width:88%}
 .vc-name{font-size:.78rem}
