@@ -127,6 +127,18 @@ body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px 
 .group-manage-label{color:#93c5fd;font-size:.9rem;font-weight:800}
 .article-action-delete{background:#dc2626!important}
 .top1000-name{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:pan-y}
+
+/* v7.39: suggesties vol scherm, groter; naam vasthouden direct groepen */
+#suggestPanel.open{min-height:calc(100dvh - 36px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));gap:16px}
+#suggestPanel h2{font-size:1.9rem!important;line-height:1.15}
+#suggestConfirm{font-size:1.08rem;line-height:1.35;color:#86efac}
+#suggestProgress{font-size:1.2rem}
+#suggestPanel .review-card{padding:24px 20px;gap:14px;border-radius:20px}
+#suggestArticle{font-size:2.25rem;line-height:1.15}
+#suggestNow,#suggestProposal{font-size:1.32rem;line-height:1.35}
+#suggestPanel .suggest-actions{margin-top:auto;gap:12px}
+#suggestPanel .suggest-actions button{padding:20px 10px;font-size:1.28rem}
+.move-delete-product{width:100%;color:#fff;border:none;border-radius:999px;padding:17px 10px;font-weight:900;cursor:pointer;font-size:1.12rem;background:#dc2626}
 /* v7.32: Toon Top 1000, zelfde stijl */
 .top1000-panel{display:none;flex-direction:column;gap:12px;min-height:0;flex:1}.top1000-panel.open{display:flex}.top1000-list{overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:2px}.top1000-row{display:flex;justify-content:space-between;align-items:center;gap:12px;background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:14px;padding:11px 13px}.top1000-row .top1000-group{color:#93c5fd;font-size:.85rem;font-weight:700;text-align:right;flex-shrink:0}.add-item-form{display:flex;flex-direction:column;gap:12px}.add-item-form.hidden{display:none}
 .aldi-default{display:flex;justify-content:space-between;align-items:center;gap:10px;background:rgba(5,150,105,.16);border:1px solid rgba(52,211,153,.5);border-radius:12px;padding:9px 11px;font-size:.86rem}
@@ -420,7 +432,7 @@ button:active{transform:scale(.96)}
 <div id="allItemsList" class="items-list"></div>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.38 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.39 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
@@ -461,10 +473,11 @@ button:active{transform:scale(.96)}
 <div id="moveArticleCurrent" class="review-progress"></div>
 <div id="moveArticleList" class="top1000-list"></div>
 <div class="group-manage-label">Groep beheren</div>
-<div class="group-actions"><button id="moveNewGroupBtn" class="new-group-btn" type="button">+ Nieuwe groep</button><button id="moveRenameGroupBtn" class="rename-group-btn" type="button">✎ Naam wijzigen</button><button id="moveDeleteGroupBtn" class="delete-group-btn" type="button">🗑 Verwijderen</button></div>
+<div class="group-actions"><button id="moveNewGroupBtn" class="new-group-btn" type="button">+ Nieuwe groep</button><button id="moveRenameGroupBtn" class="rename-group-btn" type="button">✎ Naam wijzigen</button><button id="moveDeleteGroupBtn" class="delete-group-btn" type="button">🗑 Groep verwijderen</button></div>
 <div id="moveNewGroupRow" class="new-group-row"><input id="moveNewGroupInput" class="input" type="text" placeholder="Naam nieuwe groep, bv. Vis" autocomplete="off" autocapitalize="words" aria-label="Naam nieuwe groep" /><button id="moveCreateGroupBtn" class="btn-primary item-save-btn" type="button">Maak</button></div>
 <div id="moveRenameGroupRow" class="new-group-row"><input id="moveRenameGroupInput" class="input" type="text" placeholder="Nieuwe groepsnaam" autocomplete="off" autocapitalize="words" aria-label="Groepsnaam wijzigen" /><button id="moveSaveGroupNameBtn" class="btn-primary item-save-btn" type="button">Bewaar</button></div>
 <div class="modal-actions"><button id="cancelMoveArticleBtn" class="btn-ghost" style="flex:1">Annuleren</button></div>
+<button id="moveDeleteProductBtn" class="move-delete-product" type="button">🗑 Verwijderen uit Top 1000</button>
 </div>
 <div id="suggestPanel" class="top1000-panel">
 <div id="suggestConfirm" class="review-progress"></div>
@@ -476,11 +489,6 @@ button:active{transform:scale(.96)}
 <div id="suggestProposal" class="review-suggestion"></div>
 </div>
 <div class="suggest-actions"><button id="suggestYes" class="suggest-yes" type="button">Ja, verplaatsen</button><button id="suggestNo" class="suggest-no" type="button">Nee, laten staan</button><button id="suggestOther" class="suggest-other" type="button">Andere groep kiezen</button><button id="suggestDone" class="suggest-done" type="button">Klaar, terug naar lijst</button></div>
-</div>
-<div id="articleActionPanel" class="top1000-panel">
-<div class="add-item-head"><h2 id="articleActionTitle" style="font-size:1.25rem">Artikel</h2></div>
-<div id="articleActionCurrent" class="review-progress"></div>
-<div class="suggest-actions"><button id="articleActionMoveBtn" class="suggest-yes" type="button">Verplaatsen naar andere groep</button><button id="articleActionDeleteBtn" class="article-action-delete" type="button">Verwijderen uit Top 1000</button><button id="articleActionCancelBtn" class="suggest-done" type="button">Annuleren</button></div>
 </div>
 </div></div>
 <div id="storeModal" class="modal-backdrop"><div class="modal">
@@ -557,7 +565,7 @@ button:active{transform:scale(.96)}
 <div id="fd-added"><div id="fd-added-title">✓ Toegevoegd</div><div id="fd-added-name"></div><div id="fd-added-detail"></div><button id="fd-added-undo" onclick="fdUndoAdd()">Ongedaan</button></div>
 <div id="fd-toast"><span id="fd-toastmsg"></span><button id="fd-toastact" style="display:none" onclick="fdToastAction()"></button><button id="fd-undo" style="display:none" onclick="fdUndoAdd()">Ongedaan</button></div>
 </div>
-<div id="groupModal" class="modal-backdrop"><div class="modal item-modal"><h2 id="groupModalTitle" style="font-size:1.15rem">Artikel</h2><div class="item-edit-label">Naam corrigeren</div><div class="item-edit-row"><input id="itemNameInput" class="input" type="text" autocomplete="on" autocorrect="on" autocapitalize="words" spellcheck="true" aria-label="Artikelnaam corrigeren" /><button id="saveItemNameBtn" class="btn-primary item-save-btn" type="button">Bewaar</button></div><div class="item-edit-label">Verplaatsen naar winkel</div><div id="itemStoreList" class="group-list item-store-list"></div><button id="itemGroupToggle" class="group-btn item-group-toggle" type="button" aria-expanded="false"><span id="itemGroupLabel">Groep: Diversen</span><span style="color:var(--text-muted);font-size:.82rem">wijzigen</span></button><div id="groupList" class="group-list" style="display:none"></div><div class="group-actions"><button id="newGroupBtn" class="new-group-btn" type="button">+ Nieuwe groep</button><button id="renameGroupBtn" class="rename-group-btn" type="button">✎ Naam wijzigen</button><button id="deleteGroupBtn" class="delete-group-btn" type="button">🗑 Verwijderen</button></div><div id="newGroupRow" class="new-group-row"><input id="newGroupInput" class="input" type="text" placeholder="Naam nieuwe groep, bv. Vis" autocomplete="off" autocapitalize="words" aria-label="Naam nieuwe groep" /><button id="createGroupBtn" class="btn-primary item-save-btn" type="button">Maak</button></div><div id="renameGroupRow" class="new-group-row"><input id="renameGroupInput" class="input" type="text" placeholder="Nieuwe groepsnaam" autocomplete="off" autocapitalize="words" aria-label="Groepsnaam wijzigen" /><button id="saveGroupNameBtn" class="btn-primary item-save-btn" type="button">Bewaar</button></div><div class="aldi-default"><span>“Aldi” zeggen → Aldi Nederland</span><span class="aldi-on">Aan</span></div><div class="modal-actions"><button id="cancelGroupModal" class="btn-ghost" style="flex:1">Sluiten</button></div></div></div>
+<div id="groupModal" class="modal-backdrop"><div class="modal item-modal"><h2 id="groupModalTitle" style="font-size:1.15rem">Artikel</h2><div class="item-edit-label">Naam corrigeren</div><div class="item-edit-row"><input id="itemNameInput" class="input" type="text" autocomplete="on" autocorrect="on" autocapitalize="words" spellcheck="true" aria-label="Artikelnaam corrigeren" /><button id="saveItemNameBtn" class="btn-primary item-save-btn" type="button">Bewaar</button></div><div class="item-edit-label">Verplaatsen naar winkel</div><div id="itemStoreList" class="group-list item-store-list"></div><button id="itemGroupToggle" class="group-btn item-group-toggle" type="button" aria-expanded="false"><span id="itemGroupLabel">Groep: Diversen</span><span style="color:var(--text-muted);font-size:.82rem">wijzigen</span></button><div id="groupList" class="group-list" style="display:none"></div><div class="group-actions"><button id="newGroupBtn" class="new-group-btn" type="button">+ Nieuwe groep</button><button id="renameGroupBtn" class="rename-group-btn" type="button">✎ Naam wijzigen</button><button id="deleteGroupBtn" class="delete-group-btn" type="button">🗑 Groep verwijderen</button></div><div id="newGroupRow" class="new-group-row"><input id="newGroupInput" class="input" type="text" placeholder="Naam nieuwe groep, bv. Vis" autocomplete="off" autocapitalize="words" aria-label="Naam nieuwe groep" /><button id="createGroupBtn" class="btn-primary item-save-btn" type="button">Maak</button></div><div id="renameGroupRow" class="new-group-row"><input id="renameGroupInput" class="input" type="text" placeholder="Nieuwe groepsnaam" autocomplete="off" autocapitalize="words" aria-label="Groepsnaam wijzigen" /><button id="saveGroupNameBtn" class="btn-primary item-save-btn" type="button">Bewaar</button></div><div class="aldi-default"><span>“Aldi” zeggen → Aldi Nederland</span><span class="aldi-on">Aan</span></div><div class="modal-actions"><button id="cancelGroupModal" class="btn-ghost" style="flex:1">Sluiten</button></div></div></div>
 <div id="storeMenu" class="store-menu" role="menu"><div class="sm-title" id="storeMenuTitle"></div><div class="sm-hint">Sleep om te verplaatsen, of:</div><button id="storeMenuDelete" class="sm-del">🗑 Winkel verwijderen</button><button id="storeMenuCancel" class="sm-cancel">Annuleren</button></div>
 <section id="voiceChat" class="voice-chat muse-relax" aria-live="polite" aria-label="Gesprek met spraak">
 <div class="voice-chat-head"><span class="vc-status"><span class="vc-dot"></span><span id="voiceChatStatus">Spraak</span></span><button id="micStayToggle" class="mic-stay-toggle" type="button" aria-pressed="true" title="Microfoon blijft aan tot je zelf stopt"><span>Microfoon blijft aan</span><span class="ms-state" id="micStayState">Aan</span></button><button id="voiceChatClose" class="vc-close" type="button" aria-label="Tekstballonnen sluiten">✕</button></div>
@@ -1427,7 +1435,6 @@ function startGroupReview(group){
  const _so=document.getElementById('shopOrderPanel');if(_so)_so.classList.remove('open');
  const _mv=document.getElementById('moveArticlePanel');if(_mv)_mv.classList.remove('open');
  const _sg=document.getElementById('suggestPanel');if(_sg)_sg.classList.remove('open');
- const _ac=document.getElementById('articleActionPanel');if(_ac)_ac.classList.remove('open');
  document.getElementById('groupReviewPanel').classList.add('open');
  renderGroupReview();
 }
@@ -1495,7 +1502,7 @@ function renderTop1000List(){
  /* v7.34: artikelen op winkelvolgorde (groep), alfabetisch binnen de groep */
  const products=getAllProducts().slice().sort((a,b)=>(groupRankValue(effectiveGroupForName(a))-groupRankValue(effectiveGroupForName(b)))||a.localeCompare(b,'nl'));
  const count=document.getElementById('top1000Count');
- if(count)count.textContent='Top 1000 · '+products.length+' artikelen op winkelvolgorde · tik op een groepskop om na te kijken, op de groep bij een artikel om te verplaatsen, druk lang op een naam voor verwijderen of verplaatsen';
+ if(count)count.textContent='Top 1000 · '+products.length+' artikelen op winkelvolgorde · tik op een groepskop om na te kijken, druk lang op een naam om direct een groep te kiezen of te verwijderen';
  list.innerHTML='';
  const totals={};products.forEach(name=>{const gv=effectiveGroupForName(name);totals[String(gv)]=(totals[String(gv)]||0)+1});
  let lastGroup=null,first=true;
@@ -1513,7 +1520,7 @@ function renderTop1000List(){
   }
   const row=document.createElement('div');row.className='top1000-row';
   const n=document.createElement('span');n.className='top1000-name';n.textContent=name;
-  n.title='Indrukken en vasthouden: verwijderen of verplaatsen';
+  n.title='Indrukken en vasthouden: direct groep kiezen of verwijderen';
   attachTop1000LongPress(n,name);
   const g=document.createElement('button');g.type='button';g.className='top1000-group';
   g.textContent=groupNameFor(gv);g.title='Tik om '+name+' te verplaatsen';
@@ -1593,8 +1600,9 @@ function openMoveArticle(name,keepScroll,fromSuggestion){
  const review=document.getElementById('groupReviewPanel');if(review)review.classList.remove('open');
  const order=document.getElementById('shopOrderPanel');if(order)order.classList.remove('open');
  const suggest=document.getElementById('suggestPanel');if(suggest)suggest.classList.remove('open');
- const action=document.getElementById('articleActionPanel');if(action)action.classList.remove('open');
  updateMoveGroupManage(current);
+ const delBtn=document.getElementById('moveDeleteProductBtn');
+ if(delBtn){delBtn.textContent='🗑 '+name+' verwijderen uit Top 1000';delBtn.style.display=fromSuggestion?'none':''}
  document.getElementById('moveArticlePanel').classList.add('open');
 }
 /* v7.37 deel 1: groep beheren in het verplaatsvenster.
@@ -1669,33 +1677,18 @@ function attachTop1000LongPress(el,name){
  el.addEventListener('contextmenu',e=>e.preventDefault());
  el.addEventListener('pointerdown',e=>{
   sx=e.clientX;sy=e.clientY;clearTimeout(timer);
-  timer=setTimeout(()=>{if(navigator.vibrate)navigator.vibrate(30);openArticleActions(name)},550);
+  timer=setTimeout(()=>{if(navigator.vibrate)navigator.vibrate(30);openMoveArticle(name)},550);
  });
  el.addEventListener('pointermove',e=>{
   if(Math.abs(e.clientX-sx)>10||Math.abs(e.clientY-sy)>10)clearTimeout(timer);
  });
  ['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,()=>clearTimeout(timer)));
 }
-function openArticleActions(name){
- const list=document.getElementById('top1000List');
- const modal=document.querySelector('#addItemModal .modal');
- moveArticle={name:name,scrollTop:list?list.scrollTop:0,modalScrollTop:modal?modal.scrollTop:0};
- const title=document.getElementById('articleActionTitle');
- const cur=document.getElementById('articleActionCurrent');
- if(title)title.textContent=name;
- if(cur)cur.textContent='Nu: '+plainGroupName(effectiveGroupForName(name));
- ['top1000Panel','groupReviewPanel','shopOrderPanel','moveArticlePanel','suggestPanel'].forEach(id=>{const p=document.getElementById(id);if(p)p.classList.remove('open')});
- document.getElementById('addItemForm').classList.add('hidden');
- document.getElementById('articleActionPanel').classList.add('open');
-}
-function closeArticleActions(){
- const panel=document.getElementById('articleActionPanel');if(panel)panel.classList.remove('open');
- showTop1000(true);restoreTop1000Scroll();
-}
 function deleteArticleFromTop1000(){
- const name=moveArticle.name;if(!name)return;
+ const name=moveArticle.name;if(!name||moveArticle.fromSuggestion)return;
  deleteCatalogProduct(name);
- closeArticleActions();
+ const panel=document.getElementById('moveArticlePanel');if(panel)panel.classList.remove('open');
+ showTop1000(true);restoreTop1000Scroll();
 }
 /* v7.36: na verplaatsen suggesties voor producten die waarschijnlijk
    ook verkeerd staan. Alleen sterk bewijs: een duidelijk langer
@@ -1787,7 +1780,7 @@ function suggestionAnswer(yes){
  else suggestDeclined[groupKey(item.name)]=true;
  suggestFlow.index++;renderSuggestion();
 }
-function showTop1000(open){const form=document.getElementById('addItemForm'),panel=document.getElementById('top1000Panel'),review=document.getElementById('groupReviewPanel'),order=document.getElementById('shopOrderPanel'),move=document.getElementById('moveArticlePanel'),suggest=document.getElementById('suggestPanel'),action=document.getElementById('articleActionPanel');if(review)review.classList.remove('open');if(order)order.classList.remove('open');if(move)move.classList.remove('open');if(suggest)suggest.classList.remove('open');if(action)action.classList.remove('open');if(form)form.classList.toggle('hidden',!!open);if(panel)panel.classList.toggle('open',!!open);if(open)renderTop1000List()}
+function showTop1000(open){const form=document.getElementById('addItemForm'),panel=document.getElementById('top1000Panel'),review=document.getElementById('groupReviewPanel'),order=document.getElementById('shopOrderPanel'),move=document.getElementById('moveArticlePanel'),suggest=document.getElementById('suggestPanel');if(review)review.classList.remove('open');if(order)order.classList.remove('open');if(move)move.classList.remove('open');if(suggest)suggest.classList.remove('open');if(form)form.classList.toggle('hidden',!!open);if(panel)panel.classList.toggle('open',!!open);if(open)renderTop1000List()}
 function deleteCatalogProduct(name){const c=String(name||'').trim();if(!c)return false;catalogOverrides[c.toLowerCase()]={name:c,hidden:true,updatedAt:Date.now()};saveState();refreshCatalogInfo();showToast('"'+c+'" verwijderd uit top 1000');return true}
 function addProductToCatalog(name){const c=(name||'').trim();if(!c)return;if(isCatalogHidden(c)){catalogOverrides[c.toLowerCase()]={name:c,hidden:false,updatedAt:Date.now()};saveState();refreshCatalogInfo();return}if(!getAllProducts().some(p=>p.toLowerCase()===c.toLowerCase())){customProducts.unshift(c.charAt(0).toUpperCase()+c.slice(1));saveState();refreshCatalogInfo()}}
 
@@ -2278,9 +2271,7 @@ document.getElementById('moveRenameGroupBtn').addEventListener('click',()=>{cons
 document.getElementById('moveSaveGroupNameBtn').addEventListener('click',renameMoveCustomGroup);
 document.getElementById('moveRenameGroupInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();renameMoveCustomGroup()}});
 document.getElementById('moveDeleteGroupBtn').addEventListener('click',deleteMoveCustomGroup);
-document.getElementById('articleActionMoveBtn').addEventListener('click',()=>openMoveArticle(moveArticle.name,true));
-document.getElementById('articleActionDeleteBtn').addEventListener('click',deleteArticleFromTop1000);
-document.getElementById('articleActionCancelBtn').addEventListener('click',()=>closeArticleActions());
+document.getElementById('moveDeleteProductBtn').addEventListener('click',deleteArticleFromTop1000);
 document.getElementById('suggestYes').addEventListener('click',()=>suggestionAnswer(true));
 document.getElementById('suggestNo').addEventListener('click',()=>suggestionAnswer(false));
 document.getElementById('suggestOther').addEventListener('click',()=>suggestOtherGroup());
@@ -2482,7 +2473,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=99',{updateViaCache:'none'}).catch(function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=100',{updateViaCache:'none'}).catch(function(){})})}
 (function(){var standalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
 var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 if(isIOS&&!standalone){var h=document.getElementById('installHint');if(h)h.style.display='block'}})();
