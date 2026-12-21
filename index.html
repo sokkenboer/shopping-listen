@@ -90,6 +90,11 @@ body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px 
 #groupModal .item-store-list{max-height:38vh}
 .new-group-btn{width:auto;align-self:flex-start;background:#2563eb;color:#fff;border:none;border-radius:999px;padding:9px 16px;font-weight:800;cursor:pointer}
 .new-group-row{display:none;gap:8px;align-items:stretch}.new-group-row.open{display:flex}.new-group-row .input{flex:1;min-width:0}
+/* v7.30: Artikel toevoegen beeldvullend + Groepen opnieuw indelen */
+#addItemModal{padding:0}#addItemModal .modal{width:100%;max-width:none;height:100%;max-height:none;margin:0;border:none;border-radius:0;padding:calc(18px + env(safe-area-inset-top,0px)) 18px calc(18px + env(safe-area-inset-bottom,0px));overflow-y:auto}
+.add-item-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.reclassify-btn{background:#2563eb;color:#fff;border:none;border-radius:999px;padding:9px 14px;font-weight:800;cursor:pointer;flex-shrink:0}
+.reclassify-status{color:#93c5fd;font-size:.9rem;font-weight:700;min-height:1.2em}
 .aldi-default{display:flex;justify-content:space-between;align-items:center;gap:10px;background:rgba(5,150,105,.16);border:1px solid rgba(52,211,153,.5);border-radius:12px;padding:9px 11px;font-size:.86rem}
 .aldi-default .aldi-on{background:#059669;color:#fff;border-radius:999px;padding:2px 10px;font-weight:800;flex-shrink:0}
 .toast{position:fixed;bottom:64px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,.96);border:1px solid rgba(34,211,238,.5);color:var(--text);padding:10px 18px;border-radius:999px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .2s;z-index:100;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
@@ -381,10 +386,10 @@ button:active{transform:scale(.96)}
 <div id="allItemsList" class="items-list"></div>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.29 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.30 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
-<h2 style="font-size:1.1rem">Artikel toevoegen</h2><div id="catalogCount" style="color:var(--text-muted);font-size:.85rem;margin-top:-6px">Top 1000</div>
+<div class="add-item-head"><h2 style="font-size:1.1rem">Artikel toevoegen</h2><button id="reclassifyGroupsBtn" class="reclassify-btn" type="button">↻ Groepen opnieuw indelen</button></div><div id="reclassifyStatus" class="reclassify-status"></div><div id="catalogCount" style="color:var(--text-muted);font-size:.85rem;margin-top:-6px">Top 1000</div>
 <div class="input-wrap"><input id="modalItemInput" class="input" type="text" placeholder="Typ artikel (met voorspelling)..." autocomplete="on" autocorrect="on" autocapitalize="words" spellcheck="true" /><div id="modalSuggestions" class="suggestions"></div></div>
 <select id="modalStoreSelect" class="select"></select>
 <div class="modal-actions"><button id="cancelAddItemModal" class="btn-ghost" style="flex:1">Annuleren</button><button id="saveAddItemModal" class="btn-primary" style="flex:1">Toevoegen</button></div>
@@ -1176,6 +1181,32 @@ return '<svg viewBox="0 0 48 48" width="48" height="48"><rect width="48" height=
 function isCatalogHidden(name){const o=catalogOverrides[String(name||'').trim().toLowerCase()];return !!(o&&o.hidden)}
 function getAllProducts(){const seen={},out=[];customProducts.concat(BASE_PRODUCTS).forEach(it=>{const c=String(it||'').trim(),k=c.toLowerCase();if(c&&!seen[k]&&!isCatalogHidden(c)){seen[k]=true;out.push(c)}});return out}
 function hiddenCatalogProducts(){return Object.keys(catalogOverrides).filter(k=>catalogOverrides[k]&&catalogOverrides[k].hidden).map(k=>catalogOverrides[k].name||k).sort((a,b)=>a.localeCompare(b,'nl'))}
+/* v7.30: Top 1000 + lijst opnieuw automatisch indelen.
+   Eigen wijzigingen (groupOverrides of eigen groep) blijven staan. */
+function autoGroupForName(name){
+ const n=groupKey(name);
+ for(const c of customGroups){const cn=groupKey(c.name);if(cn&&n.split(/[^a-z0-9]+/).some(w=>w===cn||(cn.length>=3&&w.startsWith(cn))))return 'custom:'+c.id}
+ return itemGroup(name);
+}
+function reclassifyGroups(){
+ const names=new Map();
+ getAllProducts().forEach(n=>names.set(groupKey(n),n));
+ stores.forEach(st=>(st.items||[]).forEach(i=>{if(i&&i.name)names.set(groupKey(i.name),i.name)}));
+ let kept=0,changed=0;const now=Date.now();
+ stores.forEach(st=>(st.items||[]).forEach(i=>{
+  if(!i||i.deleted||!i.name)return;
+  const o=groupOverrides[groupKey(i.name)];
+  if(validGroupValue(o)){kept++;if(i.group!==o){i.group=o;i.updatedAt=now}return}
+  if(typeof i.group==='string'&&validGroupValue(i.group)){kept++;return}
+  const g=autoGroupForName(i.name);
+  if(i.group!==g){i.group=g;i.updatedAt=now;changed++}
+ }));
+ saveState();render();
+ const msg='Groepen opnieuw ingedeeld: '+names.size+' artikelen nagekeken, '+changed+' gewijzigd, '+kept+' eigen keuze(s) behouden ✓';
+ const el=document.getElementById('reclassifyStatus');if(el)el.textContent=msg;
+ showToast(msg);
+ return {checked:names.size,changed:changed,kept:kept};
+}
 function refreshCatalogInfo(){const n=getAllProducts().length;const el=document.getElementById('catalogCount');if(el)el.textContent='Top 1000 · '+n+' artikelen'}
 function deleteCatalogProduct(name){const c=String(name||'').trim();if(!c)return false;catalogOverrides[c.toLowerCase()]={name:c,hidden:true,updatedAt:Date.now()};saveState();refreshCatalogInfo();showToast('"'+c+'" verwijderd uit top 1000');return true}
 function addProductToCatalog(name){const c=(name||'').trim();if(!c)return;if(isCatalogHidden(c)){catalogOverrides[c.toLowerCase()]={name:c,hidden:false,updatedAt:Date.now()};saveState();refreshCatalogInfo();return}if(!getAllProducts().some(p=>p.toLowerCase()===c.toLowerCase())){customProducts.unshift(c.charAt(0).toUpperCase()+c.slice(1));saveState();refreshCatalogInfo()}}
@@ -1654,6 +1685,7 @@ try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().
 window.addEventListener('pagehide',function(){if(shareCode)persistDeviceCode(shareCode);persistStateLocal()});
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden'){if(shareCode)persistDeviceCode(shareCode);persistStateLocal()}});
 (function(){try{var raw='';try{var q=new URLSearchParams(location.search);raw=(q.get('code')||'')}catch(e){}if(!raw&&location.hash){var hm=location.hash.match(/code=([A-Za-z0-9-]+)/);if(hm)raw=hm[1]}raw=String(raw||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase();var pending='';try{pending=(localStorage.getItem('shopping_list_pending_code')||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase()}catch(e){}var useCode=/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/.test(raw)?raw:(/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/.test(pending)?pending:'');var fromDevice=false;if(!useCode){var _saved=readDeviceCode();if(_saved){useCode=_saved;fromDevice=true}}if(useCode){try{localStorage.setItem('shopping_list_pending_code',useCode)}catch(e){}try{history.replaceState(null,'',location.pathname)}catch(e){}if(useCode!==String(shareCode||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase()||(fromDevice&&!lsHasSyncCode())){persistDeviceCode(useCode);if(window.AndroidSync){if(!fromDevice){openSyncModal();document.getElementById('joinCodeInput').value=prettyCode(useCode);setSyncInfo('Deelcode ontvangen en bewaard op dit toestel. Verbinden…')}setTimeout(function(){AndroidSync.join(prettyCode(useCode),payloadJson())},350)}else{openSyncModal();document.getElementById('joinCodeInput').value=prettyCode(useCode);setSyncInfo('Deelcode bewaard. Tik op Voer deelcode in.')}}else{try{localStorage.removeItem('shopping_list_pending_code')}catch(e){}}}}catch(e){}})();
+document.getElementById('reclassifyGroupsBtn').addEventListener('click',()=>reclassifyGroups());
 document.getElementById('cancelAddItemModal').addEventListener('click',()=>modal.classList.remove('open'));
 document.getElementById('saveAddItemModal').addEventListener('click',()=>{if(addItem(sel.value,mItem.value,''))modal.classList.remove('open')});
 document.getElementById('storeMenuDelete').addEventListener('click',()=>{const id=storeMenuStoreId;closeStoreMenu();if(id)deleteStoreById(id)});
@@ -1850,7 +1882,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=89',{updateViaCache:'none'}).catch(function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=91',{updateViaCache:'none'}).catch(function(){})})}
 (function(){var standalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
 var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 if(isIOS&&!standalone){var h=document.getElementById('installHint');if(h)h.style.display='block'}})();
