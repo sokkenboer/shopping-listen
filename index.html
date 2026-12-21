@@ -526,7 +526,7 @@ html{scroll-padding-bottom:calc(190px + env(safe-area-inset-bottom,0px))}
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
 <div class="bottom-spacer" aria-hidden="true"></div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.58 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.59 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
@@ -700,7 +700,7 @@ const DEFAULT_STORES=[
    2 Brood & bakkerij, 3 Zuivel/kaas/eieren, 4 Diepvries,
    5 Snacks/snoep/koek, 6 Drank, 7 Diversen. Geen nieuwe groepen. */
 const CATALOG_VERSION=2;
-const BASE_CATALOG={0:["Aardappelen", "Krieltjes", "Zoete aardappelen", "Aardbeien", "Frambozen", "Blauwe bessen", "Rode bessen", "Bramen", "Kersen", "Druiven", "Appels", "Peren", "Bananen", "Sinaasappels", "Mandarijnen", "Citroenen", "Limoenen", "Grapefruit", "Mango", "Ananas", "Meloen", "Watermeloen", "Kiwi's", "Perziken", "Nectarines", "Pruimen", "Abrikozen", "Vijgen", "Dadels", "Avocado", "Tomaten", "Cherrytomaten", "Vleestomaten", "Komkommer", "Paprika", "Gele paprika", "Rode paprika", "Groene paprika", "Zoete puntpaprika", "Aubergine", "Courgette", "Pompoen", "Bloemkool", "Broccoli", "Spruitjes", "Boerenkool", "Spinazie", "Andijvie", "Witlof", "Prei", "Uien", "Rode uien", "Sjalotten", "Knoflook", "Wortels", "Winterpeen", "Pastinaak", "Bieten", "Radijs", "Bleekselderij", "Venkel", "Paksoi", "Chinese kool", "Witte kool", "Rode kool", "Savooiekool", "Spitskool", "IJsbergsla", "Kropsla", "Veldsla", "Rucola", "Sla", "Champignons", "Kastanjechampignons", "Oesterzwammen", "Shiitake", "Doperwten", "Tuinbonen", "Snijbonen", "Sperziebonen", "Groene bonen", "Mais", "Asperges", "Artisjokken", "Lente-ui", "Gember", "Verse basilicum", "Verse peterselie", "Verse munt", "Verse koriander", "Verse dille", "Verse bieslook", "Verse rozemarijn", "Verse tijm", "Granaatappel", "Passievrucht", "Papaja", "Lychees", "Snackkomkommers", "Snacktomaten", "Rode pepers", "Groene pepers", "Jalapeno pepers", "Knolselderij", "Rabarber", "Zuurkool", "Augurken", "Olijven"],1:["Kipfilet", "Kippendijen", "Kippenbouten", "Kippenpoten", "Kippenvleugels", "Hele kip", "Kipgehakt", "Kalkoenfilet", "Rundergehakt", "Gehakt half-om-half", "Varkensgehakt", "Gehaktballen", "Hamburgers", "Biefstuk", "Entrecote", "Ribeye", "Ossenhaas", "Riblappen", "Sukadelappen", "Stoofvlees", "Tartaar", "Rosbief", "Varkenshaas", "Varkenssaté", "Speklappen", "Spekblokjes", "Ontbijtspek", "Bacon", "Ham", "Achterham", "Schouderham", "Parmaham", "Serranoham", "Salami", "Chorizo", "Pepperoni", "Metworst", "Leverworst", "Boterhamworst", "Cervelaat", "Filet americain", "Ossenworst", "Rookworst", "Bratwurst", "Frankfurters", "Knackworst", "Frikandellen", "Kroketten", "Bitterballen", "Schnitzels", "Cordon bleu", "Blinde vinken", "Shoarma", "Kebab", "Zalm", "Zalmfilet", "Gerookte zalm", "Tonijn", "Tonijn in blik", "Kabeljauw", "Schol", "Tilapia", "Pangasius", "Forel", "Makreel", "Gerookte makreel", "Haring", "Paling", "Sardines", "Ansjovis", "Mosselen", "Garnalen", "Gamba's", "Scampi", "Kibbeling", "Lekkerbek", "Vissticks", "Surimi", "Inktvis", "Krab", "Oesters", "Tofu", "Tempeh", "Seitan", "Falafel", "Vegetarische burgers", "Vegetarisch gehakt", "Vegetarische kipstukjes", "Vega burgers", "Halloumi", "Eendenborst", "Lamsvlees", "Lamskoteletten", "Kipnuggets", "Kipburgers", "Kaasburgers", "Gehaktbrood", "Slavinken", "Worst", "Droge worst", "Gekookte worst", "Palingworst", "Kipfilet voor op brood", "Kalkoenfilet voor op brood"],2:["Brood", "Witbrood", "Volkorenbrood", "Tarwebrood", "Meergranenbrood", "Tijgerbrood", "Roggebrood", "Rozijnenbrood", "Krentenbrood", "Suikerbrood", "Koolhydraatarm brood", "Broodjes", "Witte bolletjes", "Bruine bolletjes", "Pistolets", "Croissants", "Kaascroissants", "Ham-kaascroissants", "Chocoladecroissants", "Ciabatta", "Stokbrood", "Baguette", "Pita's", "Wraps", "Tortilla's", "Beschuit", "Crackers", "Rijstwafels", "Maiswafels", "Knäckebröd", "Krentenbollen", "Eierkoeken", "Ontbijtkoek", "Kerststol", "Paasstol", "Kaasbroodjes", "Saucijzenbroodjes", "Worstenbroodjes", "Frikandelbroodjes", "Appelflappen", "Kaneelbroodjes", "Mueslibollen", "Rozijnenbollen", "Tosti's", "Pannenkoeken", "Poffertjes", "Wafels", "Cake", "Appeltaart", "Cheesecake", "Slagroomtaart", "Gebak", "Donuts", "Muffins", "Brownies", "Boterkoek", "Gevulde koeken", "Speculaas", "Kruidnoten", "Pepernoten", "Stroopwafels", "Ontbijtbroodjes", "Afbakbroodjes", "Pizza", "Pizzadeeg"],3:["Melk", "Halfvolle melk", "Volle melk", "Magere melk", "Karnemelk", "Chocolademelk", "Yoghurt", "Volle yoghurt", "Magere yoghurt", "Griekse yoghurt", "Kwark", "Magere kwark", "Volle kwark", "Vruchtenkwark", "Aardbeienyoghurt", "Vanilleyoghurt", "Drink yoghurt", "Yoghurtdrink", "Kefir", "Vla", "Vanillevla", "Aardbeienvla", "Chocoladevla", "Pudding", "Vanillepudding", "Rijstepap", "Room", "Slagroom", "Zure room", "Crème fraîche", "Kookroom", "Boter", "Roomboter", "Halvarine", "Margarine", "Kaas", "Jonge kaas", "Belegen kaas", "Extra belegen kaas", "Oude kaas", "Goudse kaas", "Boerenkaas", "Komijnekaas", "Geitenkaas", "Schapenkaas", "Feta", "Mozzarella", "Burrata", "Ricotta", "Mascarpone", "Camembert", "Brie", "Gorgonzola", "Parmezaanse kaas", "Cheddar", "Emmentaler", "Gruyère", "Edammer", "Roomkaas", "Smeerkaas", "Plakjes kaas", "Kaasplakken", "Geraspte kaas", "Zwitserse strooikaas", "Eieren", "Biologische eieren", "Scharreleieren", "Vrije-uitloopeieren", "Koffiemelk", "Amandelmelk", "Havermelk", "Sojamelk", "Kokosmelk", "Kokosroom", "Eiersalade", "Hüttenkäse"],4:["Diepvriesgroenten", "Diepvriesspinazie", "Diepvries doperwten", "Diepvries sperziebonen", "Diepvries broccoli", "Diepvries bloemkool", "Diepvries wortelen", "Diepvries mais", "Diepvries frites", "Ovenfrites", "Aardappelschijfjes", "Rösti", "Diepvriespizza", "IJs", "Roomijs", "Vanille-ijs", "Chocolade-ijs", "Aardbeienijs", "Yoghurtijs", "IJsjes op stokje", "Waterijsjes", "Sorbetijs", "Diepvries fruit", "Bevroren aardbeien", "Bevroren frambozen", "Bevroren blauwe bessen", "Bevroren mango", "Loempia's", "Gyoza", "Kroketten diepvries", "Frikandellen diepvries", "Bitterballen diepvries", "Kipnuggets diepvries", "Vissticks diepvries", "Kibbeling diepvries", "Garnalen diepvries", "Zalm diepvries", "Kabeljauw diepvries", "Lasagne diepvries", "Stamppot diepvries", "Erwtensoep diepvries", "Groentesoep diepvries", "Quiche diepvries", "Pannenkoeken diepvries", "Bladerdeeg", "Diepvries broodjes", "Diepvries croissants", "IJsblokjes"],5:["Chips", "Paprikachips", "Naturel chips", "Tortillachips", "Cassavechips", "Zoutjes", "Borrelnoten", "Noten", "Notenmix", "Pinda's", "Cashewnoten", "Amandelen", "Walnoten", "Hazelnoten", "Paranoten", "Pistachenoten", "Studentenhaver", "Popcorn", "Kroepoek", "Chocolade", "Pure chocolade", "Melkchocolade", "Witte chocolade", "Chocoladerepen", "Bonbons", "Snoep", "Drop", "Zoete drop", "Zoute drop", "Winegums", "Gummibeertjes", "Lolly's", "Kauwgom", "Karamel", "Koekjes", "Chocolate chip cookies", "Sprits", "Kletskoppen", "Biscuitjes", "Wafeltjes", "Crackers zout", "Kaasvlinders", "Soepstengels", "Rozijnen", "Gedroogde abrikozen", "Gedroogde mango", "Gedroogde vijgen", "Gedroogde cranberry's", "Mueslirepen", "Granolarepen", "Kaaskoekjes", "Kaneelkoekjes", "Marmercake", "Bosbessenmuffins", "Suikerdonuts", "Chocoladekruidnoten", "Taaitaai", "Speculaasbrokken", "Mini stroopwafels", "Roze koeken", "Amandelkoek", "Blondies", "Marshmallows", "Pepermunt", "Keelpastilles", "Honingdrop", "Colaflessen", "Spekjes", "Zure matten", "Aardbeiensnoepjes"],6:["Water", "Mineraalwater", "Bruiswater", "Spa rood", "Cola", "Sinas", "Cassis", "Frisdrank", "Limonade", "IJsthee", "Energiedrank", "Tonic", "Bitter lemon", "Ginger ale", "Appelsap", "Sinaasappelsap", "Jus d'orange", "Ananassap", "Tomatensap", "Citroensap", "Druivensap", "Multivitaminesap", "Smoothies", "Koffie", "Koffiebonen", "Koffiecups", "Espresso", "Cappuccino", "Thee", "Zwarte thee", "Groene thee", "Kamillethee", "Rooibosthee", "Vruchtenthee", "Muntthee", "Gemberthee", "Chocolademelk drank", "Bier", "Pils", "Dubbel bier", "IPA", "Radler", "Alcoholvrij bier", "Witte wijn", "Rode wijn", "Rosé", "Prosecco", "Cava", "Champagne", "Jenever", "Whisky", "Vodka", "Rum", "Gin", "Tequila", "Likeur", "Port", "Sherry", "Vermouth", "Appelcider", "Cider", "Kombucha", "Drinkwater", "Siroop", "Aanmaaklimonade"],7:["Pasta", "Spaghetti", "Penne", "Macaroni", "Tagliatelle", "Tortellini", "Cannelloni", "Lasagnebladen", "Noedels", "Eiernoedels", "Ramen", "Udon", "Rijst", "Basmatirijst", "Zilvervliesrijst", "Risottorijst", "Wilde rijst", "Bulgur", "Couscous", "Quinoa", "Gnocchi", "Linzen", "Rode linzen", "Kikkererwten", "Bruine bonen blik", "Witte bonen", "Zwarte bonen", "Cannellinibonen", "Doperwten in blik", "Sperziebonen in blik", "Mais in blik", "Gepelde tomaten", "Tomatenpuree", "Passata", "Pastasaus", "Bolognesesaus", "Pesto", "Ketchup", "Mayonaise", "Mosterd", "Dijonmosterd", "Barbecuesaus", "Knoflooksaus", "Cocktailsaus", "Satésaus", "Pindasaus", "Sojasaus", "Ketjap manis", "Ketjap asin", "Oestersaus", "Sambal", "Sriracha", "Tabasco", "Worcestersaus", "Salsa", "Tzatziki", "Hummus", "Tapenade", "Soep", "Tomatensoep", "Groentesoep", "Kippensoep", "Erwtensoep", "Champignonsoep", "Aspergesoep", "Pompoensoep", "Minestronesoep", "Bouillonblokjes", "Kippenbouillon", "Runderbouillon", "Groentebouillon", "Olijfolie", "Zonnebloemolie", "Kokosolie", "Sesamolie", "Azijn", "Natuurazijn", "Wijnazijn", "Balsamicoazijn", "Suiker", "Basterdsuiker", "Rietsuiker", "Poedersuiker", "Vanillesuiker", "Suikerklontjes", "Zout", "Zeezout", "Peper", "Zwarte peper", "Witte peper", "Kaneel", "Kerriepoeder", "Paprikapoeder", "Kurkuma", "Komijn", "Cayennepeper", "Nootmuskaat", "Laurier", "Gemberpoeder", "Knoflookpoeder", "Uienpoeder", "Italiaanse kruiden", "Provençaalse kruiden", "Bloem", "Tarwemeel", "Roggemeel", "Amandelmeel", "Maizena", "Zelfrijzend bakmeel", "Bakpoeder", "Baking soda", "Gist", "Paneermeel", "Panko", "Cacaopoeder", "Bakpapier", "Havermout", "Muesli", "Granola", "Cornflakes", "Ontbijtgranen", "Brinta", "Hagelslag", "Vlokken", "Gestampte muisjes", "Pindakaas", "Hazelnootpasta", "Amandelpasta", "Jam", "Aardbeienjam", "Marmelade", "Honing", "Appelstroop", "Stroop", "Agavesiroop", "Kappertjes", "Zongedroogde tomaten", "Chiazaad", "Lijnzaad", "Sesamzaad", "Pompoenpitten", "Zonnebloempitten", "Zemelen", "Afwasmiddel", "Allesreiniger", "Badkamerreiniger", "Bleekmiddel", "Glasreiniger", "Vloerreiniger", "Ovenreiniger", "Ontstopper", "Wasmiddel", "Waspods", "Wasverzachter", "Wolwasmiddel", "Vaatwastabletten", "Vaatwaszout", "Keukenpapier", "Toiletpapier", "Vochtig toiletpapier", "Tissues", "Vuilniszakken", "Gft-zakken", "Boterhamzakjes", "Vershoudfolie", "Aluminiumfolie", "Batterijen AA", "Batterijen AAA", "Kaarsen", "Theelichtjes", "Lucifers", "Ledlampen", "Insectenspray", "Shampoo", "Conditioner", "Douchegel", "Zeep", "Handzeep", "Handgel", "Deodorant", "Tandpasta", "Mondwater", "Flosdraad", "Tandenborstel", "Bodylotion", "Gezichtscrème", "Nachtcrème", "Zonnebrandcrème", "Scheergel", "Scheermesjes", "Haarlak", "Haarmasker", "Maandverband", "Tampons", "Inlegkruisjes", "Luiers", "Billencrème", "Babyshampoo", "Babyvoeding", "Opvolgmelk", "Paracetamol", "Ibuprofen", "Hoestsiroop", "Vitamine C", "Multivitaminen", "Verband", "Pleisters", "Wattenstaafjes", "Wattenschijfjes", "Hondenvoer", "Hondenbrokken", "Hondensnacks", "Natvoer hond", "Kattenvoer", "Kattenbrokken", "Kattenbakvulling", "Kattensnacks", "Konijnenvoer", "Vogelzaad", "Visvoer", "Planten", "Plantenvoeding", "Potgrond", "Enveloppen", "Pennen", "Stiften", "Schrijfblok", "Lijm", "Plakband"]};
+const BASE_CATALOG={0:["Aardappelen", "Krieltjes", "Zoete aardappelen", "Aardbeien", "Frambozen", "Blauwe bessen", "Rode bessen", "Bramen", "Kersen", "Druiven", "Appels", "Peren", "Bananen", "Sinaasappels", "Mandarijnen", "Citroenen", "Limoenen", "Grapefruit", "Mango", "Ananas", "Meloen", "Watermeloen", "Kiwi's", "Perziken", "Nectarines", "Pruimen", "Abrikozen", "Vijgen", "Dadels", "Avocado", "Tomaten", "Cherrytomaten", "Vleestomaten", "Komkommer", "Paprika", "Gele paprika", "Rode paprika", "Groene paprika", "Zoete puntpaprika", "Aubergine", "Courgette", "Pompoen", "Bloemkool", "Broccoli", "Spruitjes", "Boerenkool", "Spinazie", "Andijvie", "Witlof", "Prei", "Uien", "Rode uien", "Sjalotten", "Knoflook", "Wortels", "Winterpeen", "Pastinaak", "Bieten", "Radijs", "Bleekselderij", "Venkel", "Paksoi", "Chinese kool", "Witte kool", "Rode kool", "Savooiekool", "Spitskool", "IJsbergsla", "Kropsla", "Veldsla", "Rucola", "Sla", "Champignons", "Kastanjechampignons", "Oesterzwammen", "Shiitake", "Doperwten", "Tuinbonen", "Snijbonen", "Sperziebonen", "Groene bonen", "Mais", "Asperges", "Artisjokken", "Lente-ui", "Gember", "Verse basilicum", "Verse peterselie", "Verse munt", "Verse koriander", "Verse dille", "Verse bieslook", "Verse rozemarijn", "Verse tijm", "Granaatappel", "Passievrucht", "Papaja", "Lychees", "Snackkomkommers", "Snacktomaten", "Rode pepers", "Groene pepers", "Jalapeno pepers", "Knolselderij", "Rabarber", "Zuurkool", "Augurken", "Olijven"],1:["Kipfilet", "Kippendijen", "Kippenbouten", "Kippenpoten", "Kippenvleugels", "Hele kip", "Kipgehakt", "Kalkoenfilet", "Gehakt", "Rundergehakt", "Gehakt half-om-half", "Varkensgehakt", "Gehaktballen", "Hamburgers", "Biefstuk", "Entrecote", "Ribeye", "Ossenhaas", "Riblappen", "Sukadelappen", "Stoofvlees", "Tartaar", "Rosbief", "Varkenshaas", "Varkenssaté", "Speklappen", "Spekblokjes", "Ontbijtspek", "Bacon", "Ham", "Achterham", "Schouderham", "Parmaham", "Serranoham", "Salami", "Chorizo", "Pepperoni", "Metworst", "Leverworst", "Boterhamworst", "Cervelaat", "Filet americain", "Ossenworst", "Rookworst", "Bratwurst", "Frankfurters", "Knackworst", "Frikandellen", "Kroketten", "Bitterballen", "Schnitzels", "Cordon bleu", "Blinde vinken", "Shoarma", "Kebab", "Zalm", "Zalmfilet", "Gerookte zalm", "Tonijn", "Tonijn in blik", "Kabeljauw", "Schol", "Tilapia", "Pangasius", "Forel", "Makreel", "Gerookte makreel", "Haring", "Paling", "Sardines", "Ansjovis", "Mosselen", "Garnalen", "Gamba's", "Scampi", "Kibbeling", "Lekkerbek", "Vissticks", "Surimi", "Inktvis", "Krab", "Oesters", "Tofu", "Tempeh", "Seitan", "Falafel", "Vegetarische burgers", "Vegetarisch gehakt", "Vegetarische kipstukjes", "Vega burgers", "Halloumi", "Eendenborst", "Lamsvlees", "Lamskoteletten", "Kipnuggets", "Kipburgers", "Kaasburgers", "Gehaktbrood", "Slavinken", "Worst", "Droge worst", "Gekookte worst", "Palingworst", "Kipfilet voor op brood", "Kalkoenfilet voor op brood"],2:["Brood", "Witbrood", "Volkorenbrood", "Tarwebrood", "Meergranenbrood", "Tijgerbrood", "Roggebrood", "Rozijnenbrood", "Krentenbrood", "Suikerbrood", "Koolhydraatarm brood", "Broodjes", "Witte bolletjes", "Bruine bolletjes", "Pistolets", "Croissants", "Kaascroissants", "Ham-kaascroissants", "Chocoladecroissants", "Ciabatta", "Stokbrood", "Baguette", "Pita's", "Wraps", "Tortilla's", "Beschuit", "Crackers", "Rijstwafels", "Maiswafels", "Knäckebröd", "Krentenbollen", "Eierkoeken", "Ontbijtkoek", "Kerststol", "Paasstol", "Kaasbroodjes", "Saucijzenbroodjes", "Worstenbroodjes", "Frikandelbroodjes", "Appelflappen", "Kaneelbroodjes", "Mueslibollen", "Rozijnenbollen", "Tosti's", "Pannenkoeken", "Poffertjes", "Wafels", "Cake", "Appeltaart", "Cheesecake", "Slagroomtaart", "Gebak", "Donuts", "Muffins", "Brownies", "Boterkoek", "Gevulde koeken", "Speculaas", "Kruidnoten", "Pepernoten", "Stroopwafels", "Ontbijtbroodjes", "Afbakbroodjes", "Pizza", "Pizzadeeg"],3:["Melk", "Halfvolle melk", "Volle melk", "Magere melk", "Karnemelk", "Chocolademelk", "Yoghurt", "Volle yoghurt", "Magere yoghurt", "Griekse yoghurt", "Kwark", "Magere kwark", "Volle kwark", "Vruchtenkwark", "Aardbeienyoghurt", "Vanilleyoghurt", "Drink yoghurt", "Yoghurtdrink", "Kefir", "Vla", "Vanillevla", "Aardbeienvla", "Chocoladevla", "Pudding", "Vanillepudding", "Rijstepap", "Room", "Slagroom", "Zure room", "Crème fraîche", "Kookroom", "Boter", "Roomboter", "Halvarine", "Margarine", "Kaas", "Jonge kaas", "Belegen kaas", "Extra belegen kaas", "Oude kaas", "Goudse kaas", "Boerenkaas", "Komijnekaas", "Geitenkaas", "Schapenkaas", "Feta", "Mozzarella", "Burrata", "Ricotta", "Mascarpone", "Camembert", "Brie", "Gorgonzola", "Parmezaanse kaas", "Cheddar", "Emmentaler", "Gruyère", "Edammer", "Roomkaas", "Smeerkaas", "Plakjes kaas", "Kaasplakken", "Geraspte kaas", "Zwitserse strooikaas", "Eieren", "Biologische eieren", "Scharreleieren", "Vrije-uitloopeieren", "Koffiemelk", "Amandelmelk", "Havermelk", "Sojamelk", "Kokosmelk", "Kokosroom", "Eiersalade", "Hüttenkäse"],4:["Diepvriesgroenten", "Diepvriesspinazie", "Diepvries doperwten", "Diepvries sperziebonen", "Diepvries broccoli", "Diepvries bloemkool", "Diepvries wortelen", "Diepvries mais", "Diepvries frites", "Ovenfrites", "Aardappelschijfjes", "Rösti", "Diepvriespizza", "IJs", "Roomijs", "Vanille-ijs", "Chocolade-ijs", "Aardbeienijs", "Yoghurtijs", "IJsjes op stokje", "Waterijsjes", "Sorbetijs", "Diepvries fruit", "Bevroren aardbeien", "Bevroren frambozen", "Bevroren blauwe bessen", "Bevroren mango", "Loempia's", "Gyoza", "Kroketten diepvries", "Frikandellen diepvries", "Bitterballen diepvries", "Kipnuggets diepvries", "Vissticks diepvries", "Kibbeling diepvries", "Garnalen diepvries", "Zalm diepvries", "Kabeljauw diepvries", "Lasagne diepvries", "Stamppot diepvries", "Erwtensoep diepvries", "Groentesoep diepvries", "Quiche diepvries", "Pannenkoeken diepvries", "Bladerdeeg", "Diepvries broodjes", "Diepvries croissants", "IJsblokjes"],5:["Chips", "Paprikachips", "Naturel chips", "Tortillachips", "Cassavechips", "Zoutjes", "Borrelnoten", "Noten", "Notenmix", "Pinda's", "Cashewnoten", "Amandelen", "Walnoten", "Hazelnoten", "Paranoten", "Pistachenoten", "Studentenhaver", "Popcorn", "Kroepoek", "Chocolade", "Pure chocolade", "Melkchocolade", "Witte chocolade", "Chocoladerepen", "Bonbons", "Snoep", "Drop", "Zoete drop", "Zoute drop", "Winegums", "Gummibeertjes", "Lolly's", "Kauwgom", "Karamel", "Koekjes", "Chocolate chip cookies", "Sprits", "Kletskoppen", "Biscuitjes", "Wafeltjes", "Crackers zout", "Kaasvlinders", "Soepstengels", "Rozijnen", "Gedroogde abrikozen", "Gedroogde mango", "Gedroogde vijgen", "Gedroogde cranberry's", "Mueslirepen", "Granolarepen", "Kaaskoekjes", "Kaneelkoekjes", "Marmercake", "Bosbessenmuffins", "Suikerdonuts", "Chocoladekruidnoten", "Taaitaai", "Speculaasbrokken", "Mini stroopwafels", "Roze koeken", "Amandelkoek", "Blondies", "Marshmallows", "Pepermunt", "Keelpastilles", "Honingdrop", "Colaflessen", "Spekjes", "Zure matten", "Aardbeiensnoepjes"],6:["Water", "Mineraalwater", "Bruiswater", "Spa rood", "Cola", "Sinas", "Cassis", "Frisdrank", "Limonade", "IJsthee", "Energiedrank", "Tonic", "Bitter lemon", "Ginger ale", "Appelsap", "Sinaasappelsap", "Jus d'orange", "Ananassap", "Tomatensap", "Citroensap", "Druivensap", "Multivitaminesap", "Smoothies", "Koffie", "Koffiebonen", "Koffiecups", "Espresso", "Cappuccino", "Thee", "Zwarte thee", "Groene thee", "Kamillethee", "Rooibosthee", "Vruchtenthee", "Muntthee", "Gemberthee", "Chocolademelk drank", "Bier", "Pils", "Dubbel bier", "IPA", "Radler", "Alcoholvrij bier", "Witte wijn", "Rode wijn", "Rosé", "Prosecco", "Cava", "Champagne", "Jenever", "Whisky", "Vodka", "Rum", "Gin", "Tequila", "Likeur", "Port", "Sherry", "Vermouth", "Appelcider", "Cider", "Kombucha", "Drinkwater", "Siroop", "Aanmaaklimonade"],7:["Pasta", "Spaghetti", "Penne", "Macaroni", "Tagliatelle", "Tortellini", "Cannelloni", "Lasagnebladen", "Noedels", "Eiernoedels", "Ramen", "Udon", "Rijst", "Basmatirijst", "Zilvervliesrijst", "Risottorijst", "Wilde rijst", "Bulgur", "Couscous", "Quinoa", "Gnocchi", "Linzen", "Rode linzen", "Kikkererwten", "Bruine bonen blik", "Witte bonen", "Zwarte bonen", "Cannellinibonen", "Doperwten in blik", "Sperziebonen in blik", "Mais in blik", "Gepelde tomaten", "Tomatenpuree", "Passata", "Pastasaus", "Bolognesesaus", "Pesto", "Ketchup", "Mayonaise", "Mosterd", "Dijonmosterd", "Barbecuesaus", "Knoflooksaus", "Cocktailsaus", "Satésaus", "Pindasaus", "Sojasaus", "Ketjap manis", "Ketjap asin", "Oestersaus", "Sambal", "Sriracha", "Tabasco", "Worcestersaus", "Salsa", "Tzatziki", "Hummus", "Tapenade", "Soep", "Tomatensoep", "Groentesoep", "Kippensoep", "Erwtensoep", "Champignonsoep", "Aspergesoep", "Pompoensoep", "Minestronesoep", "Bouillonblokjes", "Kippenbouillon", "Runderbouillon", "Groentebouillon", "Olijfolie", "Zonnebloemolie", "Kokosolie", "Sesamolie", "Azijn", "Natuurazijn", "Wijnazijn", "Balsamicoazijn", "Suiker", "Basterdsuiker", "Rietsuiker", "Poedersuiker", "Vanillesuiker", "Suikerklontjes", "Zout", "Zeezout", "Peper", "Zwarte peper", "Witte peper", "Kaneel", "Kerriepoeder", "Paprikapoeder", "Kurkuma", "Komijn", "Cayennepeper", "Nootmuskaat", "Laurier", "Gemberpoeder", "Knoflookpoeder", "Uienpoeder", "Italiaanse kruiden", "Provençaalse kruiden", "Bloem", "Tarwemeel", "Roggemeel", "Amandelmeel", "Maizena", "Zelfrijzend bakmeel", "Bakpoeder", "Baking soda", "Gist", "Paneermeel", "Panko", "Cacaopoeder", "Bakpapier", "Havermout", "Muesli", "Granola", "Cornflakes", "Ontbijtgranen", "Brinta", "Hagelslag", "Vlokken", "Gestampte muisjes", "Pindakaas", "Hazelnootpasta", "Amandelpasta", "Jam", "Aardbeienjam", "Marmelade", "Honing", "Appelstroop", "Stroop", "Agavesiroop", "Kappertjes", "Zongedroogde tomaten", "Chiazaad", "Lijnzaad", "Sesamzaad", "Pompoenpitten", "Zonnebloempitten", "Zemelen", "Afwasmiddel", "Allesreiniger", "Badkamerreiniger", "Bleekmiddel", "Glasreiniger", "Vloerreiniger", "Ovenreiniger", "Ontstopper", "Wasmiddel", "Waspods", "Wasverzachter", "Wolwasmiddel", "Vaatwastabletten", "Vaatwaszout", "Keukenpapier", "Toiletpapier", "Vochtig toiletpapier", "Tissues", "Vuilniszakken", "Gft-zakken", "Boterhamzakjes", "Vershoudfolie", "Aluminiumfolie", "Batterijen AA", "Batterijen AAA", "Kaarsen", "Theelichtjes", "Lucifers", "Ledlampen", "Insectenspray", "Shampoo", "Conditioner", "Douchegel", "Zeep", "Handzeep", "Handgel", "Deodorant", "Tandpasta", "Mondwater", "Flosdraad", "Tandenborstel", "Bodylotion", "Gezichtscrème", "Nachtcrème", "Zonnebrandcrème", "Scheergel", "Scheermesjes", "Haarlak", "Haarmasker", "Maandverband", "Tampons", "Inlegkruisjes", "Luiers", "Billencrème", "Babyshampoo", "Babyvoeding", "Opvolgmelk", "Paracetamol", "Ibuprofen", "Hoestsiroop", "Vitamine C", "Multivitaminen", "Verband", "Pleisters", "Wattenstaafjes", "Wattenschijfjes", "Hondenvoer", "Hondenbrokken", "Hondensnacks", "Natvoer hond", "Kattenvoer", "Kattenbrokken", "Kattenbakvulling", "Kattensnacks", "Konijnenvoer", "Vogelzaad", "Visvoer", "Planten", "Plantenvoeding", "Potgrond", "Enveloppen", "Pennen", "Stiften", "Schrijfblok", "Lijm", "Plakband"]};
 const BASE_PRODUCTS=[];const BASE_GROUP_BY_KEY={};
 Object.keys(BASE_CATALOG).forEach(function(g){BASE_CATALOG[g].forEach(function(name){BASE_PRODUCTS.push(name);BASE_GROUP_BY_KEY[name.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')]=Number(g)})});
 let stores=JSON.parse(JSON.stringify(DEFAULT_STORES));
@@ -2513,7 +2513,7 @@ function hideVoiceTypeRow(){
 }
 function finishVoiceType(cancelled){
  hideVoiceTypeRow();
- if(cancelled&&voicePendingQuestion){var _pst2=visibleStores().find(function(x){return x.id===voicePendingQuestion.storeId});addVoiceBubble('app','Bedoelde je: '+voicePendingQuestion.item+' bij '+(_pst2?_pst2.name:'')+'?',false,'question');setMuseState('question');voiceCapturing=true;micCommandDeadline=Date.now()+45000;resumeMicAfterTyping();return}
+ if(cancelled&&voicePendingQuestion){var _pst2=visibleStores().find(function(x){return x.id===voicePendingQuestion.storeId});addVoiceBubble('app',voiceQuestionText(voicePendingQuestion),false,'question');setMuseState('question');voiceCapturing=true;micCommandDeadline=Date.now()+45000;resumeMicAfterTyping();return}
  voiceCapturing=false;micCommandDeadline=0;
  var b=document.getElementById('micBtn');if(b)b.classList.remove('capturing');
  if(isListening&&!voiceChatClosed)setVoiceChatStatus('Wacht op “zet”…',true);
@@ -2575,26 +2575,86 @@ var voicePendingQuestion=null;
 function voiceProductMatch(spoken){
  var key=normalizeProductKey(spoken);if(!key)return{name:'',kind:'none'};
  var all=getAllProducts();
+ var aliases={halfomhalf:'Gehakt half-om-half',gehakthalfomhalf:'Gehakt half-om-half'};
  for(var i=0;i<all.length;i++){if(normalizeProductKey(all[i])===key)return{name:all[i],kind:'exact'}}
  var stripped=String(spoken||'').toLowerCase().replace(/^\s*(\d+|een|twee|drie|vier|vijf|zes|zeven|acht|negen|tien)\s+(pak|pakken|fles|flessen|blik|blikken|zak|zakken|doos|dozen|stuk|stuks)?\s*/,'');
  var key2=normalizeProductKey(stripped);
+ if(aliases[key2]&&all.indexOf(aliases[key2])>=0)return{name:aliases[key2],kind:'exact'};
  if(key2&&key2!==key){for(var j=0;j<all.length;j++){if(normalizeProductKey(all[j])===key2)return{name:all[j],kind:'exact'}}}
  var pk=phoneticKey(spoken);var phon=all.filter(function(p){return phoneticKey(p)===pk});
  if(phon.length===1)return{name:phon[0],kind:'phonetic'};
- var best='',bestDist=99,secondDist=99;
- for(var k=0;k<all.length;k++){var d=Math.min(productEditDistance(key,normalizeProductKey(all[k])),productEditDistance(pk,phoneticKey(all[k])));if(d<bestDist){secondDist=bestDist;bestDist=d;best=all[k]}else if(d<secondDist){secondDist=d}}
+ if(phon.length>1)return{name:phon[0],alt:phon[1],kind:'ambiguous'};
+ /* v7.59 scherper: exact/begin/woord wint, korte woorden strenger,
+    eerste letter telt zwaar. Zo wordt gehakt nooit stil gebak. */
+ var scored=[];
+ for(var k=0;k<all.length;k++){
+  var p=all[k],pkey=normalizeProductKey(p);
+  var d=Math.min(productEditDistance(key,pkey),productEditDistance(pk,phoneticKey(p)));
+  if(d>3)continue;
+  var score=d*10+Math.abs(pkey.length-key.length);
+  if(pkey.charAt(0)!==key.charAt(0))score+=6;
+  if(pkey.indexOf(key)===0||key.indexOf(pkey)===0)score-=4;
+  if(p.toLowerCase().split(/[^a-zà-ÿ]+/).indexOf(String(spoken||'').toLowerCase().trim())>=0)score-=5;
+  scored.push({name:p,dist:d,score:score});
+ }
+ scored.sort(function(a,b){return a.score-b.score||a.dist-b.dist});
  var maxDist=key.length<=4?1:(key.length<=7?2:3);
- if(best&&bestDist<=maxDist&&bestDist<secondDist)return{name:best,kind:'fuzzy'};
+ if(scored.length&&scored[0].dist<=maxDist){
+  var best=scored[0],second=scored[1];
+  if(second&&second.dist<=maxDist&&second.score-best.score<=5)return{name:best.name,alt:second.name,kind:'ambiguous'};
+  return{name:best.name,kind:'fuzzy'};
+ }
  return{name:'',kind:'none'};
 }
-function askVoiceQuestion(item,store){
- voicePendingQuestion={item:item,storeId:store?store.id:''};
+function voiceQuestionText(pq){
+ if(!pq)return'';
+ var st=visibleStores().find(function(x){return x.id===pq.storeId});
+ if(pq.kind==='store')return pq.proposalStoreName?('Welke winkel bedoelde je? '+pq.proposalStoreName+'?'):('Welke winkel bedoelde je? Ik ken "'+(pq.spokenStore||'')+'" niet.');
+ if(pq.kind==='choice')return 'Bedoelde je '+pq.item+' of '+pq.altItem+'?';
+ return 'Bedoelde je: '+pq.item+' bij '+(st?st.name:'')+'?';
+}
+function askVoicePending(pq){
+ voicePendingQuestion=pq;
  voiceCapturing=true;micCommandDeadline=Date.now()+45000;
  var b=document.getElementById('micBtn');if(b)b.classList.add('capturing');
  var vb=document.getElementById('voiceMicBtn');if(vb)vb.classList.add('listening');
- addVoiceBubble('app','Bedoelde je: '+item+' bij '+store.name+'?',false,'question');
+ addVoiceBubble('app',voiceQuestionText(pq),false,'question');
  setVoiceChatStatus('Luisteren…',true);setMuseState('question');
  if(isListening&&!micRecognitionActive&&!micPausedForAudio)scheduleMicRestart(350);
+}
+function askVoiceQuestion(item,store){
+ askVoicePending({item:item,storeId:store?store.id:'',kind:'product'});
+}
+function askVoiceChoice(item,alt,store){
+ askVoicePending({item:item,altItem:alt,storeId:store?store.id:'',kind:'choice'});
+}
+function askVoiceStoreQuestion(item,alt,matchKind,spokenStore,proposal,misheard){
+ askVoicePending({item:item,altItem:alt||'',matchKind:matchKind,misheard:!!misheard,spokenStore:spokenStore||'',proposalStoreName:proposal?proposal.name:'',storeId:proposal?proposal.id:'',kind:'store'});
+}
+function finishVoiceWithStore(item,alt,matchKind,store,misheard){
+ if(matchKind==='ambiguous'&&alt){askVoiceChoice(item,alt,store);return}
+ if(matchKind==='fuzzy'||matchKind==='none'||misheard){askVoiceQuestion(item,store);return}
+ addVoiceSuccess(item,store);
+}
+/* v7.59: spraak verzint geen winkels. Alleen bestaande/geselecteerde
+   winkels en de bekende folderwinkels mogen gebruikt worden. Onbekend
+   of onzeker = vragen met voorstel, nooit stil aanmaken. */
+function knownVoiceStoreNames(){
+ var byKey={};
+ visibleStores().forEach(function(x){byKey[normStoreName(x.name)]=x.name});
+ (window.__slFolderShopNames||[]).forEach(function(n){var name=isAldiStoreName(n)?'Aldi Nederland':n;if(!byKey[normStoreName(name)])byKey[normStoreName(name)]=name});
+ return Object.keys(byKey).map(function(k){return byKey[k]});
+}
+function resolveSpokenStore(raw){
+ var name=cleanSpokenStoreName(raw);
+ if(!name)return{unknown:true,spoken:String(raw||''),proposal:fallbackVoiceStore()};
+ var existing=visibleStores().find(function(x){return normStoreName(x.name)===normStoreName(name)});
+ if(existing)return{store:existing};
+ var known=knownVoiceStoreNames().find(function(n){return normStoreName(n)===normStoreName(name)});
+ if(known)return{store:ensureStoreByName(known,true),known:true};
+ var best=null,bestDist=99;
+ visibleStores().forEach(function(x){var d=productEditDistance(normStoreName(name),normStoreName(x.name));if(d<bestDist){bestDist=d;best=x}});
+ return{unknown:true,spoken:name,proposal:best||fallbackVoiceStore()};
 }
 function voiceStopWord(text){return /\b(stop|stoppen|klaar)\b/.test(String(text||'').toLowerCase())}
 function handleVoice(raw,opts){
@@ -2605,12 +2665,27 @@ function handleVoice(raw,opts){
   var _pq=voicePendingQuestion;var _pst=visibleStores().find(function(x){return x.id===_pq.storeId});
   addVoiceBubble('user',original);
   if(/\b(intypen|typen|typ)\b/.test(text)){showVoiceTypeRow(_pq.item,_pst||fallbackVoiceStore());return}
+  if(_pq.kind==='store'){
+   if(/^(nee|neen|nope|niet)\b/.test(text)){voicePendingQuestion=null;showVoiceTypeRow(_pq.item,fallbackVoiceStore()||_pst);return}
+   var _named=findStoreByText(text);
+   if(!_named){var _kn=knownVoiceStoreNames().find(function(n){return normalizeProductKey(text).indexOf(normalizeProductKey(n))>=0});if(_kn)_named=ensureStoreByName(_kn,true)}
+   if(_named){voicePendingQuestion=null;finishVoiceWithStore(_pq.item,_pq.altItem,_pq.matchKind,_named,_pq.misheard);return}
+   if(/^(ja|jawel|yes|klopt|goed|doe maar)\b/.test(text)&&_pst){voicePendingQuestion=null;finishVoiceWithStore(_pq.item,_pq.altItem,_pq.matchKind,_pst,_pq.misheard);return}
+   addVoiceBubble('app',voiceQuestionText(_pq),false,'question');setMuseState('question');return;
+  }
+  if(_pq.kind==='choice'){
+   var _altKey=normalizeProductKey(_pq.altItem),_firstKey=normalizeProductKey(_pq.item),_ansKey=normalizeProductKey(text);
+   if(_altKey&&_ansKey.indexOf(_altKey)>=0&&_ansKey.indexOf(_firstKey)<0){voicePendingQuestion=null;if(_pst)addVoiceSuccess(_pq.altItem,_pst);return}
+   if(/^(ja|jawel|yes|klopt|goed|doe maar)\b/.test(text)||(_firstKey&&_ansKey.indexOf(_firstKey)>=0)){voicePendingQuestion=null;if(_pst)addVoiceSuccess(_pq.item,_pst);return}
+   if(/^(nee|neen|nope|niet)\b/.test(text)){voicePendingQuestion=null;showVoiceTypeRow(_pq.item,_pst||fallbackVoiceStore());return}
+   addVoiceBubble('app',voiceQuestionText(_pq),false,'question');setMuseState('question');return;
+  }
   if(/^(nee|neen|nope|niet)\b/.test(text)){voicePendingQuestion=null;voiceCapturing=false;micCommandDeadline=0;addVoiceBubble('app','Oké, opnieuw.');setMuseState('idle');setVoiceChatStatus('Wacht op “zet”…',true);if(!micStayOn)finishVoiceCommand();return}
   var _itemKey=normalizeProductKey(_pq.item),_textKey=normalizeProductKey(text);
   if(/^(ja|jawel|yes|klopt|goed|doe maar)\b/.test(text)||(_itemKey&&_textKey.indexOf(_itemKey)>=0)){
    voicePendingQuestion=null;if(_pst){addVoiceSuccess(_pq.item,_pst);return}
   }
-  addVoiceBubble('app','Bedoelde je: '+_pq.item+' bij '+(_pst?_pst.name:'')+'?',false,'question');setMuseState('question');return;
+  addVoiceBubble('app',voiceQuestionText(_pq),false,'question');setMuseState('question');return;
  }
  if(voicePendingQuestion&&voiceTriggerIndex(text)>=0)voicePendingQuestion=null;
  const _tm=voiceTriggerMatch(text);const idx=_tm?_tm.index:-1;
@@ -2624,16 +2699,16 @@ function handleVoice(raw,opts){
  const shown='zet'+original.slice(idx+_tm.length);
  const cmdText=text.slice(idx+_tm.length).trim();
  startVoiceCapture();if(!opts.suppressBubble)addVoiceBubble('user',shown);
- let st=null;let cmdForItem=cmdText;
+ let st=null;let cmdForItem=cmdText;let unknownStore=null;
  const ex=extractSpokenStore(cmdText);
- if(ex&&ex.rest){st=ensureStoreByName(ex.storeName,true);if(st)cmdForItem=ex.rest}
- if(!st)st=findStoreByText(cmdText);
+ if(ex&&ex.rest){cmdForItem=ex.rest;const _rs=resolveSpokenStore(ex.storeName);if(_rs.store)st=_rs.store;else unknownStore=_rs}
+ if(!st&&!unknownStore)st=findStoreByText(cmdText);
  const spokenItem=cleanItem(cmdForItem,st);
  const _match=spokenItem?voiceProductMatch(spokenItem):{name:'',kind:'none'};const item=_match.name||spokenItem;const _misheardList=/\b(lees|leest|liest|lijts|leis)\b/.test(text);
  /* Onvolledige zin (geen winkel in de zin, of product niet plausibel):
     eerst het +1s-venster afwachten voor een vervolg na een pauze.
     Pas daarna bestaande stroom: open/laatste winkel of typrij. */
- if(!opts.finalize&&(!st||!plausibleVoiceProduct(spokenItem))){
+ if(!opts.finalize&&((!st&&!unknownStore)||!plausibleVoiceProduct(spokenItem))){
   micPendingSentence=shown;
   clearTimeout(micPendingTimer);
   micPendingTimer=setTimeout(function(){var _p=micPendingSentence;micPendingTimer=null;micPendingSentence='';if(_p&&isListening)handleVoice(_p,{finalize:true,suppressBubble:true})},MIC_EXTRA_LISTEN_MS);
@@ -2647,6 +2722,7 @@ function handleVoice(raw,opts){
   showVoiceTypeRow(plausibleVoiceProduct(item)?item:'',st||fallbackVoiceStore());
   return;
  }
+ if(unknownStore){askVoiceStoreQuestion(item,_match.alt,_match.kind,unknownStore.spoken,unknownStore.proposal,_misheardList);return}
  if(!st)st=fallbackVoiceStore();
  if(!st){
   voiceCapturing=false;micCommandDeadline=0;
@@ -2655,10 +2731,9 @@ function handleVoice(raw,opts){
   showVoiceTypeRow(item,null);
   return;
  }
- if(_match.kind==='fuzzy'||_match.kind==='none'||_misheardList){askVoiceQuestion(item,st);return}
- addVoiceSuccess(item,st);
+ finishVoiceWithStore(item,_match.alt,_match.kind,st,_misheardList);
 }
-window.__slVoice={handle:handleVoice,pending:function(){return voicePendingQuestion},stores:function(){return stores},listening:function(){return isListening},setListening:function(v){isListening=!!v;voiceChatClosed=!v}};
+window.__slVoice={handle:handleVoice,match:voiceProductMatch,resolveStore:resolveSpokenStore,pending:function(){return voicePendingQuestion},stores:function(){return stores},listening:function(){return isListening},setListening:function(v){isListening=!!v;voiceChatClosed=!v}};
 var micRestartTimer=null,micInterim='',micLastHandled='',micLastAt=0,micStartedOnce=false;
 var micWatchdogTimer=null,micLastActivity=0;
 function micActivity(){micLastActivity=Date.now()}
