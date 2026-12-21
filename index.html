@@ -121,7 +121,7 @@ body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px 
 /* v7.36: suggesties na verplaatsen, zelfde stijl */
 .suggest-actions{display:flex;flex-direction:column;gap:8px;width:100%}
 .suggest-actions button{width:100%;color:#fff;border:none;border-radius:999px;padding:13px 6px;font-weight:800;cursor:pointer;font-size:1rem}
-.suggest-yes,.suggest-no{background:#2563eb}.suggest-done{background:#334155}
+.suggest-yes,.suggest-no{background:#2563eb}.suggest-other{background:#1e40af;box-shadow:inset 0 0 0 1px #38bdf8}.suggest-done{background:#334155}
 .suggest-actions button:disabled{opacity:.45;cursor:default}
 /* v7.37: groep beheren in verplaatsvenster + lang indrukken in Top 1000 */
 .group-manage-label{color:#93c5fd;font-size:.9rem;font-weight:800}
@@ -420,7 +420,7 @@ button:active{transform:scale(.96)}
 <div id="allItemsList" class="items-list"></div>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.37 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.38 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
@@ -475,7 +475,7 @@ button:active{transform:scale(.96)}
 <div id="suggestNow" class="review-suggestion"></div>
 <div id="suggestProposal" class="review-suggestion"></div>
 </div>
-<div class="suggest-actions"><button id="suggestYes" class="suggest-yes" type="button">Ja, verplaatsen</button><button id="suggestNo" class="suggest-no" type="button">Nee, laten staan</button><button id="suggestDone" class="suggest-done" type="button">Klaar, terug naar lijst</button></div>
+<div class="suggest-actions"><button id="suggestYes" class="suggest-yes" type="button">Ja, verplaatsen</button><button id="suggestNo" class="suggest-no" type="button">Nee, laten staan</button><button id="suggestOther" class="suggest-other" type="button">Andere groep kiezen</button><button id="suggestDone" class="suggest-done" type="button">Klaar, terug naar lijst</button></div>
 </div>
 <div id="articleActionPanel" class="top1000-panel">
 <div class="add-item-head"><h2 id="articleActionTitle" style="font-size:1.25rem">Artikel</h2></div>
@@ -1534,7 +1534,18 @@ function restoreTop1000Scroll(){
 }
 function closeMoveArticle(){
  const panel=document.getElementById('moveArticlePanel');if(panel)panel.classList.remove('open');
+ /* v7.38: annuleren vanuit suggestie -> terug naar dezelfde suggestie */
+ if(moveArticle.fromSuggestion){moveArticle.fromSuggestion=false;document.getElementById('suggestPanel').classList.add('open');renderSuggestion();return}
  showTop1000(true);restoreTop1000Scroll();
+}
+function finishSuggestionChoice(confirm){
+ /* v7.38: andere groep gekozen -> bevestiging bijwerken, volgende suggestie */
+ moveArticle.fromSuggestion=false;
+ suggestFlow.confirm=confirm;
+ suggestFlow.index++;
+ const move=document.getElementById('moveArticlePanel');if(move)move.classList.remove('open');
+ document.getElementById('suggestPanel').classList.add('open');
+ renderSuggestion();
 }
 function applyGroupChoice(name,g){
  const key=groupKey(name),now=Date.now();
@@ -1545,17 +1556,21 @@ function applyGroupChoice(name,g){
 function chooseMoveArticle(g){
  const name=moveArticle.name;if(!name||!validGroupValue(g))return;
  const current=effectiveGroupForName(name);
- if(g===current){closeMoveArticle();showToast(name+' → '+plainGroupName(g)+' ✓');return}
+ if(g===current){
+  if(moveArticle.fromSuggestion){suggestDeclined[groupKey(name)]=true;finishSuggestionChoice(name+' → '+plainGroupName(g)+' ✓');return}
+  closeMoveArticle();showToast(name+' → '+plainGroupName(g)+' ✓');return}
  applyGroupChoice(name,g);
  const confirm=name+' → '+plainGroupName(g)+' ✓';
+ if(moveArticle.fromSuggestion){finishSuggestionChoice(confirm);return}
  const suggestions=likelyWrongSuggestions(name);
  if(!suggestions.length){closeMoveArticle();showToast(confirm);return}
  openSuggestions(confirm,suggestions);
 }
-function openMoveArticle(name,keepScroll){
+function openMoveArticle(name,keepScroll,fromSuggestion){
  const list=document.getElementById('top1000List');
  const modal=document.querySelector('#addItemModal .modal');
  if(!(keepScroll&&moveArticle.name===name))moveArticle={name:name,scrollTop:list?list.scrollTop:0,modalScrollTop:modal?modal.scrollTop:0};
+ moveArticle.fromSuggestion=!!fromSuggestion;
  const current=effectiveGroupForName(name);
  const title=document.getElementById('moveArticleTitle');
  const cur=document.getElementById('moveArticleCurrent');
@@ -1626,7 +1641,12 @@ function renameMoveCustomGroup(){
  if(builtinGroupIndex(name)>=0||customGroups.some(c=>!c.deleted&&c.id!==group.id&&groupKey(c.name)===groupKey(name))){showToast('Groep "'+name+'" bestaat al');return}
  group.name=name;group.updatedAt=Date.now();
  saveState();render();refreshCatalogInfo();
- openMoveArticle(moveArticle.name,true);
+ if(moveArticle.fromSuggestion){
+  moveArticle.fromSuggestion=false;
+  const mp=document.getElementById('moveArticlePanel');if(mp)mp.classList.remove('open');
+  document.getElementById('suggestPanel').classList.add('open');
+  renderSuggestion();
+ }else openMoveArticle(moveArticle.name,true);
  showToast('Groep heet nu "'+name+'"');
 }
 function deleteMoveCustomGroup(){
@@ -1638,6 +1658,7 @@ function deleteMoveCustomGroup(){
  movedKeys.forEach(k=>{groupOverrides[k]=7});
  stores.forEach(s=>(s.items||[]).forEach(i=>{if(i.group===value||movedKeys.indexOf(groupKey(i.name))>=0){i.group=7;i.updatedAt=now}}));
  saveState();render();refreshCatalogInfo();
+ if(moveArticle.fromSuggestion){finishSuggestionChoice('Groep "'+name+'" verwijderd, '+moveArticle.name+' → Diversen ✓');return}
  closeMoveArticle();
  showToast('Groep "'+name+'" verwijderd, artikelen naar Diversen');
 }
@@ -1729,7 +1750,7 @@ function renderSuggestion(){
  const confirmEl=document.getElementById('suggestConfirm'),prog=document.getElementById('suggestProgress'),
  art=document.getElementById('suggestArticle'),now=document.getElementById('suggestNow'),
  prop=document.getElementById('suggestProposal'),yes=document.getElementById('suggestYes'),
- no=document.getElementById('suggestNo'),done=document.getElementById('suggestDone');
+ no=document.getElementById('suggestNo'),other=document.getElementById('suggestOther'),done=document.getElementById('suggestDone');
  if(!art)return;
  if(confirmEl)confirmEl.textContent=suggestFlow.confirm;
  const item=suggestFlow.queue[suggestFlow.index];
@@ -1737,14 +1758,15 @@ function renderSuggestion(){
   if(prog)prog.textContent='';
   art.textContent='Alles nagekeken ✓';
   if(now)now.textContent='';if(prop)prop.textContent='';
-  if(yes)yes.disabled=true;if(no)no.disabled=true;
+  if(yes)yes.disabled=true;if(no)no.disabled=true;if(other)other.disabled=true;
   if(done)done.textContent='Terug naar lijst';
   return;
  }
- if(yes)yes.disabled=false;if(no)no.disabled=false;
+ if(yes)yes.disabled=false;if(no)no.disabled=false;if(other)other.disabled=false;
  if(done)done.textContent='Klaar, terug naar lijst';
  if(prog)prog.textContent='Suggestie '+(suggestFlow.index+1)+' van '+suggestFlow.queue.length;
  art.textContent=item.name;
+ item.current=effectiveGroupForName(item.name);
  if(now)now.textContent='Nu: '+plainGroupName(item.current);
  if(prop)prop.textContent='Voorstel: '+plainGroupName(item.proposal)+'?';
 }
@@ -1752,6 +1774,12 @@ function closeSuggestions(){
  const panel=document.getElementById('suggestPanel');if(panel)panel.classList.remove('open');
  showTop1000(true);restoreTop1000Scroll();
  if(suggestFlow.confirm)showToast(suggestFlow.confirm);
+}
+function suggestOtherGroup(){
+ const item=suggestFlow.queue[suggestFlow.index];if(!item)return;
+ /* v7.38: zelfde verplaatsvenster, scrollplek van Top 1000 bewaren */
+ moveArticle={name:item.name,scrollTop:moveArticle.scrollTop||0,modalScrollTop:moveArticle.modalScrollTop||0,fromSuggestion:true};
+ openMoveArticle(item.name,true,true);
 }
 function suggestionAnswer(yes){
  const item=suggestFlow.queue[suggestFlow.index];if(!item)return;
@@ -2255,6 +2283,7 @@ document.getElementById('articleActionDeleteBtn').addEventListener('click',delet
 document.getElementById('articleActionCancelBtn').addEventListener('click',()=>closeArticleActions());
 document.getElementById('suggestYes').addEventListener('click',()=>suggestionAnswer(true));
 document.getElementById('suggestNo').addEventListener('click',()=>suggestionAnswer(false));
+document.getElementById('suggestOther').addEventListener('click',()=>suggestOtherGroup());
 document.getElementById('suggestDone').addEventListener('click',()=>closeSuggestions());
 document.getElementById('groupReviewYes').addEventListener('click',()=>groupReviewAnswer(true));document.getElementById('groupReviewNo').addEventListener('click',()=>groupReviewAnswer(false));document.getElementById('groupReviewCancel').addEventListener('click',()=>closeGroupReview());
 document.getElementById('cancelAddItemModal').addEventListener('click',()=>modal.classList.remove('open'));
@@ -2453,7 +2482,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=92',{updateViaCache:'none'}).catch(function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=99',{updateViaCache:'none'}).catch(function(){})})}
 (function(){var standalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
 var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 if(isIOS&&!standalone){var h=document.getElementById('installHint');if(h)h.style.display='block'}})();
