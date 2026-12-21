@@ -287,7 +287,7 @@
           if (!li) { itemsById[ri.id] = ri; outItems.push(ri); }
           else if ((ri.updatedAt || 0) > (li.updatedAt || 0)) {
             li.name = ri.name; li.qty = ri.qty; li.done = !!ri.done;
-            li.detail = ri.detail || ''; if (typeof ri.group === 'number') li.group = ri.group; else delete li.group;
+            li.detail = ri.detail || ''; if (typeof ri.group === 'number' || (typeof ri.group === 'string' && ri.group.indexOf('custom:') === 0)) li.group = ri.group; else delete li.group;
             li.deleted = !!ri.deleted; li.updatedAt = ri.updatedAt;
           }
         });
@@ -317,14 +317,29 @@
         if (!g || !g.id || !g.name) return;
         var prev = groupsById[g.id];
         if (!prev) { groupsById[g.id] = g; outGroups.push(g); }
-        else if ((g.updatedAt || 0) >= (prev.updatedAt || 0)) { prev.name = g.name; prev.updatedAt = g.updatedAt; }
+        else if ((g.updatedAt || 0) >= (prev.updatedAt || 0)) { prev.name = g.name; prev.deleted = !!g.deleted; prev.updatedAt = g.updatedAt; }
       });
       local.customGroups = outGroups;
       var go = {};
       [remote.groupOverrides || {}, local.groupOverrides || {}].forEach(function (src) {
         Object.keys(src).forEach(function (k) { go[k] = src[k]; });
       });
+      Object.keys(go).forEach(function (k) {
+        var v = go[k];
+        if (typeof v === 'string' && v.indexOf('custom:') === 0) {
+          var grp = groupsById[v.slice(7)];
+          if (!grp || grp.deleted) go[k] = 7;
+        }
+      });
       local.groupOverrides = go;
+      (local.stores || []).forEach(function (st) {
+        (st.items || []).forEach(function (it) {
+          if (typeof it.group === 'string' && it.group.indexOf('custom:') === 0) {
+            var grp2 = groupsById[it.group.slice(7)];
+            if (!grp2 || grp2.deleted) it.group = 7;
+          }
+        });
+      });
       return JSON.stringify(local);
     } catch (e) { return localJson; }
   }
