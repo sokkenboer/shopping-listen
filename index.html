@@ -604,14 +604,14 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
 <div class="bottom-spacer" aria-hidden="true"></div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.79 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.80 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
 <div id="addStepType">
 <div class="add-item-head"><h2 style="font-size:1.1rem">✏️ Intypen</h2><button id="cancelAddItemModal" class="voice-type-cancel" type="button" aria-label="Sluiten">✕</button></div>
 <div class="type-label">Voer hier je boodschappen in</div>
-<div class="type-field"><input id="modalItemInput" type="text" placeholder="melk, gehakt, jam" autocomplete="off" autocapitalize="words" enterkeyhint="done" /><button id="addTypeCheck" class="type-check" type="button" aria-label="Klaar met intypen">✓</button></div>
+<div class="type-field"><input id="modalItemInput" type="text" placeholder="melk gehakt jam" autocomplete="off" autocapitalize="words" enterkeyhint="done" /><button id="addTypeCheck" class="type-check" type="button" aria-label="Klaar met intypen">✓</button></div>
 <div class="input-wrap"><div id="modalSuggestions" class="suggestions"></div></div>
 <button id="showTop1000Btn" class="top1000-small" type="button">Toon Top 1000</button>
 <div id="catalogCount" style="display:none"></div>
@@ -2566,7 +2566,30 @@ function resumeMicAfterTyping(){
  if(isListening&&!micAutoOffPending&&!micRecognitionActive)scheduleMicRestart(350);
 }
 
-function splitTypedItems(v){return String(v||'').split(/[\n,;]+/).map(function(x){return x.replace(/\s+/g,' ').trim()}).filter(Boolean).map(function(x){return x.charAt(0).toUpperCase()+x.slice(1)})}
+function splitTypedItems(v){
+ var known={},joined={};
+ function key(x){return String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim()}
+ try{getAllProducts().forEach(function(name){var k=key(name);if(k){known[k]=name;joined[k.replace(/ /g,'')]=name}})}catch(e){}
+ [['halfvolle melk','Halfvolle melk'],['gehakt ballen','Gehaktballen'],['kip filet','Kipfilet'],['pinda kaas','Pindakaas'],['toilet papier','Toiletpapier']].forEach(function(a){known[a[0]]=a[1];joined[a[0].replace(/ /g,'')]=a[1]});
+ var out=[];
+ String(v||'').split(/[\n,;]+/).forEach(function(part){
+  var words=part.replace(/\s+/g,' ').trim().split(' ').filter(Boolean);
+  for(var i=0;i<words.length;){
+   var found=null,len=1;
+   for(var n=Math.min(4,words.length-i);n>=2;n--){
+    var phrase=words.slice(i,i+n).join(' '),k=key(phrase);
+    if(known[k]){found=known[k];len=n;break}
+    if(joined[k.replace(/ /g,'')]){found=joined[k.replace(/ /g,'')];len=n;break}
+   }
+   if(!found){
+    var single=key(words[i]);
+    found=known[single]||joined[single]||(words[i].charAt(0).toUpperCase()+words[i].slice(1));
+   }
+   out.push(found);i+=len;
+  }
+ });
+ return out;
+}
 function renderShopPick(box,items,onDone){
  box.innerHTML='';
  var list=document.createElement('div');list.className='shop-pick-list';
@@ -2609,7 +2632,7 @@ function showVoiceTypeRow(productGuess,store){
  if(!row||!step)return;
  if(vc)vc.classList.add('type-open');
  row.hidden=false;
- step.innerHTML='<div class="type-label">Voer hier je boodschappen in</div><div class="type-field"><input id="voiceTypeInput" type="text" placeholder="melk, gehakt, jam" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Boodschappen typen"><button id="voiceTypeCheck" class="type-check" type="button" aria-label="Klaar met intypen">✓</button><button id="voiceTypeCancel" class="voice-type-cancel" type="button" aria-label="Typen annuleren">✕</button></div>';
+ step.innerHTML='<div class="type-label">Voer hier je boodschappen in</div><div class="type-field"><input id="voiceTypeInput" type="text" placeholder="melk gehakt jam" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Boodschappen typen"><button id="voiceTypeCheck" class="type-check" type="button" aria-label="Klaar met intypen">✓</button><button id="voiceTypeCancel" class="voice-type-cancel" type="button" aria-label="Typen annuleren">✕</button></div>';
  var input=voiceTypeEl('voiceTypeInput');input.value=productGuess||'';
  setVoiceChatStatus('Typ je boodschappen, tik op ✓',true);setMuseState('idle');
  bindVoiceType();
