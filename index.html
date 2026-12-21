@@ -507,6 +507,19 @@ body.sl-light .gl-key-panel{background:#fff}
 .gl-name-row button.gl-name-skip{background:#1e293b;color:#cbd5e1;border:1px solid #475569}
 body.sl-light .gl-home-wake{background:rgba(255,255,255,.95);color:#0f172a}
 body.sl-light .gl-name-row input{background:#fff;color:#0f172a}
+
+/* v7.79: + eerst alleen tekstveld, ✓ laat toetsenbord zakken, dan winkels */
+.type-label{color:var(--text-muted);font-size:.85rem;margin:18px 0 8px}
+.type-field{display:flex;align-items:center;gap:10px;background:#1e293b;border:1px solid #334155;border-radius:14px;padding:8px 8px 8px 16px}
+.type-field input{flex:1;min-width:0;background:transparent;border:0;color:inherit;font-size:1.15rem;padding:10px 0;outline:none}
+.type-check{background:#2563eb;color:#fff;border:0;border-radius:50%;width:52px;height:52px;flex:0 0 52px;font-size:26px;font-weight:800}
+.shop-pick-list{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.shop-pick-btn{background:#1e293b;color:inherit;border:1px solid #334155;border-radius:999px;padding:14px;font-size:1.05rem;text-align:center}
+.shop-pick-btn.primary{background:#2563eb;color:#fff;font-weight:700}
+.small-plus-row{display:flex;align-items:center;gap:10px;margin-top:16px;color:var(--text-muted)}
+.small-plus{background:#1e293b;color:#93c5fd;border:1px solid #334155;border-radius:50%;width:36px;height:36px;font-size:20px;flex:0 0 36px}
+.own-shop-btn{width:100%;margin-top:16px;background:#1e293b;color:#93c5fd;border:1px dashed #475569;border-radius:999px;padding:14px;font-weight:700}
+.top1000-small{background:none;border:0;color:#93c5fd;font-size:.85rem;padding:6px 0;text-decoration:underline}
 </style>
 
 <style>
@@ -591,14 +604,22 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
 <div class="bottom-spacer" aria-hidden="true"></div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.78 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.79 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
-<div class="add-item-head"><h2 style="font-size:1.1rem">Artikel toevoegen</h2><button id="showTop1000Btn" class="reclassify-btn" type="button">Toon Top 1000</button></div><div id="catalogCount" style="color:var(--text-muted);font-size:.85rem;margin-top:-6px">Top 1000</div>
-<div class="input-wrap"><input id="modalItemInput" class="input" type="text" placeholder="Typ artikel (met voorspelling)..." autocomplete="on" autocorrect="on" autocapitalize="words" spellcheck="true" /><div id="modalSuggestions" class="suggestions"></div></div>
-<select id="modalStoreSelect" class="select"></select>
-<div class="modal-actions"><button id="cancelAddItemModal" class="btn-ghost" style="flex:1">Annuleren</button><button id="saveAddItemModal" class="btn-primary" style="flex:1">Toevoegen</button></div>
+<div id="addStepType">
+<div class="add-item-head"><h2 style="font-size:1.1rem">✏️ Intypen</h2><button id="cancelAddItemModal" class="voice-type-cancel" type="button" aria-label="Sluiten">✕</button></div>
+<div class="type-label">Voer hier je boodschappen in</div>
+<div class="type-field"><input id="modalItemInput" type="text" placeholder="melk, gehakt, jam" autocomplete="off" autocapitalize="words" enterkeyhint="done" /><button id="addTypeCheck" class="type-check" type="button" aria-label="Klaar met intypen">✓</button></div>
+<div class="input-wrap"><div id="modalSuggestions" class="suggestions"></div></div>
+<button id="showTop1000Btn" class="top1000-small" type="button">Toon Top 1000</button>
+<div id="catalogCount" style="display:none"></div>
+</div>
+<div id="addStepShop" hidden>
+<div class="add-item-head"><h2 style="font-size:1.1rem">Bij welke winkel?</h2><button id="addShopClose" class="voice-type-cancel" type="button" aria-label="Sluiten">✕</button></div>
+<div id="addShopPick"></div>
+</div>
 </div>
 <div id="top1000Panel" class="top1000-panel">
 <div class="add-item-head"><h2 style="font-size:1.1rem">Top 1000</h2><button id="reclassifyGroupsBtn" class="reclassify-btn" type="button">↻ Groepen opnieuw indelen</button></div>
@@ -742,7 +763,7 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 <div class="muse-stage"><div class="muse-wrap"><img class="muse-img" src="icons/muse.svg" alt="Muse" /><video id="museRelaxVideo" class="muse-img muse-video muse-relax-video" src="icons/muse-relax2.mp4" muted autoplay loop playsinline preload="auto" poster="icons/muse.jpg" aria-hidden="true"></video><video id="museWorkVideo" class="muse-img muse-video muse-work-video" src="icons/muse-working.mp4" muted autoplay loop playsinline preload="auto" poster="icons/muse.jpg" aria-hidden="true"></video><span class="muse-zzz">z z</span><span class="muse-hand l"></span><span class="muse-hand r"></span><span class="muse-kb" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="muse-coffee" aria-hidden="true">☕</span><span class="muse-smile" aria-hidden="true">☺</span><span class="muse-qmark" aria-hidden="true">?</span></div><div class="muse-meta"><div class="muse-name">Muse</div><div id="museStateText" class="muse-state">Zet · verwijder · verplaats · verander</div><div class="muse-dots" aria-hidden="true"><i></i><i></i><i></i></div></div></div>
 <div class="gl-mode-row" role="group" aria-label="Spraakstand"><button id="glModeLive" class="gl-mode-btn gl-aan" type="button">Praat live</button><button id="glModeCmd" class="gl-mode-btn" type="button">Commando's</button></div><div class="gl-note" id="glNote">Gemini praat live met je. Tik op de microfoon om te stoppen.</div><div class="gl-name-row"><label for="glNameInput">Noem mij</label><input id="glNameInput" type="text" autocomplete="off" autocapitalize="words" placeholder="leeg = geen naam" aria-label="Naam waarmee Muis je begroet, alleen op dit toestel"><button id="glNameSave" type="button">Bewaar</button><button id="glNameSkip" class="gl-name-skip" type="button">Overslaan</button></div><div id="glKeyPanel" class="gl-key-panel" hidden><p class="gl-key-title">🎤 Live praten</p><p class="gl-key-sub">Eén keer doen. Daarna klaar.</p><div class="gl-step"><b>1</b> &nbsp;🔑 Tik op de grote blauwe knop</div><a class="gl-key-get" href="https://aistudio.google.com/api-keys" target="_blank" rel="noopener">🔑 Gratis sleutel ophalen</a><div class="gl-step"><b>2</b> &nbsp;👤 Kies je Google-account</div><div class="gl-step"><b>3</b> &nbsp;📋 Tik op Kopiëren</div><div class="gl-step"><b>4</b> &nbsp;⬅️ Ga terug naar de app</div><div class="gl-step"><b>5</b> &nbsp;👆 Plak hier en tik Bewaar</div><input id="glKeyInput" type="password" autocomplete="off" placeholder="Plak hier je sleutel" aria-label="Gemini-sleutel"><button id="glKeySave" type="button">Bewaar</button><div class="gl-key-done" style="margin-top:12px">✅ Klaar. Nu kun je live praten.</div><button id="glKeyCmd" class="gl-key-skip" type="button">Overslaan</button><div id="glKeyMsg" class="gl-key-msg" aria-live="polite"></div></div><div id="glCmdPanel" class="gl-cmd-panel" hidden><div class="gl-cmd-head"><span>🎤 Zeg dit</span><button id="glCmdClose" class="gl-cmd-close" type="button" aria-label="Commando-veld sluiten">✕</button></div><div class="gl-cmd-row">➕ <b>Zet</b> melk bij de Lidl</div><div class="gl-cmd-row">🗑️ <b>Verwijder</b> melk bij de Lidl</div><div class="gl-cmd-row">↔️ <b>Verplaats</b> melk naar de Aldi</div><div class="gl-cmd-row">✏️ <b>Verander</b> melk in havermelk</div><div class="gl-cmd-row">🛑 <b>Stop</b></div><button id="glCmdLive" class="gl-cmd-live" type="button">🎤 Toch live praten</button></div>
 <div id="voiceChatList" class="voice-chat-list"></div>
-<button id="voiceTypeOpenBtn" class="voice-type-open-btn" type="button">Intypen</button><div id="voiceTypeRow" class="voice-type-row" hidden><div class="voice-type-box"><div class="voice-type-label">Artikel</div><div class="voice-type-main"><input id="voiceTypeInput" type="text" placeholder="bv. pindakaas" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Alleen het artikel typen"><button id="voiceTypeCancel" class="voice-type-cancel" type="button" aria-label="Typen annuleren">✕</button></div></div><div class="voice-type-box"><div class="voice-type-label" id="voiceTypeStoresLabel">Winkels</div><div id="voiceTypeStores" class="voice-type-stores"></div></div></div>
+<button id="voiceTypeOpenBtn" class="voice-type-open-btn" type="button">Intypen</button><div id="voiceTypeRow" class="voice-type-row" hidden><div id="voiceTypeStep"></div></div><div class="voice-type-box"><div class="voice-type-label" id="voiceTypeStoresLabel">Winkels</div><div id="voiceTypeStores" class="voice-type-stores"></div></div></div>
 </section>
 
 <div id="toast" class="toast"></div>
@@ -2366,7 +2387,7 @@ function update(){const q=inputEl.value.trim().toLowerCase();listEl.innerHTML=''
 const all=getAllProducts();
 const head=document.createElement('div');head.className='suggestion-head';head.textContent='Top 1000 · '+all.length+' artikelen · '+(inputEl.id==='modalItemInput'?'✕ = verwijderen · vasthouden = groep':'🗑 = verwijderen');listEl.appendChild(head);
 const isModal=inputEl.id==='modalItemInput';
-all.filter(p=>p.toLowerCase().includes(q)).sort((a,b)=>(a.toLowerCase().startsWith(q)?0:1)-(b.toLowerCase().startsWith(q)?0:1)).slice(0,8).forEach(m=>{const d=document.createElement('div');d.className='suggestion-item';const lab=document.createElement('span');lab.textContent=m;d.appendChild(lab);const del=document.createElement('button');del.type='button';del.className='suggestion-del';del.textContent=isModal?'✕':'🗑';del.title='Verwijderen uit top 1000';del.setAttribute('aria-label','Verwijder '+m+' uit top 1000');del.addEventListener('pointerdown',e=>e.stopPropagation());del.addEventListener('click',e=>{e.stopPropagation();if(deleteCatalogProduct(m))update()});d.appendChild(del);let lpTimer=null,lpFired=false,sx=0,sy=0;d.addEventListener('contextmenu',e=>{if(isModal)e.preventDefault()});d.addEventListener('pointerdown',e=>{if(e.target===del)return;lpFired=false;sx=e.clientX;sy=e.clientY;clearTimeout(lpTimer);lpTimer=setTimeout(()=>{lpFired=true;if(navigator.vibrate)navigator.vibrate(30);if(isModal){listEl.classList.remove('open');openMoveArticle(m,false,false,true)}else if(deleteCatalogProduct(m))update()},550)});d.addEventListener('pointermove',e=>{if(Math.abs(e.clientX-sx)>10||Math.abs(e.clientY-sy)>10)clearTimeout(lpTimer)});['pointerup','pointercancel','pointerleave'].forEach(ev=>d.addEventListener(ev,()=>clearTimeout(lpTimer)));d.addEventListener('click',()=>{if(lpFired){lpFired=false;return}if(isModal){const sel=document.getElementById('modalStoreSelect');if(sel&&addItem(sel.value,m,'')){listEl.classList.remove('open');document.getElementById('addItemModal').classList.remove('open')}return}inputEl.value=m;listEl.classList.remove('open');inputEl.focus()});listEl.appendChild(d)});
+all.filter(p=>p.toLowerCase().includes(q)).sort((a,b)=>(a.toLowerCase().startsWith(q)?0:1)-(b.toLowerCase().startsWith(q)?0:1)).slice(0,8).forEach(m=>{const d=document.createElement('div');d.className='suggestion-item';const lab=document.createElement('span');lab.textContent=m;d.appendChild(lab);const del=document.createElement('button');del.type='button';del.className='suggestion-del';del.textContent=isModal?'✕':'🗑';del.title='Verwijderen uit top 1000';del.setAttribute('aria-label','Verwijder '+m+' uit top 1000');del.addEventListener('pointerdown',e=>e.stopPropagation());del.addEventListener('click',e=>{e.stopPropagation();if(deleteCatalogProduct(m))update()});d.appendChild(del);let lpTimer=null,lpFired=false,sx=0,sy=0;d.addEventListener('contextmenu',e=>{if(isModal)e.preventDefault()});d.addEventListener('pointerdown',e=>{if(e.target===del)return;lpFired=false;sx=e.clientX;sy=e.clientY;clearTimeout(lpTimer);lpTimer=setTimeout(()=>{lpFired=true;if(navigator.vibrate)navigator.vibrate(30);if(isModal){listEl.classList.remove('open');openMoveArticle(m,false,false,true)}else if(deleteCatalogProduct(m))update()},550)});d.addEventListener('pointermove',e=>{if(Math.abs(e.clientX-sx)>10||Math.abs(e.clientY-sy)>10)clearTimeout(lpTimer)});['pointerup','pointercancel','pointerleave'].forEach(ev=>d.addEventListener(ev,()=>clearTimeout(lpTimer)));d.addEventListener('click',()=>{if(lpFired){lpFired=false;return}if(isModal){inputEl.value=m;listEl.classList.remove('open');inputEl.focus();return}inputEl.value=m;listEl.classList.remove('open');inputEl.focus()});listEl.appendChild(d)});
 if(!all.some(p=>p.toLowerCase()===q)){const d=document.createElement('div');d.className='suggestion-item';d.innerHTML='<span>'+escapeHtml(inputEl.value.trim())+'</span><span class="suggestion-badge">+ aan lijst</span>';d.addEventListener('click',()=>{addProductToCatalog(inputEl.value.trim());listEl.classList.remove('open');showToast('Toegevoegd aan voorspellingen')});listEl.appendChild(d)}
 listEl.classList.add('open')}
 inputEl.addEventListener('input',update);inputEl.addEventListener('focus',update);
@@ -2544,32 +2565,54 @@ function resumeMicAfterTyping(){
  micPausedForAudio=false;
  if(isListening&&!micAutoOffPending&&!micRecognitionActive)scheduleMicRestart(350);
 }
+
+function splitTypedItems(v){return String(v||'').split(/[\n,;]+/).map(function(x){return x.replace(/\s+/g,' ').trim()}).filter(Boolean).map(function(x){return x.charAt(0).toUpperCase()+x.slice(1)})}
+function renderShopPick(box,items,onDone){
+ box.innerHTML='';
+ var list=document.createElement('div');list.className='shop-pick-list';
+ visibleStores().forEach(function(st,i){
+  var b=document.createElement('button');b.type='button';b.className='shop-pick-btn'+(i===0?' primary':'');b.textContent=st.name;
+  b.addEventListener('click',function(){onDone(st,false)});list.appendChild(b);
+ });
+ box.appendChild(list);
+ var row=document.createElement('div');row.className='small-plus-row';
+ var plus=document.createElement('button');plus.type='button';plus.className='small-plus';plus.textContent='+';plus.setAttribute('aria-label','Alle bekende winkels');
+ var lab=document.createElement('span');lab.textContent='Alle bekende winkels';
+ row.appendChild(plus);row.appendChild(lab);box.appendChild(row);
+ var az=document.createElement('div');az.hidden=true;az.className='shop-pick-list';box.appendChild(az);
+ plus.addEventListener('click',function(){
+  if(!az.hidden){az.hidden=true;return}
+  az.innerHTML='';
+  var own=visibleStores().map(function(x){return normStoreName(x.name)});
+  knownVoiceStoreNames().filter(function(n){return own.indexOf(normStoreName(n))<0}).sort(function(a,b){return a.localeCompare(b,'nl')}).forEach(function(name){
+   var b=document.createElement('button');b.type='button';b.className='shop-pick-btn';b.textContent=name;
+   b.addEventListener('click',function(){var st=ensureStoreByName(name,true);if(st)onDone(st,true)});az.appendChild(b);
+  });
+  var ownBtn=document.createElement('button');ownBtn.type='button';ownBtn.className='own-shop-btn';ownBtn.textContent='+ Eigen winkel typen';az.appendChild(ownBtn);
+  var ownRow=document.createElement('div');ownRow.hidden=true;
+  ownRow.innerHTML='<div class="type-label">Eigen winkel</div><div class="type-field"><input type="text" placeholder="Winkelnaam" autocomplete="off" autocapitalize="words" enterkeyhint="done"><button type="button" class="type-check" aria-label="Winkel toevoegen">✓</button></div>';
+  az.appendChild(ownRow);
+  ownBtn.addEventListener('click',function(){ownRow.hidden=false;var inp=ownRow.querySelector('input');setTimeout(function(){inp.focus()},50)});
+  function ownGo(){var inp=ownRow.querySelector('input');var name=String(inp.value||'').trim();if(!name){inp.focus();return}inp.blur();var st=ensureStoreByName(name,true);if(st)onDone(st,true)}
+  ownRow.querySelector('button').addEventListener('click',ownGo);
+  ownRow.querySelector('input').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();ownGo()}});
+  az.hidden=false;
+ });
+}
+function addTypedItemsToStore(items,st,added){
+ items.forEach(function(it){addItem(st.id,it,'',true)});
+ return 'Gedaan ✓ '+(added?st.name+' toegevoegd aan je winkels ✓ ':'')+items.join(', ')+' → '+st.name;
+}
 function showVoiceTypeRow(productGuess,store){
  voiceTypeOpen=true;voiceTypeStoreId=store?store.id:'';
- var row=voiceTypeEl('voiceTypeRow'),input=voiceTypeEl('voiceTypeInput'),chips=voiceTypeEl('voiceTypeStores'),vc=voiceChatEl();
- if(!row||!input)return;
+ var row=voiceTypeEl('voiceTypeRow'),step=voiceTypeEl('voiceTypeStep'),vc=voiceChatEl();
+ if(!row||!step)return;
  if(vc)vc.classList.add('type-open');
  row.hidden=false;
- input.value=productGuess||'';
- if(chips){
-  chips.innerHTML='';
-  var shopInfo=voiceTypeShopNames(store);
-  var label=voiceTypeEl('voiceTypeStoresLabel');
-  if(label)label.textContent='Winkels';
-  shopInfo.names.forEach(function(name){
-   var b=document.createElement('button');b.type='button';b.className='voice-type-chip';b.textContent=name;
-   b.addEventListener('click',function(){
-    var st=ensureStoreByName(name,true);if(!st)return;
-    voiceTypeStoreId=st.id;markVoiceTypeStore();
-    if(String(input.value||'').trim())submitVoiceType();
-    else input.focus();
-   });
-   chips.appendChild(b);
-  });
- }
- markVoiceTypeStore();
- setVoiceChatStatus('Niet begrepen — typ het artikel, tik op de winkel',true);
- setMuseState('idle');
+ step.innerHTML='<div class="type-label">Voer hier je boodschappen in</div><div class="type-field"><input id="voiceTypeInput" type="text" placeholder="melk, gehakt, jam" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Boodschappen typen"><button id="voiceTypeCheck" class="type-check" type="button" aria-label="Klaar met intypen">✓</button><button id="voiceTypeCancel" class="voice-type-cancel" type="button" aria-label="Typen annuleren">✕</button></div>';
+ var input=voiceTypeEl('voiceTypeInput');input.value=productGuess||'';
+ setVoiceChatStatus('Typ je boodschappen, tik op ✓',true);setMuseState('idle');
+ bindVoiceType();
  setTimeout(function(){try{input.focus();input.select()}catch(e){}},60);
 }
 function hideVoiceTypeRow(){
@@ -2589,26 +2632,25 @@ function finishVoiceType(cancelled){
 }
 function submitVoiceType(){
  var input=voiceTypeEl('voiceTypeInput');if(!input)return;
- var product=String(input.value||'').replace(/\s+/g,' ').trim();
- var st=visibleStores().find(function(x){return x.id===voiceTypeStoreId});
- if(!product){setVoiceChatStatus('Typ eerst het artikel',true);input.focus();return}
- if(!st){setVoiceChatStatus('Tik op een winkel ernaast',true);return}
- product=product.charAt(0).toUpperCase()+product.slice(1);
- hideVoiceTypeRow();
- addVoiceSuccess(product,st);
+ var items=splitTypedItems(input.value);
+ if(!items.length){setVoiceChatStatus('Typ eerst je boodschappen',true);input.focus();return}
+ input.blur();
+ var step=voiceTypeEl('voiceTypeStep');
+ step.innerHTML='<div style="font-weight:800;font-size:1.1rem;margin-top:10px">Bij welke winkel?</div><div id="voiceShopPick"></div>';
+ setVoiceChatStatus('Bij welke winkel?',true);
+ renderShopPick(voiceTypeEl('voiceShopPick'),items,function(st,added){
+  var msg=addTypedItemsToStore(items,st,added);
+  hideVoiceTypeRow();voicePendingQuestion=null;
+  addVoiceBubble('app',msg,false,'success');speakGedaan(function(){});
+  finishVoiceType(false);
+ });
 }
 function bindVoiceType(){
- var input=voiceTypeEl('voiceTypeInput'),cancel=voiceTypeEl('voiceTypeCancel');
- if(!input||input.dataset.bound)return;input.dataset.bound='1';
+ var input=voiceTypeEl('voiceTypeInput'),cancel=voiceTypeEl('voiceTypeCancel'),check=voiceTypeEl('voiceTypeCheck');
+ if(!input)return;
  input.addEventListener('focus',function(){clearTimeout(voiceTypeBlurTimer);pauseMicForTyping()});
- input.addEventListener('blur',function(){
-  clearTimeout(voiceTypeBlurTimer);
-  voiceTypeBlurTimer=setTimeout(function(){
-   if(!voiceTypeOpen||document.activeElement===input)return;
-   if(micStayOn)resumeMicAfterTyping();
-  },300);
- });
  input.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();submitVoiceType()}});
+ if(check)check.addEventListener('click',submitVoiceType);
  if(cancel)cancel.addEventListener('click',function(){finishVoiceType(true)});
 }
 function addVoiceSuccess(item,store,note){
@@ -4021,8 +4063,12 @@ bindAutocomplete(document.getElementById('modalItemInput'),document.getElementBy
 bindAutocomplete(document.getElementById('offerInput'),document.getElementById('offerSuggestions'));
 document.getElementById('backBtn').addEventListener('click',()=>{activeStoreId=null;allItemsView=false;render()});document.getElementById('allItemsBtn').addEventListener('click',()=>{allItemsView=true;activeStoreId=null;render();window.scrollTo({top:0})});document.getElementById('allStoreBtn').addEventListener('click',()=>{allStorePanelOpen=!allStorePanelOpen;render()}); document.getElementById('homeBtn').addEventListener('click',()=>{document.querySelectorAll('.modal-backdrop.open').forEach(m=>m.classList.remove('open'));if(typeof closeStoreMenu==='function')closeStoreMenu();activeStoreId=null;allItemsView=false;render();window.scrollTo({top:0,behavior:'smooth'})});
 document.getElementById('micBtn').addEventListener('click',glOpenSpraak);var _vmb2=document.getElementById('voiceMicBtn');if(_vmb2)_vmb2.addEventListener('click',function(){if(glWakeActive){glWakeResume()}else if(glMode==='live'){if(glActive)glStopToWake('live');else glStartLiveFlow()}else if(isListening)glStopToWake('cmd');else toggleMic()});glBindLive();glBindNaam();glBindHomeWake();var _vto=document.getElementById('voiceTypeOpenBtn');if(_vto)_vto.addEventListener('click',function(){var _st=voicePendingQuestion?visibleStores().find(function(x){return x.id===voicePendingQuestion.storeId}):fallbackVoiceStore();showVoiceTypeRow(voicePendingQuestion?voicePendingQuestion.item:'',_st)});document.getElementById('voiceChatClose').addEventListener('click',function(){stopMic()});var _mst=document.getElementById('micStayToggle');if(_mst)_mst.addEventListener('click',toggleMicStay);updateMicStayToggle();bindVoiceType();
-const modal=document.getElementById('addItemModal'),sel=document.getElementById('modalStoreSelect'),mItem=document.getElementById('modalItemInput');
-window.openAddModal=function(prefill){sel.innerHTML='';visibleStores().forEach(s=>{const o=document.createElement('option');o.value=s.id;o.textContent=s.name;if(activeStoreId&&s.id===activeStoreId)o.selected=true;sel.appendChild(o)});mItem.value=prefill||'';showTop1000(false);modal.classList.add('open');refreshCatalogInfo();setTimeout(()=>mItem.focus(),50)};
+const modal=document.getElementById('addItemModal'),mItem=document.getElementById('modalItemInput');
+window.openAddModal=function(prefill){mItem.value=prefill||'';document.getElementById('addStepType').hidden=false;document.getElementById('addStepShop').hidden=true;showTop1000(false);modal.classList.add('open');refreshCatalogInfo();setTimeout(()=>mItem.focus(),50)};
+function addTypeGo(){const items=splitTypedItems(mItem.value);if(!items.length){showToast('Typ eerst je boodschappen');mItem.focus();return}mItem.blur();document.getElementById('addStepType').hidden=true;const shopStep=document.getElementById('addStepShop');shopStep.hidden=false;renderShopPick(document.getElementById('addShopPick'),items,function(st,added){const msg=addTypedItemsToStore(items,st,added);modal.classList.remove('open');showToast(msg)});shopStep.scrollIntoView({block:'start'})}
+document.getElementById('addTypeCheck').addEventListener('click',addTypeGo);
+mItem.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addTypeGo()}});
+document.getElementById('addShopClose').addEventListener('click',()=>modal.classList.remove('open'));
 document.getElementById('headerAddBtn').addEventListener('click',()=>openAddModal(''));
 window.__slBackMain=function(){var vc=document.getElementById('voiceChat');if(vc&&vc.classList.contains('open')){stopMic();return true}var m=document.querySelector('.modal-backdrop.open');if(m){m.classList.remove('open');return true}var sm=document.getElementById('storeMenu');if(sm&&sm.classList.contains('open')){closeStoreMenu();return true}if(allItemsView){allItemsView=false;render();return true}if(activeStoreId){activeStoreId=null;render();return true}return false};
 document.getElementById('syncBtn').addEventListener('click',openSyncModal);
@@ -4074,7 +4120,6 @@ document.getElementById('suggestDelete').addEventListener('click',()=>suggestion
 document.getElementById('suggestDone').addEventListener('click',()=>closeSuggestions());
 document.getElementById('groupReviewYes').addEventListener('click',()=>groupReviewAnswer(true));document.getElementById('groupReviewNo').addEventListener('click',()=>groupReviewAnswer(false));document.getElementById('groupReviewCancel').addEventListener('click',()=>closeGroupReview());
 document.getElementById('cancelAddItemModal').addEventListener('click',()=>modal.classList.remove('open'));
-document.getElementById('saveAddItemModal').addEventListener('click',()=>{if(addItem(sel.value,mItem.value,''))modal.classList.remove('open')});
 document.getElementById('storeMenuDelete').addEventListener('click',()=>{const id=storeMenuStoreId;closeStoreMenu();if(id)deleteStoreById(id)});
 document.getElementById('storeMenuCancel').addEventListener('click',closeStoreMenu);
 document.addEventListener('pointerdown',e=>{const m=document.getElementById('storeMenu');if(m&&m.classList.contains('open')&&!m.contains(e.target)&&!e.target.closest('.store-card'))closeStoreMenu()});
