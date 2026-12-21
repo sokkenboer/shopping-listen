@@ -95,6 +95,19 @@ body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px 
 .add-item-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .reclassify-btn{background:#2563eb;color:#fff;border:none;border-radius:999px;padding:9px 14px;font-weight:800;cursor:pointer;flex-shrink:0}
 .reclassify-status{color:#93c5fd;font-size:.9rem;font-weight:700;min-height:1.2em}
+/* v7.33: groep nakijken vanuit Top 1000, zelfde stijl */
+.top1000-row button.top1000-group{background:none;border:none;cursor:pointer;font:inherit;padding:4px 2px}
+.review-card{background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.review-article{font-size:1.35rem;font-weight:800}
+.review-suggestion{color:#93c5fd;font-size:1.02rem;font-weight:700}
+.review-actions{display:flex;gap:8px;width:100%}
+.review-actions button{flex:1;min-width:0;color:#fff;border:none;border-radius:999px;padding:12px 6px;font-weight:800;cursor:pointer;font-size:1rem}
+.review-yes,.review-no{background:#2563eb}.review-cancel{background:#334155}
+.review-actions button:disabled{opacity:.45;cursor:default}
+.review-groups{display:flex;flex-wrap:wrap;gap:8px}
+.review-groups button{background:#2563eb;color:#fff;border:none;border-radius:999px;padding:9px 13px;font-weight:800;cursor:pointer;font-size:.92rem}
+.review-progress{color:#93c5fd;font-size:.9rem;font-weight:700}
+.review-remaining-label{color:var(--text-muted);font-size:.85rem;font-weight:700}
 /* v7.32: Toon Top 1000, zelfde stijl */
 .top1000-panel{display:none;flex-direction:column;gap:12px;min-height:0;flex:1}.top1000-panel.open{display:flex}.top1000-list{overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:2px}.top1000-row{display:flex;justify-content:space-between;align-items:center;gap:12px;background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:14px;padding:11px 13px}.top1000-row .top1000-group{color:#93c5fd;font-size:.85rem;font-weight:700;text-align:right;flex-shrink:0}.add-item-form{display:flex;flex-direction:column;gap:12px}.add-item-form.hidden{display:none}
 .aldi-default{display:flex;justify-content:space-between;align-items:center;gap:10px;background:rgba(5,150,105,.16);border:1px solid rgba(52,211,153,.5);border-radius:12px;padding:9px 11px;font-size:.86rem}
@@ -388,7 +401,7 @@ button:active{transform:scale(.96)}
 <div id="allItemsList" class="items-list"></div>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.32 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.33 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
@@ -403,6 +416,19 @@ button:active{transform:scale(.96)}
 <div id="top1000Count" style="color:var(--text-muted);font-size:.85rem;margin-top:-6px"></div>
 <div id="top1000List" class="top1000-list"></div>
 <div class="modal-actions"><button id="backFromTop1000Btn" class="btn-ghost" style="flex:1">Terug</button></div>
+</div>
+<div id="groupReviewPanel" class="top1000-panel">
+<div class="add-item-head"><h2 id="groupReviewTitle" style="font-size:1.1rem">Groep nakijken</h2></div>
+<div id="groupReviewProgress" class="review-progress"></div>
+<div class="review-card">
+<div id="groupReviewArticle" class="review-article"></div>
+<div id="groupReviewSuggestion" class="review-suggestion"></div>
+<div class="review-actions"><button id="groupReviewYes" class="review-yes" type="button">Ja</button><button id="groupReviewNo" class="review-no" type="button">Nee</button><button id="groupReviewCancel" class="review-cancel" type="button">Annuleren</button></div>
+<div class="review-remaining-label">Of kies zelf een andere groep:</div>
+<div id="groupReviewGroups" class="review-groups"></div>
+</div>
+<div class="review-remaining-label">Nog na te kijken in deze groep:</div>
+<div id="groupReviewList" class="top1000-list"></div>
 </div>
 </div></div>
 <div id="storeModal" class="modal-backdrop"><div class="modal">
@@ -1263,8 +1289,96 @@ function reclassifyGroups(){
  return {checked:names.size,changed:changed,kept:kept};
 }
 function refreshCatalogInfo(){const n=getAllProducts().length;const el=document.getElementById('catalogCount');if(el)el.textContent='Top 1000 · '+n+' artikelen'}
-function renderTop1000List(){const list=document.getElementById('top1000List');if(!list)return;const products=getAllProducts().slice().sort((a,b)=>a.localeCompare(b,'nl'));const count=document.getElementById('top1000Count');if(count)count.textContent='Top 1000 · '+products.length+' artikelen';list.innerHTML='';products.forEach(name=>{const row=document.createElement('div');row.className='top1000-row';const n=document.createElement('span');n.textContent=name;const g=document.createElement('span');g.className='top1000-group';const o=groupOverrides[groupKey(name)];g.textContent=groupNameFor(validGroupValue(o)?o:autoGroupForName(name));row.appendChild(n);row.appendChild(g);list.appendChild(row)})}
-function showTop1000(open){const form=document.getElementById('addItemForm'),panel=document.getElementById('top1000Panel');if(form)form.classList.toggle('hidden',!!open);if(panel)panel.classList.toggle('open',!!open);if(open)renderTop1000List()}
+function effectiveGroupForName(name){const o=groupOverrides[groupKey(name)];return validGroupValue(o)?o:autoGroupForName(name)}
+/* v7.33: suggestie voor een andere groep. Eerst de automatische indeling
+   als die afwijkt van de huidige (eigen) keuze, anders de sterkste
+   tweede trefwoord-match uit de andere groepen. Geen match = geen
+   suggestie (Ja uit), zelf kiezen kan altijd via de groepsknoppen. */
+function suggestGroupForName(name,current){
+ const auto=autoGroupForName(name);
+ if(auto!==current)return auto;
+ const n=groupKey(name);const scores={};
+ const add=(g,pts)=>{if(g!==current)scores[g]=(scores[g]||0)+pts};
+ const extra=[['schijfjes',4],['diepvries',4],['ingevroren',4],['kroketten',4],['frikandellen',4],['bitterballen',4],['op sap',7],['in blik',7],['blik',7],['potgroente',7],['gedroogde',5],['gedroogd',5],['sap',6],['siroop',6]];
+ extra.forEach(e=>{if(n.includes(e[0]))add(e[1],30+e[0].length)});
+ ITEM_GROUPS.forEach((cat,gi)=>{const rank=ITEM_GROUP_RANK[gi];cat[1].forEach(k=>{const kk=groupKey(k);if(kk&&n.includes(kk))add(rank,kk.length)})});
+ customGroups.filter(c=>!c.deleted).forEach(c=>{const cn=groupKey(c.name);if(cn&&n.split(/[^a-z0-9]+/).some(w=>w===cn||(cn.length>=3&&w.startsWith(cn))))add('custom:'+c.id,40)});
+ let best=null,bestScore=0;
+ Object.keys(scores).forEach(k=>{const g=/^\d+$/.test(k)?Number(k):k;if(scores[k]>bestScore){bestScore=scores[k];best=g}});
+ return best;
+}
+let groupReview={group:null,queue:[],index:0,moved:0,kept:0,suggestion:null};
+function startGroupReview(group){
+ const queue=getAllProducts().filter(name=>effectiveGroupForName(name)===group).sort((a,b)=>a.localeCompare(b,'nl'));
+ groupReview={group:group,queue:queue,index:0,moved:0,kept:0,suggestion:null};
+ document.getElementById('top1000Panel').classList.remove('open');
+ document.getElementById('addItemForm').classList.add('hidden');
+ document.getElementById('groupReviewPanel').classList.add('open');
+ renderGroupReview();
+}
+function closeGroupReview(){
+ const panel=document.getElementById('groupReviewPanel');if(panel)panel.classList.remove('open');
+ if(groupReview.moved||groupReview.kept){
+  const msg=plainGroupName(groupReview.group)+' nagekeken: '+groupReview.moved+' verplaatst, '+groupReview.kept+' laten staan ✓';
+  const el=document.getElementById('reclassifyStatus');if(el)el.textContent=msg;
+ }
+ showTop1000(true);
+}
+function moveReviewedArticle(name,g){
+ const key=groupKey(name),now=Date.now();
+ groupOverrides[key]=g;
+ stores.forEach(s=>(s.items||[]).forEach(i=>{if(i&&!i.deleted&&groupKey(i.name)===key){i.group=g;i.updatedAt=now}}));
+ groupReview.moved++;saveState();render();
+}
+function renderGroupReview(){
+ const title=document.getElementById('groupReviewTitle'),prog=document.getElementById('groupReviewProgress'),
+ art=document.getElementById('groupReviewArticle'),sug=document.getElementById('groupReviewSuggestion'),
+ yes=document.getElementById('groupReviewYes'),no=document.getElementById('groupReviewNo'),
+ cancel=document.getElementById('groupReviewCancel'),groupsEl=document.getElementById('groupReviewGroups'),
+ list=document.getElementById('groupReviewList');
+ if(!title)return;
+ title.textContent=plainGroupName(groupReview.group)+' nakijken';
+ const total=groupReview.queue.length,name=groupReview.queue[groupReview.index];
+ groupsEl.innerHTML='';list.innerHTML='';
+ if(!name){
+  prog.textContent=total?('Klaar ✓ '+groupReview.moved+' verplaatst, '+groupReview.kept+' laten staan'):'Geen artikelen in deze groep';
+  art.textContent=total?'Hele groep doorgelopen ✓':'';
+  sug.textContent='';groupReview.suggestion=null;
+  yes.disabled=true;no.disabled=true;cancel.textContent='Terug';
+  return;
+ }
+ cancel.textContent='Annuleren';
+ prog.textContent='Artikel '+(groupReview.index+1)+' van '+total+' · '+groupReview.moved+' verplaatst, '+groupReview.kept+' laten staan';
+ art.textContent=name;
+ const current=effectiveGroupForName(name);
+ groupReview.suggestion=suggestGroupForName(name,current);
+ if(groupReview.suggestion!==null&&validGroupValue(groupReview.suggestion)){
+  sug.textContent=name+' → '+plainGroupName(groupReview.suggestion)+'?';
+  yes.disabled=false;
+ }else{
+  sug.textContent='Geen suggestie voor '+name+' — kies zelf een groep of tik Nee om hem te laten staan.';
+  yes.disabled=true;
+ }
+ no.disabled=false;
+ const addGroupBtn=(value,label)=>{if(value===current)return;const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',()=>{moveReviewedArticle(name,value);groupReview.index++;renderGroupReview()});groupsEl.appendChild(b)};
+ ITEM_GROUP_NAMES.slice(0,7).forEach((label,g)=>addGroupBtn(g,label));
+ customGroups.filter(c=>!c.deleted).forEach(c=>addGroupBtn('custom:'+c.id,'🏷️ '+c.name));
+ addGroupBtn(7,ITEM_GROUP_NAMES[7]);
+ groupReview.queue.slice(groupReview.index+1).forEach(rest=>{
+  const row=document.createElement('div');row.className='top1000-row';
+  const n=document.createElement('span');n.textContent=rest;
+  const g=document.createElement('span');g.className='top1000-group';g.textContent=groupNameFor(effectiveGroupForName(rest));
+  row.appendChild(n);row.appendChild(g);list.appendChild(row);
+ });
+}
+function groupReviewAnswer(yes){
+ const name=groupReview.queue[groupReview.index];if(!name)return;
+ if(yes){if(groupReview.suggestion===null||!validGroupValue(groupReview.suggestion))return;moveReviewedArticle(name,groupReview.suggestion)}
+ else groupReview.kept++;
+ groupReview.index++;renderGroupReview();
+}
+function renderTop1000List(){const list=document.getElementById('top1000List');if(!list)return;const products=getAllProducts().slice().sort((a,b)=>a.localeCompare(b,'nl'));const count=document.getElementById('top1000Count');if(count)count.textContent='Top 1000 · '+products.length+' artikelen · tik op een groep om die na te kijken';list.innerHTML='';products.forEach(name=>{const row=document.createElement('div');row.className='top1000-row';const n=document.createElement('span');n.textContent=name;const g=document.createElement('button');g.type='button';g.className='top1000-group';const gv=effectiveGroupForName(name);g.textContent=groupNameFor(gv);g.title='Tik om '+plainGroupName(gv)+' na te kijken';g.addEventListener('click',()=>startGroupReview(gv));row.appendChild(n);row.appendChild(g);list.appendChild(row)})}
+function showTop1000(open){const form=document.getElementById('addItemForm'),panel=document.getElementById('top1000Panel'),review=document.getElementById('groupReviewPanel');if(review)review.classList.remove('open');if(form)form.classList.toggle('hidden',!!open);if(panel)panel.classList.toggle('open',!!open);if(open)renderTop1000List()}
 function deleteCatalogProduct(name){const c=String(name||'').trim();if(!c)return false;catalogOverrides[c.toLowerCase()]={name:c,hidden:true,updatedAt:Date.now()};saveState();refreshCatalogInfo();showToast('"'+c+'" verwijderd uit top 1000');return true}
 function addProductToCatalog(name){const c=(name||'').trim();if(!c)return;if(isCatalogHidden(c)){catalogOverrides[c.toLowerCase()]={name:c,hidden:false,updatedAt:Date.now()};saveState();refreshCatalogInfo();return}if(!getAllProducts().some(p=>p.toLowerCase()===c.toLowerCase())){customProducts.unshift(c.charAt(0).toUpperCase()+c.slice(1));saveState();refreshCatalogInfo()}}
 
@@ -1745,6 +1859,7 @@ document.addEventListener('visibilitychange',function(){if(document.visibilitySt
 document.getElementById('reclassifyGroupsBtn').addEventListener('click',()=>reclassifyGroups());
 document.getElementById('showTop1000Btn').addEventListener('click',()=>showTop1000(true));
 document.getElementById('backFromTop1000Btn').addEventListener('click',()=>showTop1000(false));
+document.getElementById('groupReviewYes').addEventListener('click',()=>groupReviewAnswer(true));document.getElementById('groupReviewNo').addEventListener('click',()=>groupReviewAnswer(false));document.getElementById('groupReviewCancel').addEventListener('click',()=>closeGroupReview());
 document.getElementById('cancelAddItemModal').addEventListener('click',()=>modal.classList.remove('open'));
 document.getElementById('saveAddItemModal').addEventListener('click',()=>{if(addItem(sel.value,mItem.value,''))modal.classList.remove('open')});
 document.getElementById('storeMenuDelete').addEventListener('click',()=>{const id=storeMenuStoreId;closeStoreMenu();if(id)deleteStoreById(id)});
