@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Zwevende Muis</title>
+<meta name="theme-color" content="#101828">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#101828;color:#fff;
+padding:calc(16px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));text-align:center}
+h1{font-size:1.4rem;margin:.2em 0}.sub{color:#b9c4d6;font-size:.92rem;max-width:34em;margin:0 auto}
+#figuur{width:170px;height:170px;border-radius:50%;border:4px solid #35507a;margin:22px auto 8px;cursor:pointer;
+background:radial-gradient(circle at 50% 32%,#ffe3b3 0 26%,#f5c542 27% 42%,#27436b 43% 100%);
+display:flex;align-items:flex-end;justify-content:center;padding-bottom:26px;font-weight:800;font-size:1.15rem}
+#figuur.aan{border-color:#e5484d;box-shadow:0 0 0 6px rgba(229,72,77,.25)}
+#status{min-height:1.5em;font-weight:700;margin:10px 0}
+.ballonnen{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:40em;margin:12px auto;text-align:left}
+.balloon{display:none;background:#1b2a44;border-radius:16px;padding:12px;font-size:1.15rem;overflow-wrap:anywhere}
+.balloon b{display:block;font-size:.8rem;color:#9fb4d0;margin-bottom:4px}
+.kaart{max-width:34em;margin:16px auto;background:#16233a;border-radius:18px;padding:16px;text-align:left}
+.kaart h2{font-size:1.05rem;margin:.1em 0 .6em}
+label{display:block;font-size:.9rem;color:#b9c4d6;margin:10px 0 4px}
+input{width:100%;padding:13px;border-radius:12px;border:1px solid #35507a;background:#0d1626;color:#fff;font-size:1rem}
+button{padding:12px 18px;border:0;border-radius:12px;background:#2f6fed;color:#fff;font-weight:800;font-size:1rem;cursor:pointer}
+button.grijs{background:#33415c}.rij{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.check{color:#cfe0f5;line-height:1.7}footer{color:#8fa3bf;font-size:.85rem;margin-top:22px}
+</style>
+</head>
+<body>
+<h1>Zwevende Muis</h1>
+<p class="sub">Webversie: eigen scherm in de browser, installeren op beginscherm kan.
+Echt zweven over andere apps kan web niet — dat kan alleen de Android-app.
+Gemini Live praat hier, niet Muse.</p>
+
+<div id="figuur" role="button" aria-label="Tik om te praten of te stoppen">Tik &amp; praat</div>
+<div id="status">Microfoon uit in rust. Tik op Muis om te praten.</div>
+
+<div class="ballonnen">
+  <div class="balloon"><b>Jij</b><span id="jijTekst"></span></div>
+  <div class="balloon"><b>Muis</b><span id="muisTekst"></span></div>
+</div>
+
+<div class="kaart">
+  <h2>Eenmalig instellen (alleen op dit toestel)</h2>
+  <div class="check">
+    <div id="checkSleutel">○ Gemini-sleutel</div>
+    <div id="checkCode">○ Shopping List-deelcode</div>
+    <div id="checkMic">○ Microfoon uit in rust</div>
+  </div>
+  <label for="sleutel">Gemini-sleutel (plak hier, wordt onthouden op dit toestel)</label>
+  <input id="sleutel" type="password" autocomplete="off" placeholder="Plak sleutel">
+  <label for="deelcode">Shopping List-deelcode (uit Shopping List, sync/delen-knop)</label>
+  <input id="deelcode" type="text" autocomplete="off" placeholder="XXXX-XXXX">
+  <div class="rij">
+    <button id="bewaar">Bewaar</button>
+    <button id="wis" class="grijs">Wis sleutel + deelcode</button>
+  </div>
+</div>
+
+<div class="kaart">
+  <h2>Of typen</h2>
+  <label for="typ">Bijvoorbeeld: zet pindakaas bij de aldi</label>
+  <input id="typ" type="text" placeholder="zet pindakaas bij de aldi">
+  <div class="rij"><button id="typKnop">Zet op lijst</button></div>
+</div>
+
+<footer>Developed by Robert Reestman · <span id="versie"></span></footer>
+<script src="sync.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
