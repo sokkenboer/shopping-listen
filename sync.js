@@ -332,6 +332,17 @@
         }
       });
       local.groupOverrides = go;
+      // v7.34: winkelvolgorde van de groepen: nieuwste wint.
+      // Oude payload zonder volgorde wist de lokale volgorde niet.
+      var localOrderAt = local.groupOrderUpdatedAt || 0;
+      var remoteOrderAt = remote.groupOrderUpdatedAt || 0;
+      if (Array.isArray(remote.groupOrder) && remoteOrderAt > localOrderAt) {
+        local.groupOrder = remote.groupOrder;
+        local.groupOrderUpdatedAt = remoteOrderAt;
+      } else if (!Array.isArray(local.groupOrder)) {
+        local.groupOrder = Array.isArray(remote.groupOrder) ? remote.groupOrder : [];
+        local.groupOrderUpdatedAt = Array.isArray(remote.groupOrder) ? remoteOrderAt : localOrderAt;
+      }
       (local.stores || []).forEach(function (st) {
         (st.items || []).forEach(function (it) {
           if (typeof it.group === 'string' && it.group.indexOf('custom:') === 0) {

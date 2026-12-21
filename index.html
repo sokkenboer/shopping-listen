@@ -108,6 +108,13 @@ body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px 
 .review-groups button{background:#2563eb;color:#fff;border:none;border-radius:999px;padding:9px 13px;font-weight:800;cursor:pointer;font-size:.92rem}
 .review-progress{color:#93c5fd;font-size:.9rem;font-weight:700}
 .review-remaining-label{color:var(--text-muted);font-size:.85rem;font-weight:700}
+/* v7.34: Top 1000 op winkelvolgorde + volgorde aanpassen, zelfde stijl */
+.top1000-group-head{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;background:rgba(37,99,235,.28);border:1px solid rgba(96,165,250,.65);color:#fff;border-radius:14px;padding:11px 13px;font:inherit;font-weight:800;cursor:pointer}
+.top1000-group-head span:last-child{color:#93c5fd;font-size:.85rem;font-weight:700;flex-shrink:0}
+.shop-order-btn{align-self:flex-start}
+.shop-order-arrows{display:flex;gap:8px;flex-shrink:0}
+.shop-order-arrows button{background:#2563eb;color:#fff;border:none;border-radius:999px;width:44px;height:38px;font-size:1.05rem;font-weight:800;cursor:pointer}
+.shop-order-arrows button:disabled{opacity:.35;cursor:default}
 /* v7.32: Toon Top 1000, zelfde stijl */
 .top1000-panel{display:none;flex-direction:column;gap:12px;min-height:0;flex:1}.top1000-panel.open{display:flex}.top1000-list{overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:2px}.top1000-row{display:flex;justify-content:space-between;align-items:center;gap:12px;background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:14px;padding:11px 13px}.top1000-row .top1000-group{color:#93c5fd;font-size:.85rem;font-weight:700;text-align:right;flex-shrink:0}.add-item-form{display:flex;flex-direction:column;gap:12px}.add-item-form.hidden{display:none}
 .aldi-default{display:flex;justify-content:space-between;align-items:center;gap:10px;background:rgba(5,150,105,.16);border:1px solid rgba(52,211,153,.5);border-radius:12px;padding:9px 11px;font-size:.86rem}
@@ -401,7 +408,7 @@ button:active{transform:scale(.96)}
 <div id="allItemsList" class="items-list"></div>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.33 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.34 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
@@ -414,6 +421,7 @@ button:active{transform:scale(.96)}
 <div class="add-item-head"><h2 style="font-size:1.1rem">Top 1000</h2><button id="reclassifyGroupsBtn" class="reclassify-btn" type="button">↻ Groepen opnieuw indelen</button></div>
 <div id="reclassifyStatus" class="reclassify-status"></div>
 <div id="top1000Count" style="color:var(--text-muted);font-size:.85rem;margin-top:-6px"></div>
+<button id="shopOrderBtn" class="reclassify-btn shop-order-btn" type="button">↕ Winkelvolgorde aanpassen</button>
 <div id="top1000List" class="top1000-list"></div>
 <div class="modal-actions"><button id="backFromTop1000Btn" class="btn-ghost" style="flex:1">Terug</button></div>
 </div>
@@ -429,6 +437,12 @@ button:active{transform:scale(.96)}
 </div>
 <div class="review-remaining-label">Nog na te kijken in deze groep:</div>
 <div id="groupReviewList" class="top1000-list"></div>
+</div>
+<div id="shopOrderPanel" class="top1000-panel">
+<div class="add-item-head"><h2 style="font-size:1.1rem">Winkelvolgorde</h2></div>
+<div id="shopOrderStatus" class="reclassify-status">Tik op ↑ of ↓ om een groep te verplaatsen. De volgorde wordt bewaard en gesynchroniseerd.</div>
+<div id="shopOrderList" class="top1000-list"></div>
+<div class="modal-actions"><button id="backFromShopOrderBtn" class="btn-ghost" style="flex:1">Terug</button></div>
 </div>
 </div></div>
 <div id="storeModal" class="modal-backdrop"><div class="modal">
@@ -522,17 +536,18 @@ const STORAGE_KEY_PRODUCTS='ik_wordt_er_moe_van_products_v2';
 const STORAGE_KEY_GROUPS='ik_wordt_er_moe_van_groups_v1';
 const STORAGE_KEY_CATALOG='ik_wordt_er_moe_van_catalog_v1';
 const STORAGE_KEY_CUSTOM_GROUPS='ik_wordt_er_moe_van_custom_groups_v1';
+const STORAGE_KEY_GROUP_ORDER='ik_wordt_er_moe_van_group_order_v1';
 const DEFAULT_STORES=[
 {id:'jumbo',name:'Jumbo',items:[{id:'1',name:'Melk',qty:'',done:false},{id:'2',name:'Brood',qty:'',done:false}]},
 {id:'lidl',name:'Lidl',items:[]},{id:'aldi',name:'Aldi Nederland',items:[]},{id:'ah',name:'Albert Heijn',items:[]}];
 const BASE_PRODUCTS=["Aardappelen", "Aardappelschijfjes", "Aardbeien", "Aardbeienvla", "Aardbeienyoghurt", "Abrikozen", "Achterham", "Afwasmiddel", "Agavesiroop", "Allesreiniger", "Amandelen", "Amandelmeel", "Amandelpasta", "Ananas", "Ananassap", "Andijvie", "Ansjovis", "Appelcider", "Appels", "Appelsap", "Appeltaart", "Aspergesoep", "Aubergine", "Augurken", "Avocado", "Avocado's", "Babyshampoo", "Babyvoeding", "Bacon", "Badkamerreiniger", "Baking soda", "Bakpapier", "Bananen", "Barbecuesaus", "Basilicum", "Basmatirijst", "Basterdsuiker", "Batterijen AA", "Belegen kaas", "Beschuit", "Biefstuk", "Bier", "Bieslook", "Bieten", "Billencrème", "Biologische eieren", "Bitterballen", "Blauwe bessen", "Bleekmiddel", "Bleekselderij", "Blinde vinken", "Bloem", "Bloemkool", "Bodylotion", "Boerenkool", "Bolognesesaus", "Bonbons", "Boter", "Boterhamzakjes", "Broccoli", "Brood", "Broodbeleg", "Broodjes", "Bruine bonen", "Bruiswater", "Bulgur", "Cacaopoeder", "Cake", "Camembert", "Cannellinibonen", "Cannelloni", "Cashewnoten", "Cassavechips", "Cava", "Cayennepeper", "Champignons", "Champignonsoep", "Cheesecake", "Cherrytomaten", "Chiazaad", "Chips", "Chocolade", "Chocolademelk", "Chocoladerepen", "Chocolate chip cookies", "Ciabatta", "Citroenen", "Citroensap", "Cola", "Conditioner", "Cordon bleu", "Cornflakes", "Courgette", "Couscous", "Crackers", "Crème fraîche", "Croissants", "Dadels", "Deodorant", "Diepvries frites", "Diepvriesgroenten", "Diepvriespizza", "Diepvriesspinazie", "Dijonmosterd", "Donuts", "Doperwten", "Douchegel", "Drink yoghurt", "Drop", "Druiven", "Dubbel bier", "Eieren", "Eierkoeken", "Eiernoedels", "Eiersalade", "Energiedrank", "Enveloppen", "Erwtensoep", "Espresso", "Falafel", "Feta", "Flosdraad", "Foundation", "Frikandellen", "Frites", "Gamba's", "Garnalen", "Gedroogde mango", "Gehakt", "Gehaktballen", "Geitenkaas", "Gele paprika", "Gember", "Gemberpoeder", "Gepelde tomaten", "Gerookte zalm", "Gestampte muisjes", "Gevulde koeken", "Gezichtscrème", "Gft-zakken", "Glasreiniger", "Gnocchi", "Goudse kaas", "Granaatappel", "Granola", "Grapefruit", "Griekse yoghurt", "Groene bonen", "Groene thee", "Groentehapjes", "Gummibeertjes", "Gyoza", "Haarlak", "Haarmasker", "Hagelslag", "Halfvolle melk", "Halvarine", "Ham", "Hamburgers", "Handgel", "Handzeep", "Haring", "Havermout", "Hazelnootpasta", "Hoestsiroop", "Hondenbrokken", "Hondensnacks", "Hondenvoer", "Honing", "Hummus", "Ibuprofen", "IJs", "IJsbergsla", "IJsjes op stokje", "IJsthee", "Inlegkruisjes", "Insectenspray", "IPA", "Jam", "Jenever", "Jus d'orange", "Kaarsen", "Kaas", "Kaasbroodjes", "Kaasburgers", "Kaasspread", "Kaasvlinders", "Kamillethee", "Kappertjes", "Karamel", "Karnemelk", "Kastanjechampignons", "Kattenbakvulling", "Kattenbrokken", "Kattenkruid", "Kattenvoer", "Kauwgom", "Kebab", "Kefir", "Kerriepoeder", "Kersen", "Kerststol", "Ketchup", "Ketjap asin", "Keukenpapier", "Kipfilet", "Kipgehakt", "Kipkerriesalade", "Kipnuggets", "Kippenbouten", "Kippendijen", "Kippensoep", "Kippenvleugels", "Kiwi's", "Kletskoppen", "Knoflook", "Knoflooksaus", "Koffie", "Koffiebonen", "Koffiecups", "Koffiemelk", "Kokosolie", "Komijn", "Komkommer", "Konijnenvoer", "Koolhydraatarm brood", "Krentenbollen", "Krieltjes", "Kroepoek", "Kroketten", "Kruidnoten", "Kwark", "Lasagne kant-en-klaar", "Lasagnebladen", "Laurier", "Ledlampen", "Lekkerbek", "Lente-ui", "Leverworst", "Lijm", "Limonade", "Linzen", "Loempiavellen", "Lolly's", "Lucifers", "Luiers", "Maandverband", "Macaroni", "Magere melk", "Mais", "Maizena", "Mandarijnen", "Mango", "Margarine", "Marmelade", "Mascara", "Mayonaise", "Melk", "Meloen", "Metworst", "Mineraalwater", "Minestronesoep", "Mondwater", "Mosterd", "Mozzarella", "Muesli", "Multivitaminen", "Multivitaminesap", "Munt", "Nachtcrème", "Natuurazijn", "Natvoer hond", "Nectarines", "Noedels", "Nootmuskaat", "Noten", "Notenmix", "Oestersaus", "Oesterzwammen", "Olijfolie", "Olijven", "Ontbijtgranen", "Ontbijtkoek", "Ontbijtspek", "Ontstopper", "Ontwormingsmiddel", "Opvolgmelk", "Oude kaas", "Ovenreiniger", "Paksoi", "Paling", "Pangasius", "Panko", "Pannenkoeken", "Papaja", "Paprika", "Paprikachips", "Paracetamol", "Paranoten", "Parfum", "Parmaham", "Parmezaanse kaas", "Passata", "Pasta", "Pastasaus", "Pastinaak", "Pastrami", "Peer", "Penne", "Pennen", "Peper", "Pepersaus", "Perziken", "Pesto", "Peterselie", "Pils", "Pinda's", "Pindakaas", "Pita's", "Pizza", "Pizzadeeg", "Plakjes kaas", "Planten", "Plantenvoeding", "Pompoen", "Pompoenpitten", "Pompoensoep", "Popcorn", "Prei", "Prosecco", "Pudding", "Pure chocolade", "Quiche", "Quinoa", "Radijs", "Ramen", "Riblappen", "Rietsuiker", "Rijst", "Rijstepap", "Rijstvlokken", "Rijstwafels", "Risottorijst", "Rode bessen", "Rode linzen", "Rode pepers", "Rode wijn", "Roggemeel", "Rooibosthee", "Rookworst", "Room", "Roomijs", "Roomkaas", "Rosbief", "Rosé", "Rösti", "Rozemarijn", "Rozijnen", "Rozijnenbrood", "Rundergehakt", "Salami", "Salsa", "Sambal", "Sandwichspread", "Satésaus", "Saucijzenbroodjes", "Savooiekool", "Scheergel", "Scheermesjes", "Schnitzels", "Schol", "Schouderham", "Schrijfblok", "Sesamolie", "Sesamzaad", "Shampoo", "Sherry", "Shoarma", "Sinaasappels", "Sinaasappelsap", "Sinas", "Sjalotten", "Sla", "Slagroom", "Slagroomtaart", "Snijbonen", "Snoep", "Soep", "Soepstengels", "Sojasaus", "Spa rood", "Spaghetti", "Spätzle", "Speculaas", "Spekblokjes", "Speklappen", "Spinazie", "Sprits", "Spruitjes", "Sriracha", "Stamppot kant-en-klaar", "Stiften", "Stokbrood", "Stroopwafels", "Studentenhaver", "Suiker", "Sushi", "Tagliatelle", "Tampons", "Tandpasta", "Tapenade", "Tartaar", "Tarwemeel", "Tequila", "Thee", "Tijgerbrood", "Tissues", "Tofu", "Toiletpapier", "Tomaten", "Tomatenpuree", "Tomatensap", "Tomatensoep", "Tonic", "Tonijn", "Tortellini", "Tortilla's", "Tortillachips", "Tosti's", "Tuinbonen", "Tzatziki", "Udon", "Uien", "Vaatwastabletten", "Vaatwaszout", "Vanillepudding", "Vanillesuiker", "Vanillevla", "Varkenshaas", "Varkenssaté", "Vega burgers", "Vegetarische kipstukjes", "Veldsla", "Verband", "Vershoudfolie", "Visolie", "Vissticks", "Vitamine C", "Vla", "Vleestomaten", "Vloerreiniger", "Vlokken", "Vochtig toiletpapier", "Vogelzaad", "Volkorenbrood", "Volle melk", "Volle yoghurt", "Vruchtenkwark", "Vruchtenthee", "Vuilniszakken", "Wafels", "Walnoten", "Wasmiddel", "Waspods", "Wasverzachter", "Water", "Wattenstaafjes", "Whisky", "Wijnazijn", "Wijnen", "Wilde rijst", "Winegums", "Witbrood", "Witlof", "Witte bolletjes", "Witte bonen", "Witte peper", "Witte wijn", "Wolwasmiddel", "Worcestersaus", "Wortels", "Wraps", "Yoghurt", "Yoghurtijs", "Zalm", "Zeep", "Zeezout", "Zemelen", "Zilvervliesrijst", "Zoete aardappelen", "Zoete drop", "Zonnebloemolie", "Zonnebrandcrème", "Zout", "Zoutjes", "Zure room", "Zuurkool", "Zwarte bonen", "Zwarte thee", "Zwitserse strooikaas", "Maggi", "Maggi blokjes", "Bouillonblokjes", "Kippenbouillon", "Runderbouillon", "Groentebouillon", "Fristi", "Yoghurtdrink", "Cassis", "Bitter lemon", "Red Bull", "Heineken", "Amstel", "Grolsch", "Hertog Jan", "Jupiler", "Bavaria", "Desperados", "Radler", "Champagne", "Vodka", "Rum", "Gin", "Likeur", "Port", "Vermouth", "Calvé pindakaas", "Nutella", "Côte d'Or", "Milka", "KitKat", "Snickers", "Mars", "Twix", "Bounty", "M&M's", "Lay's chips", "Doritos", "Pringles", "Cheetos", "Nibb-it", "Tuc", "LU crackers", "Sultana", "Liga", "Evergreen", "Peijnenburg", "Bolletje beschuit", "Wasa knäckebröd", "Maiswafels", "Knorr", "Honig", "Unox", "Cup-a-Soup", "Heinz ketchup", "Remia mayonaise", "Calvé mayonaise", "Zaanse mayonaise", "Ketjap manis", "Tabasco", "Cocktailsaus", "Pindasaus", "Curry", "Paprikapoeder", "Kurkuma", "Kaneel", "Suikerklontjes", "Poedersuiker", "Bakpoeder", "Gist", "Zelfrijzend bakmeel", "Maïzena", "Paneermeel", "Brinta", "Weetabix", "Chocopops", "Frosties", "Special K", "All-Bran", "Cruesli", "Amandelmelk", "Havermelk", "Sojamelk", "Kokosmelk", "Kokosroom", "Mascarpone", "Ricotta", "Burrata", "Gorgonzola", "Brie", "Schapenkaas", "Hüttenkäse", "Smeerkaas", "Kaasplakken", "Jonge kaas", "Extra belegen kaas", "Komijnekaas", "Boerenkaas", "Edammer", "Emmentaler", "Gruyère", "Cheddar", "Halloumi", "Tempeh", "Seitan", "Vegetarische burger", "Vegaburger", "Quorn", "Valess", "Vegetarisch gehakt", "Kippenpoten", "Hele kip", "Kalkoenfilet", "Eendenborst", "Entrecote", "Ribeye", "Ossenhaas", "Sukadelappen", "Stoofvlees", "Gehakt half-om-half", "Varkensgehakt", "Hamburger", "Worst", "Unoworst", "Bratwurst", "Frankfurter", "Knackworst", "Pepperoni", "Chorizo", "Serranoham", "Prosciutto", "Spek", "Kipfilet voor op brood", "Kalkoenfilet voor op brood", "Rosbief voor op brood", "Boterhamworst", "Palingworst", "Filet americain", "Ossenworst", "Cervelaat", "Gekookte worst", "Droge worst", "Fuet", "Zalmfilet", "Kabeljauw", "Tilapia", "Forel", "Makreel", "Sardines", "Tonijn in blik", "Mosselen", "Oesters", "Kreeft", "Krab", "Inktvis", "Scampi", "Kibbeling", "Gerookte makreel", "Surimi", "Kaviaar"];
 let stores=JSON.parse(JSON.stringify(DEFAULT_STORES));
-let customProducts=[];let groupOverrides={};let catalogOverrides={};let customGroups=[];let activeStoreId=null;let allItemsView=false;let allStorePanelOpen=false;let allExcludedStores=[];try{allExcludedStores=JSON.parse(localStorage.getItem('shopping_list_all_excluded_stores')||'[]')}catch(e){allExcludedStores=[]}let toastTimer=null;
+let customProducts=[];let groupOverrides={};let catalogOverrides={};let customGroups=[];let groupOrder=[];let groupOrderUpdatedAt=0;let activeStoreId=null;let allItemsView=false;let allStorePanelOpen=false;let allExcludedStores=[];try{allExcludedStores=JSON.parse(localStorage.getItem('shopping_list_all_excluded_stores')||'[]')}catch(e){allExcludedStores=[]}let toastTimer=null;
 let recognition=null;let isListening=false; /* v7.15: geen wacht-op-winkel/ja-nee-stroom meer */
 let shareCode='';let syncTimer=null;let applyingSync=false;var aldiMigrationToast='';
 function migrate(){stores.forEach((s,idx)=>{if(typeof s.pos!=='number')s.pos=idx*10;if(!s.updatedAt)s.updatedAt=1;if(!Array.isArray(s.items))s.items=[];s.items.forEach(i=>{if(!i.updatedAt)i.updatedAt=1})})}
-function loadState(){try{const s=localStorage.getItem(STORAGE_KEY_STORES);if(s){const p=JSON.parse(s);if(Array.isArray(p)&&p.length)stores=p}const p2=localStorage.getItem(STORAGE_KEY_PRODUCTS);if(p2){const pp=JSON.parse(p2);if(Array.isArray(pp))customProducts=pp}const p3=localStorage.getItem(STORAGE_KEY_GROUPS);if(p3){const pg=JSON.parse(p3);if(pg&&typeof pg==='object'&&!Array.isArray(pg))groupOverrides=pg}const p4=localStorage.getItem(STORAGE_KEY_CATALOG);if(p4){const pc=JSON.parse(p4);if(pc&&typeof pc==='object'&&!Array.isArray(pc))catalogOverrides=pc}const p5=localStorage.getItem(STORAGE_KEY_CUSTOM_GROUPS);if(p5){const pg2=JSON.parse(p5);if(Array.isArray(pg2))customGroups=pg2.filter(g=>g&&g.id&&g.name)}}catch(e){}migrate();try{const _am=migrateAldiStores();if(_am.changed){aldiMigrationToast=_am.message;persistStateLocal()}}catch(e){}}
-function persistStateLocal(){try{localStorage.setItem(STORAGE_KEY_STORES,JSON.stringify(stores));localStorage.setItem(STORAGE_KEY_PRODUCTS,JSON.stringify(customProducts));localStorage.setItem(STORAGE_KEY_GROUPS,JSON.stringify(groupOverrides));localStorage.setItem(STORAGE_KEY_CATALOG,JSON.stringify(catalogOverrides));localStorage.setItem(STORAGE_KEY_CUSTOM_GROUPS,JSON.stringify(customGroups))}catch(e){}}
+function loadState(){try{const s=localStorage.getItem(STORAGE_KEY_STORES);if(s){const p=JSON.parse(s);if(Array.isArray(p)&&p.length)stores=p}const p2=localStorage.getItem(STORAGE_KEY_PRODUCTS);if(p2){const pp=JSON.parse(p2);if(Array.isArray(pp))customProducts=pp}const p3=localStorage.getItem(STORAGE_KEY_GROUPS);if(p3){const pg=JSON.parse(p3);if(pg&&typeof pg==='object'&&!Array.isArray(pg))groupOverrides=pg}const p4=localStorage.getItem(STORAGE_KEY_CATALOG);if(p4){const pc=JSON.parse(p4);if(pc&&typeof pc==='object'&&!Array.isArray(pc))catalogOverrides=pc}const p5=localStorage.getItem(STORAGE_KEY_CUSTOM_GROUPS);if(p5){const pg2=JSON.parse(p5);if(Array.isArray(pg2))customGroups=pg2.filter(g=>g&&g.id&&g.name)}const p6=localStorage.getItem(STORAGE_KEY_GROUP_ORDER);if(p6){const po=JSON.parse(p6);if(po&&Array.isArray(po.order)){groupOrder=po.order;groupOrderUpdatedAt=po.updatedAt||0}}}catch(e){}migrate();try{const _am=migrateAldiStores();if(_am.changed){aldiMigrationToast=_am.message;persistStateLocal()}}catch(e){}}
+function persistStateLocal(){try{localStorage.setItem(STORAGE_KEY_STORES,JSON.stringify(stores));localStorage.setItem(STORAGE_KEY_PRODUCTS,JSON.stringify(customProducts));localStorage.setItem(STORAGE_KEY_GROUPS,JSON.stringify(groupOverrides));localStorage.setItem(STORAGE_KEY_CATALOG,JSON.stringify(catalogOverrides));localStorage.setItem(STORAGE_KEY_CUSTOM_GROUPS,JSON.stringify(customGroups));localStorage.setItem(STORAGE_KEY_GROUP_ORDER,JSON.stringify({order:groupOrder,updatedAt:groupOrderUpdatedAt}))}catch(e){}}
 function saveState(){persistStateLocal();scheduleSync()}
 function visibleStores(){return stores.filter(s=>!s.deleted).slice().sort((a,b)=>(a.pos||0)-(b.pos||0))}
 let suppressStoreClick=false;
@@ -649,10 +664,67 @@ function groupNameFor(g){
  const c=customGroups.find(c=>!c.deleted&&('custom:'+c.id)===g);
  return c?('🏷️ '+c.name):ITEM_GROUP_NAMES[7];
 }
+/* v7.34: winkelvolgorde van de groepen. Bewaard op toestel en
+   gesynct (groupOrder + groupOrderUpdatedAt, nieuwste wint).
+   Standaard: vaste groepen, eigen groepen, Diversen laatst.
+   Een nieuwe eigen groep komt vóór Diversen terecht. */
+function normalizedGroupOrder(){
+ const out=[];
+ (Array.isArray(groupOrder)?groupOrder:[]).forEach(g=>{if(validGroupValue(g)&&out.indexOf(g)<0)out.push(g)});
+ const defaults=[0,1,2,3,4,5,6].concat(customGroups.filter(c=>!c.deleted).map(c=>'custom:'+c.id)).concat([7]);
+ defaults.forEach(g=>{
+  if(out.indexOf(g)>=0)return;
+  const d=out.indexOf(7);
+  if(g!==7&&d>=0)out.splice(d,0,g);else out.push(g);
+ });
+ return out;
+}
 function groupRankValue(g){
- if(typeof g==='number')return g===7?1000:g;
- const idx=customGroups.filter(c=>!c.deleted).findIndex(c=>('custom:'+c.id)===g);
- return idx>=0?100+idx:1000;
+ const idx=normalizedGroupOrder().indexOf(g);
+ if(idx>=0)return idx;
+ return 1000;
+}
+function moveGroupInOrder(value,dir){
+ const order=normalizedGroupOrder();
+ const i=order.indexOf(value),j=i+dir;
+ if(i<0||j<0||j>=order.length)return false;
+ const tmp=order[i];order[i]=order[j];order[j]=tmp;
+ groupOrder=order;groupOrderUpdatedAt=Date.now();
+ saveState();renderShopOrderList();render();
+ const st=document.getElementById('shopOrderStatus');
+ if(st)st.textContent='Winkelvolgorde bewaard ✓';
+ return true;
+}
+function renderShopOrderList(){
+ const list=document.getElementById('shopOrderList');if(!list)return;
+ const order=normalizedGroupOrder();list.innerHTML='';
+ order.forEach((g,idx)=>{
+  const row=document.createElement('div');row.className='top1000-row';
+  const n=document.createElement('span');n.textContent=groupNameFor(g);
+  const arrows=document.createElement('span');arrows.className='shop-order-arrows';
+  const up=document.createElement('button');up.type='button';up.textContent='↑';up.disabled=idx===0;
+  up.setAttribute('aria-label',plainGroupName(g)+' omhoog');
+  up.addEventListener('click',()=>moveGroupInOrder(g,-1));
+  const down=document.createElement('button');down.type='button';down.textContent='↓';down.disabled=idx===order.length-1;
+  down.setAttribute('aria-label',plainGroupName(g)+' omlaag');
+  down.addEventListener('click',()=>moveGroupInOrder(g,1));
+  arrows.appendChild(up);arrows.appendChild(down);
+  row.appendChild(n);row.appendChild(arrows);list.appendChild(row);
+ });
+}
+function showShopOrder(open){
+ const form=document.getElementById('addItemForm'),panel=document.getElementById('top1000Panel'),
+ review=document.getElementById('groupReviewPanel'),order=document.getElementById('shopOrderPanel');
+ if(review)review.classList.remove('open');
+ if(open){
+  if(form)form.classList.add('hidden');
+  if(panel)panel.classList.remove('open');
+  if(order)order.classList.add('open');
+  renderShopOrderList();
+ }else{
+  if(order)order.classList.remove('open');
+  showTop1000(true);
+ }
 }
 function itemGroupFor(item){
  if(item&&validGroupValue(item.group))return item.group;
@@ -814,9 +886,7 @@ function buildGroupList(item){
   b.addEventListener('click',()=>setItemGroup(item,value));
   list.appendChild(b);
  };
- ITEM_GROUP_NAMES.slice(0,7).forEach((name,g)=>addBtn(g,name));
- customGroups.filter(c=>!c.deleted).forEach(c=>addBtn('custom:'+c.id,'🏷️ '+c.name));
- addBtn(7,ITEM_GROUP_NAMES[7]);
+ normalizedGroupOrder().forEach(g=>addBtn(g,groupNameFor(g)));
  const auto=document.createElement('button');auto.type='button';auto.className='group-btn';
  auto.innerHTML='<span>↩️ Automatisch (standaard)</span>';
  auto.addEventListener('click',()=>setItemGroup(item,null));
@@ -946,7 +1016,7 @@ function attachItemLongPress(row,item,store){
 }
 /* /v7.13 */
 
-function payloadJson(){return JSON.stringify({v:1,stores:stores,customProducts:customProducts,groupOverrides:groupOverrides,catalogOverrides:catalogOverrides,customGroups:customGroups})}
+function payloadJson(){return JSON.stringify({v:1,stores:stores,customProducts:customProducts,groupOverrides:groupOverrides,catalogOverrides:catalogOverrides,customGroups:customGroups,groupOrder:groupOrder,groupOrderUpdatedAt:groupOrderUpdatedAt})}
 function scheduleSync(){if(!shareCode||applyingSync||!window.AndroidSync)return;clearTimeout(syncTimer);syncTimer=setTimeout(()=>doSync(false),1200)}
 function doSync(manual){if(!window.AndroidSync){showToast('Synchroniseren lukte niet');return}if(!shareCode){openSyncModal();return}setSyncInfo('Synchroniseren…');AndroidSync.syncNow(payloadJson())}
 function prettyCode(c){return c&&c.length===8?c.slice(0,4)+'-'+c.slice(4):c}
@@ -962,7 +1032,7 @@ function clearDeviceCode(){try{['shopping_list_saved_code','shopping_list_device
 function setSyncInfo(m){const e=document.getElementById('syncInfo');if(e)e.textContent=m}
 function refreshSyncModal(){const has=!!shareCode;try{if(has)localStorage.setItem('shopping_list_saved_code',prettyCode(shareCode))}catch(e){}var _saved='';try{_saved=localStorage.getItem('shopping_list_saved_code')||''}catch(e){}var _sb=document.getElementById('savedCodeBox');if(_sb){_sb.style.display=_saved?'block':'none';var _st=document.getElementById('savedCodeText');if(_st)_st.textContent=_saved;var _ub=document.getElementById('useSavedCodeBtn');if(_ub)_ub.style.display=(_saved&&!has)?'block':'none'}document.getElementById('syncCodeBox').style.display=has?'block':'none';document.getElementById('shareCodeBtn').style.display=has?'block':'none';document.getElementById('whatsAppCodeBtn').style.display=has?'block':'none';['copyLinkCodeBtn','copyCodeBtn','saveCodeBtn'].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display=has?'block':'none'});document.getElementById('stopSharedBtn').style.display=has?'block':'none';document.getElementById('createSharedBtn').style.display=has?'none':'block';if(has)document.getElementById('syncCodeText').textContent=prettyCode(shareCode)}
 function openSyncModal(){refreshSyncModal();document.getElementById('syncModal').classList.add('open')}
-window.__syncEvent=function(ev){try{if(ev.code!==undefined&&ev.code!==null)shareCode=ev.code||'';if(ev.code)persistDeviceCode(ev.code);if(ev.code&&!ev.payload&&!ev.message)setTimeout(function(){doSync(false)},300);if(ev.code){try{var _pc=(localStorage.getItem('shopping_list_pending_code')||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase();if(_pc&&_pc===String(ev.code).replace(/[^A-Za-z0-9]/g,'').toUpperCase())localStorage.removeItem('shopping_list_pending_code')}catch(e){}}if(ev.payload){applyingSync=true;const d=JSON.parse(ev.payload);if(Array.isArray(d.stores)&&d.stores.length)stores=d.stores;if(Array.isArray(d.customProducts))customProducts=d.customProducts;if(d.groupOverrides&&typeof d.groupOverrides==='object'&&!Array.isArray(d.groupOverrides))groupOverrides=d.groupOverrides;if(d.catalogOverrides&&typeof d.catalogOverrides==='object'&&!Array.isArray(d.catalogOverrides))catalogOverrides=d.catalogOverrides;if(Array.isArray(d.customGroups))customGroups=d.customGroups.filter(g=>g&&g.id&&g.name);migrate();var _am2=migrateAldiStores();try{localStorage.setItem(STORAGE_KEY_STORES,JSON.stringify(stores));localStorage.setItem(STORAGE_KEY_PRODUCTS,JSON.stringify(customProducts));localStorage.setItem(STORAGE_KEY_GROUPS,JSON.stringify(groupOverrides));localStorage.setItem(STORAGE_KEY_CATALOG,JSON.stringify(catalogOverrides));localStorage.setItem(STORAGE_KEY_CUSTOM_GROUPS,JSON.stringify(customGroups))}catch(e){}applyingSync=false;if(_am2.changed)saveState();render();refreshCatalogInfo()}refreshSyncModal();if(ev.message){setSyncInfo(ev.message);showToast(ev.message)}if(typeof _am2!=='undefined'&&_am2.changed)showToast(_am2.message)}catch(e){applyingSync=false}};
+window.__syncEvent=function(ev){try{if(ev.code!==undefined&&ev.code!==null)shareCode=ev.code||'';if(ev.code)persistDeviceCode(ev.code);if(ev.code&&!ev.payload&&!ev.message)setTimeout(function(){doSync(false)},300);if(ev.code){try{var _pc=(localStorage.getItem('shopping_list_pending_code')||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase();if(_pc&&_pc===String(ev.code).replace(/[^A-Za-z0-9]/g,'').toUpperCase())localStorage.removeItem('shopping_list_pending_code')}catch(e){}}if(ev.payload){applyingSync=true;const d=JSON.parse(ev.payload);if(Array.isArray(d.stores)&&d.stores.length)stores=d.stores;if(Array.isArray(d.customProducts))customProducts=d.customProducts;if(d.groupOverrides&&typeof d.groupOverrides==='object'&&!Array.isArray(d.groupOverrides))groupOverrides=d.groupOverrides;if(d.catalogOverrides&&typeof d.catalogOverrides==='object'&&!Array.isArray(d.catalogOverrides))catalogOverrides=d.catalogOverrides;if(Array.isArray(d.customGroups))customGroups=d.customGroups.filter(g=>g&&g.id&&g.name);if(Array.isArray(d.groupOrder)){groupOrder=d.groupOrder;groupOrderUpdatedAt=d.groupOrderUpdatedAt||0}migrate();var _am2=migrateAldiStores();try{localStorage.setItem(STORAGE_KEY_STORES,JSON.stringify(stores));localStorage.setItem(STORAGE_KEY_PRODUCTS,JSON.stringify(customProducts));localStorage.setItem(STORAGE_KEY_GROUPS,JSON.stringify(groupOverrides));localStorage.setItem(STORAGE_KEY_CATALOG,JSON.stringify(catalogOverrides));localStorage.setItem(STORAGE_KEY_CUSTOM_GROUPS,JSON.stringify(customGroups));localStorage.setItem(STORAGE_KEY_GROUP_ORDER,JSON.stringify({order:groupOrder,updatedAt:groupOrderUpdatedAt}))}catch(e){}applyingSync=false;if(_am2.changed)saveState();render();refreshCatalogInfo()}refreshSyncModal();if(ev.message){setSyncInfo(ev.message);showToast(ev.message)}if(typeof _am2!=='undefined'&&_am2.changed)showToast(_am2.message)}catch(e){applyingSync=false}};
 window.__scanEvent=function(ev){try{const code=(ev.code||'').trim();const clean=code.replace(/[^A-Za-z0-9]/g,'').toUpperCase();if(/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/.test(clean)&&!ev.name){openSyncModal();document.getElementById('joinCodeInput').value=prettyCode(clean);setSyncInfo('Deelcode gescand. Tik op Voer deelcode in.');return}openAddModal(ev.name||'');if(ev.name)showToast(ev.name+' gescand — kies winkel');else showToast('Code '+code+' niet gevonden — typ de naam')}catch(e){}};
 function showToast(msg){const el=document.getElementById('toast');if(!el)return;el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2600)}
 /* v4.7: tekstballonnen — gebruiker rechts, app links. */
@@ -1313,6 +1383,7 @@ function startGroupReview(group){
  groupReview={group:group,queue:queue,index:0,moved:0,kept:0,suggestion:null};
  document.getElementById('top1000Panel').classList.remove('open');
  document.getElementById('addItemForm').classList.add('hidden');
+ const _so=document.getElementById('shopOrderPanel');if(_so)_so.classList.remove('open');
  document.getElementById('groupReviewPanel').classList.add('open');
  renderGroupReview();
 }
@@ -1361,9 +1432,7 @@ function renderGroupReview(){
  }
  no.disabled=false;
  const addGroupBtn=(value,label)=>{if(value===current)return;const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',()=>{moveReviewedArticle(name,value);groupReview.index++;renderGroupReview()});groupsEl.appendChild(b)};
- ITEM_GROUP_NAMES.slice(0,7).forEach((label,g)=>addGroupBtn(g,label));
- customGroups.filter(c=>!c.deleted).forEach(c=>addGroupBtn('custom:'+c.id,'🏷️ '+c.name));
- addGroupBtn(7,ITEM_GROUP_NAMES[7]);
+ normalizedGroupOrder().forEach(g=>addGroupBtn(g,groupNameFor(g)));
  groupReview.queue.slice(groupReview.index+1).forEach(rest=>{
   const row=document.createElement('div');row.className='top1000-row';
   const n=document.createElement('span');n.textContent=rest;
@@ -1377,8 +1446,36 @@ function groupReviewAnswer(yes){
  else groupReview.kept++;
  groupReview.index++;renderGroupReview();
 }
-function renderTop1000List(){const list=document.getElementById('top1000List');if(!list)return;const products=getAllProducts().slice().sort((a,b)=>a.localeCompare(b,'nl'));const count=document.getElementById('top1000Count');if(count)count.textContent='Top 1000 · '+products.length+' artikelen · tik op een groep om die na te kijken';list.innerHTML='';products.forEach(name=>{const row=document.createElement('div');row.className='top1000-row';const n=document.createElement('span');n.textContent=name;const g=document.createElement('button');g.type='button';g.className='top1000-group';const gv=effectiveGroupForName(name);g.textContent=groupNameFor(gv);g.title='Tik om '+plainGroupName(gv)+' na te kijken';g.addEventListener('click',()=>startGroupReview(gv));row.appendChild(n);row.appendChild(g);list.appendChild(row)})}
-function showTop1000(open){const form=document.getElementById('addItemForm'),panel=document.getElementById('top1000Panel'),review=document.getElementById('groupReviewPanel');if(review)review.classList.remove('open');if(form)form.classList.toggle('hidden',!!open);if(panel)panel.classList.toggle('open',!!open);if(open)renderTop1000List()}
+function renderTop1000List(){
+ const list=document.getElementById('top1000List');if(!list)return;
+ /* v7.34: artikelen op winkelvolgorde (groep), alfabetisch binnen de groep */
+ const products=getAllProducts().slice().sort((a,b)=>(groupRankValue(effectiveGroupForName(a))-groupRankValue(effectiveGroupForName(b)))||a.localeCompare(b,'nl'));
+ const count=document.getElementById('top1000Count');
+ if(count)count.textContent='Top 1000 · '+products.length+' artikelen op winkelvolgorde · tik op een groep om die na te kijken';
+ list.innerHTML='';
+ const totals={};products.forEach(name=>{const gv=effectiveGroupForName(name);totals[String(gv)]=(totals[String(gv)]||0)+1});
+ let lastGroup=null,first=true;
+ products.forEach(name=>{
+  const gv=effectiveGroupForName(name);
+  if(first||gv!==lastGroup){
+   first=false;lastGroup=gv;
+   const head=document.createElement('button');head.type='button';head.className='top1000-group-head';
+   const hn=document.createElement('span');hn.textContent=groupNameFor(gv);
+   const hc=document.createElement('span');hc.textContent=(totals[String(gv)]||0)+' artikelen';
+   head.appendChild(hn);head.appendChild(hc);
+   head.title='Tik om '+plainGroupName(gv)+' na te kijken';
+   head.addEventListener('click',()=>startGroupReview(gv));
+   list.appendChild(head);
+  }
+  const row=document.createElement('div');row.className='top1000-row';
+  const n=document.createElement('span');n.textContent=name;
+  const g=document.createElement('button');g.type='button';g.className='top1000-group';
+  g.textContent=groupNameFor(gv);g.title='Tik om '+plainGroupName(gv)+' na te kijken';
+  g.addEventListener('click',()=>startGroupReview(gv));
+  row.appendChild(n);row.appendChild(g);list.appendChild(row);
+ });
+}
+function showTop1000(open){const form=document.getElementById('addItemForm'),panel=document.getElementById('top1000Panel'),review=document.getElementById('groupReviewPanel'),order=document.getElementById('shopOrderPanel');if(review)review.classList.remove('open');if(order)order.classList.remove('open');if(form)form.classList.toggle('hidden',!!open);if(panel)panel.classList.toggle('open',!!open);if(open)renderTop1000List()}
 function deleteCatalogProduct(name){const c=String(name||'').trim();if(!c)return false;catalogOverrides[c.toLowerCase()]={name:c,hidden:true,updatedAt:Date.now()};saveState();refreshCatalogInfo();showToast('"'+c+'" verwijderd uit top 1000');return true}
 function addProductToCatalog(name){const c=(name||'').trim();if(!c)return;if(isCatalogHidden(c)){catalogOverrides[c.toLowerCase()]={name:c,hidden:false,updatedAt:Date.now()};saveState();refreshCatalogInfo();return}if(!getAllProducts().some(p=>p.toLowerCase()===c.toLowerCase())){customProducts.unshift(c.charAt(0).toUpperCase()+c.slice(1));saveState();refreshCatalogInfo()}}
 
@@ -1859,6 +1956,8 @@ document.addEventListener('visibilitychange',function(){if(document.visibilitySt
 document.getElementById('reclassifyGroupsBtn').addEventListener('click',()=>reclassifyGroups());
 document.getElementById('showTop1000Btn').addEventListener('click',()=>showTop1000(true));
 document.getElementById('backFromTop1000Btn').addEventListener('click',()=>showTop1000(false));
+document.getElementById('shopOrderBtn').addEventListener('click',()=>showShopOrder(true));
+document.getElementById('backFromShopOrderBtn').addEventListener('click',()=>showShopOrder(false));
 document.getElementById('groupReviewYes').addEventListener('click',()=>groupReviewAnswer(true));document.getElementById('groupReviewNo').addEventListener('click',()=>groupReviewAnswer(false));document.getElementById('groupReviewCancel').addEventListener('click',()=>closeGroupReview());
 document.getElementById('cancelAddItemModal').addEventListener('click',()=>modal.classList.remove('open'));
 document.getElementById('saveAddItemModal').addEventListener('click',()=>{if(addItem(sel.value,mItem.value,''))modal.classList.remove('open')});
