@@ -309,6 +309,22 @@
         });
       });
       local.catalogOverrides = cat;
+      // v7.29: eigen groepen + groepskeuzes samenvoegen (unie).
+      // Eigen groep: nieuwste naam per id wint. Groepskeuze per
+      // product: lokale (net gemaakte) keuze wint van oude remote.
+      var groupsById = {}, outGroups = [];
+      (remote.customGroups || []).concat(local.customGroups || []).forEach(function (g) {
+        if (!g || !g.id || !g.name) return;
+        var prev = groupsById[g.id];
+        if (!prev) { groupsById[g.id] = g; outGroups.push(g); }
+        else if ((g.updatedAt || 0) >= (prev.updatedAt || 0)) { prev.name = g.name; prev.updatedAt = g.updatedAt; }
+      });
+      local.customGroups = outGroups;
+      var go = {};
+      [remote.groupOverrides || {}, local.groupOverrides || {}].forEach(function (src) {
+        Object.keys(src).forEach(function (k) { go[k] = src[k]; });
+      });
+      local.groupOverrides = go;
       return JSON.stringify(local);
     } catch (e) { return localJson; }
   }
