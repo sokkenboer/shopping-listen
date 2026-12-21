@@ -538,7 +538,7 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
 <div class="bottom-spacer" aria-hidden="true"></div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.63 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.64 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
@@ -3065,7 +3065,10 @@ function handleVoice(raw,opts){
   /* Vervolg binnen het +1s-venster ("bij de aldi" na een pauze):
      aan dezelfde zin plakken en als één zin verwerken. */
   if(micPendingSentence&&!opts.finalize){var _combined=micPendingSentence+' '+original;cancelMicPendingSentence();handleVoice(_combined,{finalize:true,suppressBubble:true});return}
-  return; /* geen "zet": niet meeluisteren, niets typen, geen antwoord */
+  /* v7.64: nooit stil niets. Transcript dat als commando/capture binnenkwam
+     maar niet begrepen werd, krijgt zichtbare terugkoppeling. */
+  if(voiceCapturing||voiceAnyCommand(text)){startVoiceCapture();addVoiceBubble('user',original);voiceCmdFail('Ik hoorde: "'+original+'" maar begreep het niet. Zeg het nog eens, bijvoorbeeld: verander jam in aardbeienjam.');return}
+  return;
  }
  if(micPendingSentence&&!opts.finalize)cancelMicPendingSentence(); /* nieuwe zet-zin vervangt de wachtende */
  const shown='zet'+original.slice(idx+_tm.length);
@@ -3143,8 +3146,35 @@ function startMicWatchdog(){clearInterval(micWatchdogTimer);micActivity();
  },500)}
 function stopMicWatchdog(){clearInterval(micWatchdogTimer)}
 function isIOSDevice(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
-function stopMic(){var wasListening=isListening;micStopRequested=true;isListening=false;voicePendingQuestion=null;cancelMicPendingSentence();micSharpUntil=0;micSessionGen++;micAutoOffPending=false;micRecognitionActive=false;micRestartPending=false;micQuestionAt=0;micCommandDeadline=0;voiceCapturing=false;micInterim='';hideVoiceTypeRow();micPausedForAudio=false;stopMicWatchdog();stopFeedbackAudio();clearVoiceInterim();clearTimeout(micRestartTimer);micRestartTimer=null;closeVoiceChat();setVoiceChatStatus('Spraak uit',false);document.getElementById('micBtn').classList.remove('listening');var _vmb=document.getElementById('voiceMicBtn');if(_vmb)_vmb.classList.remove('listening');try{if(recognition)recognition.stop()}catch(e){}if(wasListening)showToast('Microfoon uit')}
-function handleVoiceOnce(t){var now=Date.now();if(t===micLastHandled&&now-micLastAt<4000)return;micLastHandled=t;micLastAt=now;handleVoice(t)}
+function stopMic(){try{cancelInterimExecute()}catch(e){}var wasListening=isListening;micStopRequested=true;isListening=false;voicePendingQuestion=null;cancelMicPendingSentence();micSharpUntil=0;micSessionGen++;micAutoOffPending=false;micRecognitionActive=false;micRestartPending=false;micQuestionAt=0;micCommandDeadline=0;voiceCapturing=false;micInterim='';hideVoiceTypeRow();micPausedForAudio=false;stopMicWatchdog();stopFeedbackAudio();clearVoiceInterim();clearTimeout(micRestartTimer);micRestartTimer=null;closeVoiceChat();setVoiceChatStatus('Spraak uit',false);document.getElementById('micBtn').classList.remove('listening');var _vmb=document.getElementById('voiceMicBtn');if(_vmb)_vmb.classList.remove('listening');try{if(recognition)recognition.stop()}catch(e){}if(wasListening)showToast('Microfoon uit')}
+var micInterimTimer=null,micInterimStable='';
+function micNorm(t){return String(t||'').toLowerCase().replace(/[^a-z0-9à-ÿ ]/g,' ').replace(/\s+/g,' ').trim()}
+function handleVoiceOnce(t){var now=Date.now();var n=micNorm(t);if(n&&n===micNorm(micLastHandled)&&now-micLastAt<6000)return;micLastHandled=t;micLastAt=now;handleVoice(t)}
+/* v7.64: Chrome Android levert in continue wachtstand soms alleen interim
+   en geen final (sessie blijft open). Voer een volledige commandozin uit
+   zodra hij kort ongewijzigd blijft (pauze), met deduplicatie tegen final. */
+function voiceSentenceComplete(t){
+ var x=String(t||'').toLowerCase().trim();if(!x)return false;
+ if(voiceStopWord(x))return true;
+ if(voicePendingQuestion)return /^(ja|jawel|yes|klopt|goed|doe maar|nee|neen|nope|niet|intypen|typen)\b/.test(x)||!!findStoreByText(x)||x.split(/\s+/).length>=2;
+ var mm=muisjeMatch(x);if(mm)return x.slice(mm.length).trim().length>=3;
+ var vc=voiceCmdMatch(x);
+ if(vc){var r=String(vc.rest||'').trim();if(!r)return false;
+  if(vc.action==='rename')return /^.+\s+(in|naar|tot)\s+.+$/.test(r);
+  if(vc.action==='move')return /^.+\s+naar\s+.+$/.test(r);
+  return r.length>=2}
+ var zi=voiceTriggerIndex(x);
+ if(zi>=0){var rest=x.slice(zi).trim();return /\bbij\b/.test(rest)&&rest.split(/\s+/).length>=4}
+ return false;
+}
+function cancelInterimExecute(){clearTimeout(micInterimTimer);micInterimTimer=null;micInterimStable=''}
+function scheduleInterimExecute(t){
+ var txt=String(t||'').trim();
+ if(!txt||!voiceSentenceComplete(txt)){cancelInterimExecute();return}
+ if(micNorm(txt)===micNorm(micInterimStable)&&micInterimTimer)return;
+ cancelInterimExecute();micInterimStable=txt;
+ micInterimTimer=setTimeout(function(){micInterimTimer=null;var run=micInterimStable;micInterimStable='';if(!run||!isListening||voiceChatClosed)return;if(micNorm(run)!==micNorm(micInterim))return;micInterim='';handleVoiceOnce(run)},900);
+}
 function startRecognition(){
  if(micAutoOffPending||micRecognitionActive)return;
  if(micPausedForAudio)return; /* typen: niet starten */
@@ -3163,8 +3193,8 @@ function startRecognition(){
    if(!it.trim()&&(audioPlaying||Date.now()<micEchoUntil)){micInterim='';clearVoiceInterim();continue}
    if(voiceStopWord(it)){stopMic();return}
    if(voiceAnyCommand(it))startVoiceCapture();
-   micInterim=it.trim();if(micInterim&&(voiceAnyCommand(it)||voiceCapturing||voicePendingQuestion))addVoiceBubble('user',micInterim,true)}}
-  if(finalT.trim()){micInterim='';handleVoiceOnce(finalT.trim())}};
+   micInterim=it.trim();if(micInterim&&(voiceAnyCommand(it)||voiceCapturing||voicePendingQuestion))addVoiceBubble('user',micInterim,true);scheduleInterimExecute(micInterim)}}
+  if(finalT.trim()){cancelInterimExecute();micInterim='';handleVoiceOnce(finalT.trim())}};
  recognition.onerror=function(e){if(gen!==micSessionGen)return;micRecognitionActive=false;micSessionEndedAt=Date.now();micSessionEventAt=Date.now();if(!isListening||voiceChatClosed||micStopRequested)return;var err=e&&e.error;
   if(err==='not-allowed'||err==='service-not-allowed'){micStopRequested=true;isListening=false;clearTimeout(micRestartTimer);micRestartPending=false;micCommandDeadline=0;micBtn.classList.remove('listening');var _vmb=document.getElementById('voiceMicBtn');if(_vmb)_vmb.classList.remove('listening');
    var m=isIOSDevice()?'Microfoon geweigerd. Sta microfoon toe in Safari: aA \u2192 Website-instellingen \u2192 Microfoon.':'Geen microfoon-toestemming. Sta de microfoon toe en tik opnieuw op Spraak.';
