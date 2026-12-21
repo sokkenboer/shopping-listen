@@ -95,6 +95,8 @@ body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px 
 .add-item-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .reclassify-btn{background:#2563eb;color:#fff;border:none;border-radius:999px;padding:9px 14px;font-weight:800;cursor:pointer;flex-shrink:0}
 .reclassify-status{color:#93c5fd;font-size:.9rem;font-weight:700;min-height:1.2em}
+/* v7.32: Toon Top 1000, zelfde stijl */
+.top1000-panel{display:none;flex-direction:column;gap:12px;min-height:0;flex:1}.top1000-panel.open{display:flex}.top1000-list{overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:2px}.top1000-row{display:flex;justify-content:space-between;align-items:center;gap:12px;background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:14px;padding:11px 13px}.top1000-row .top1000-group{color:#93c5fd;font-size:.85rem;font-weight:700;text-align:right;flex-shrink:0}.add-item-form{display:flex;flex-direction:column;gap:12px}.add-item-form.hidden{display:none}
 .aldi-default{display:flex;justify-content:space-between;align-items:center;gap:10px;background:rgba(5,150,105,.16);border:1px solid rgba(52,211,153,.5);border-radius:12px;padding:9px 11px;font-size:.86rem}
 .aldi-default .aldi-on{background:#059669;color:#fff;border-radius:999px;padding:2px 10px;font-weight:800;flex-shrink:0}
 .toast{position:fixed;bottom:64px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,.96);border:1px solid rgba(34,211,238,.5);color:var(--text);padding:10px 18px;border-radius:999px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .2s;z-index:100;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
@@ -386,13 +388,22 @@ button:active{transform:scale(.96)}
 <div id="allItemsList" class="items-list"></div>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.31 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.32 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
-<div class="add-item-head"><h2 style="font-size:1.1rem">Artikel toevoegen</h2><button id="reclassifyGroupsBtn" class="reclassify-btn" type="button">↻ Groepen opnieuw indelen</button></div><div id="reclassifyStatus" class="reclassify-status"></div><div id="catalogCount" style="color:var(--text-muted);font-size:.85rem;margin-top:-6px">Top 1000</div>
+<div id="addItemForm" class="add-item-form">
+<div class="add-item-head"><h2 style="font-size:1.1rem">Artikel toevoegen</h2><button id="showTop1000Btn" class="reclassify-btn" type="button">Toon Top 1000</button></div><div id="catalogCount" style="color:var(--text-muted);font-size:.85rem;margin-top:-6px">Top 1000</div>
 <div class="input-wrap"><input id="modalItemInput" class="input" type="text" placeholder="Typ artikel (met voorspelling)..." autocomplete="on" autocorrect="on" autocapitalize="words" spellcheck="true" /><div id="modalSuggestions" class="suggestions"></div></div>
 <select id="modalStoreSelect" class="select"></select>
 <div class="modal-actions"><button id="cancelAddItemModal" class="btn-ghost" style="flex:1">Annuleren</button><button id="saveAddItemModal" class="btn-primary" style="flex:1">Toevoegen</button></div>
+</div>
+<div id="top1000Panel" class="top1000-panel">
+<div class="add-item-head"><h2 style="font-size:1.1rem">Top 1000</h2><button id="reclassifyGroupsBtn" class="reclassify-btn" type="button">↻ Groepen opnieuw indelen</button></div>
+<div id="reclassifyStatus" class="reclassify-status"></div>
+<div id="top1000Count" style="color:var(--text-muted);font-size:.85rem;margin-top:-6px"></div>
+<div id="top1000List" class="top1000-list"></div>
+<div class="modal-actions"><button id="backFromTop1000Btn" class="btn-ghost" style="flex:1">Terug</button></div>
+</div>
 </div></div>
 <div id="storeModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">Nieuwe winkel</h2>
@@ -1247,10 +1258,13 @@ function reclassifyGroups(){
  saveState();render();
  const msg='Groepen opnieuw ingedeeld: '+names.size+' artikelen nagekeken, '+changed+' gewijzigd, '+kept+' eigen keuze(s) behouden ✓';
  const el=document.getElementById('reclassifyStatus');if(el)el.textContent=msg;
+ renderTop1000List();
  showToast(msg);
  return {checked:names.size,changed:changed,kept:kept};
 }
 function refreshCatalogInfo(){const n=getAllProducts().length;const el=document.getElementById('catalogCount');if(el)el.textContent='Top 1000 · '+n+' artikelen'}
+function renderTop1000List(){const list=document.getElementById('top1000List');if(!list)return;const products=getAllProducts().slice().sort((a,b)=>a.localeCompare(b,'nl'));const count=document.getElementById('top1000Count');if(count)count.textContent='Top 1000 · '+products.length+' artikelen';list.innerHTML='';products.forEach(name=>{const row=document.createElement('div');row.className='top1000-row';const n=document.createElement('span');n.textContent=name;const g=document.createElement('span');g.className='top1000-group';const o=groupOverrides[groupKey(name)];g.textContent=groupNameFor(validGroupValue(o)?o:autoGroupForName(name));row.appendChild(n);row.appendChild(g);list.appendChild(row)})}
+function showTop1000(open){const form=document.getElementById('addItemForm'),panel=document.getElementById('top1000Panel');if(form)form.classList.toggle('hidden',!!open);if(panel)panel.classList.toggle('open',!!open);if(open)renderTop1000List()}
 function deleteCatalogProduct(name){const c=String(name||'').trim();if(!c)return false;catalogOverrides[c.toLowerCase()]={name:c,hidden:true,updatedAt:Date.now()};saveState();refreshCatalogInfo();showToast('"'+c+'" verwijderd uit top 1000');return true}
 function addProductToCatalog(name){const c=(name||'').trim();if(!c)return;if(isCatalogHidden(c)){catalogOverrides[c.toLowerCase()]={name:c,hidden:false,updatedAt:Date.now()};saveState();refreshCatalogInfo();return}if(!getAllProducts().some(p=>p.toLowerCase()===c.toLowerCase())){customProducts.unshift(c.charAt(0).toUpperCase()+c.slice(1));saveState();refreshCatalogInfo()}}
 
@@ -1699,7 +1713,7 @@ bindAutocomplete(document.getElementById('offerInput'),document.getElementById('
 document.getElementById('backBtn').addEventListener('click',()=>{activeStoreId=null;allItemsView=false;render()});document.getElementById('allItemsBtn').addEventListener('click',()=>{allItemsView=true;activeStoreId=null;render();window.scrollTo({top:0})});document.getElementById('allStoreBtn').addEventListener('click',()=>{allStorePanelOpen=!allStorePanelOpen;render()}); document.getElementById('homeBtn').addEventListener('click',()=>{document.querySelectorAll('.modal-backdrop.open').forEach(m=>m.classList.remove('open'));if(typeof closeStoreMenu==='function')closeStoreMenu();activeStoreId=null;allItemsView=false;render();window.scrollTo({top:0,behavior:'smooth'})});
 document.getElementById('micBtn').addEventListener('click',toggleMic);document.getElementById('voiceChatClose').addEventListener('click',function(){stopMic()});var _mst=document.getElementById('micStayToggle');if(_mst)_mst.addEventListener('click',toggleMicStay);updateMicStayToggle();bindVoiceType();
 const modal=document.getElementById('addItemModal'),sel=document.getElementById('modalStoreSelect'),mItem=document.getElementById('modalItemInput');
-window.openAddModal=function(prefill){sel.innerHTML='';visibleStores().forEach(s=>{const o=document.createElement('option');o.value=s.id;o.textContent=s.name;if(activeStoreId&&s.id===activeStoreId)o.selected=true;sel.appendChild(o)});mItem.value=prefill||'';modal.classList.add('open');refreshCatalogInfo();setTimeout(()=>mItem.focus(),50)};
+window.openAddModal=function(prefill){sel.innerHTML='';visibleStores().forEach(s=>{const o=document.createElement('option');o.value=s.id;o.textContent=s.name;if(activeStoreId&&s.id===activeStoreId)o.selected=true;sel.appendChild(o)});mItem.value=prefill||'';showTop1000(false);modal.classList.add('open');refreshCatalogInfo();setTimeout(()=>mItem.focus(),50)};
 document.getElementById('headerAddBtn').addEventListener('click',()=>openAddModal(''));
 window.__slBackMain=function(){var vc=document.getElementById('voiceChat');if(vc&&vc.classList.contains('open')){closeVoiceChat();return true}var m=document.querySelector('.modal-backdrop.open');if(m){m.classList.remove('open');return true}var sm=document.getElementById('storeMenu');if(sm&&sm.classList.contains('open')){closeStoreMenu();return true}if(allItemsView){allItemsView=false;render();return true}if(activeStoreId){activeStoreId=null;render();return true}return false};
 document.getElementById('syncBtn').addEventListener('click',openSyncModal);
@@ -1729,6 +1743,8 @@ window.addEventListener('pagehide',function(){if(shareCode)persistDeviceCode(sha
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden'){if(shareCode)persistDeviceCode(shareCode);persistStateLocal()}});
 (function(){try{var raw='';try{var q=new URLSearchParams(location.search);raw=(q.get('code')||'')}catch(e){}if(!raw&&location.hash){var hm=location.hash.match(/code=([A-Za-z0-9-]+)/);if(hm)raw=hm[1]}raw=String(raw||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase();var pending='';try{pending=(localStorage.getItem('shopping_list_pending_code')||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase()}catch(e){}var useCode=/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/.test(raw)?raw:(/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/.test(pending)?pending:'');var fromDevice=false;if(!useCode){var _saved=readDeviceCode();if(_saved){useCode=_saved;fromDevice=true}}if(useCode){try{localStorage.setItem('shopping_list_pending_code',useCode)}catch(e){}try{history.replaceState(null,'',location.pathname)}catch(e){}if(useCode!==String(shareCode||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase()||(fromDevice&&!lsHasSyncCode())){persistDeviceCode(useCode);if(window.AndroidSync){if(!fromDevice){openSyncModal();document.getElementById('joinCodeInput').value=prettyCode(useCode);setSyncInfo('Deelcode ontvangen en bewaard op dit toestel. Verbinden…')}setTimeout(function(){AndroidSync.join(prettyCode(useCode),payloadJson())},350)}else{openSyncModal();document.getElementById('joinCodeInput').value=prettyCode(useCode);setSyncInfo('Deelcode bewaard. Tik op Voer deelcode in.')}}else{try{localStorage.removeItem('shopping_list_pending_code')}catch(e){}}}}catch(e){}})();
 document.getElementById('reclassifyGroupsBtn').addEventListener('click',()=>reclassifyGroups());
+document.getElementById('showTop1000Btn').addEventListener('click',()=>showTop1000(true));
+document.getElementById('backFromTop1000Btn').addEventListener('click',()=>showTop1000(false));
 document.getElementById('cancelAddItemModal').addEventListener('click',()=>modal.classList.remove('open'));
 document.getElementById('saveAddItemModal').addEventListener('click',()=>{if(addItem(sel.value,mItem.value,''))modal.classList.remove('open')});
 document.getElementById('storeMenuDelete').addEventListener('click',()=>{const id=storeMenuStoreId;closeStoreMenu();if(id)deleteStoreById(id)});
