@@ -565,7 +565,7 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
 <div class="bottom-spacer" aria-hidden="true"></div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.69 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.70 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
@@ -2826,7 +2826,7 @@ function slWishStatus(){
 }
 
 function muisjeMatch(text){
- var m=String(text||'').toLowerCase().match(/^\s*(?:hee\s+|hey\s+|hallo\s+)?(?:muisje|muis\s+je|mutje|meusje|muisjes)\b[\s,.:;!-]*/);
+ var m=String(text||'').toLowerCase().match(/^\s*(?:hee\s+|hey\s+|hallo\s+)?(?:muisje|muis\s+je|mutje|mutsje|muts\s+je|meusje|muisjes)\b[\s,.:;!-]*/);
  return m?{index:0,length:m[0].length}:null;
 }
 function layoutDone(label){
@@ -3372,6 +3372,7 @@ function toggleMic(){
 var glMode='cmd',glActive=false,glWs=null,glStream=null,glActx=null,glProc=null,glSource=null;
 var glPlayCtx=null,glPlayNext=0,glPlayingUntil=0,glSetupKlaar=false,glPoging=0,glGreeted=false;
 var glInTekst='',glOutTekst='',glToolGebruikt=false,glLaatste=0,glStilTimer=null,glStopBezig=false;
+var glMuisjeBezig=false,glOnderdrukGemini=false; /* v7.70: muisje onderschept in live, Gemini zwijgt */
 var GL_LS_KEY='zwevende_muis_web_gemini_key',GL_LS_TS='zwevende_muis_web_gemini_key_ts';
 var GL_MODELLEN=['models/gemini-4-live','models/gemini-3.8-live'];
 function glKey(){try{return (localStorage.getItem(GL_LS_KEY)||'').trim()}catch(e){return ''}}
@@ -3383,7 +3384,7 @@ function glInstruction(){
  'Bestaande winkels: '+winkels+'. Verzin nooit een nieuwe winkel; is de winkel onduidelijk of onbekend, vraag welke van de bestaande winkels hij bedoelt. Aldi betekent Aldi Nederland. '+
  'Gebruik de functies voor alles op de lijst: toevoegen, verwijderen, verplaatsen, naam veranderen, lijst voorlezen en scherm openen. Bevestig daarna alleen kort met het resultaat, bijvoorbeeld: Gedaan, melk en gehakt staan bij de Vomar. Mislukt het, zeg dat eerlijk. '+
  'Zegt Robert nee op je voorstel, doe dan niets en vraag: Wat bedoelde je dan? Herhaal het nog eens. '+
- 'Begint Robert met het woord muisje, dan is dat een privé-wens aan Muse over de app zelf. Bouw daar zelf niets aan en voer niets uit; zeg alleen: Dat is voor Muse, zeg het in de commando-stand, dan schrijft ze het op. '+
+ 'Begint Robert met het woord muisje (of mutsje), dan onderschept de app dat zelf als privé-wens aan Muse over de app. Zeg dan helemaal niets, voer niets uit en roep geen functie aan; de app handelt het af en daarna praten jullie live verder. '+
  'Zegt Robert stop, zeg dan kort: Gestopt, tot zo. Noem zijn naam bijna nooit, alleen in de begroeting.';
 }
 function glTools(){return[{functionDeclarations:[
@@ -3507,6 +3508,7 @@ function glVerwerkBericht(msg){
   return;
  }
  if(msg.toolCall&&msg.toolCall.functionCalls){
+  if(glOnderdrukGemini||glMuisjeBezig){msg.toolCall.functionCalls.forEach(function(fc){if(glWs&&glWs.readyState===1)glWs.send(JSON.stringify({toolResponse:{functionResponses:[{id:fc.id,name:fc.name,response:{output:'Prive-wens, app handelt af. Zeg niets.'}}]}}))});return}
   glToolGebruikt=true;glLaatste=Date.now();museTyping();
   msg.toolCall.functionCalls.forEach(function(fc){
    var resultaat=glActie(fc.name,fc.args||{});
@@ -3517,13 +3519,31 @@ function glVerwerkBericht(msg){
  var sc=msg.serverContent;if(!sc)return;
  if(sc.inputTranscription&&sc.inputTranscription.text){
   glInTekst+=sc.inputTranscription.text;glLaatste=Date.now();museTyping();setVoiceChatStatus('Luisteren…',true);
-  if(/\bstop\b/i.test(glInTekst)&&glInTekst.trim().split(/\s+/).length<=3){glInTekst='';glStopToWake('live');return}
+  /* v7.70: muisje-zin (of ja/nee-antwoord erop) onderscheppen vóór
+     Gemini antwoordt: zijn geluid/tekst/tool wordt onderdrukt. */
+  if(glMuisjeBezig||muisjeMatch(glInTekst.trim()))glOnderdrukGemini=true;
+  if(!glOnderdrukGemini&&/\bstop\b/i.test(glInTekst)&&glInTekst.trim().split(/\s+/).length<=3){glInTekst='';glStopToWake('live');return}
  }
- if(sc.outputTranscription&&sc.outputTranscription.text){glOutTekst+=sc.outputTranscription.text;glLaatste=Date.now()}
+ if(sc.outputTranscription&&sc.outputTranscription.text&&!glOnderdrukGemini){glOutTekst+=sc.outputTranscription.text;glLaatste=Date.now()}
  var parts=(sc.modelTurn&&sc.modelTurn.parts)||[];
- parts.forEach(function(p){if(p.inlineData&&p.inlineData.data)glSpeelPcm(p.inlineData.data);if(p.text&&!glOutTekst)glOutTekst=p.text});
+ if(!glOnderdrukGemini)parts.forEach(function(p){if(p.inlineData&&p.inlineData.data)glSpeelPcm(p.inlineData.data);if(p.text&&!glOutTekst)glOutTekst=p.text});
  if(sc.turnComplete){
   var gehoord=glInTekst.trim(),antwoord=glOutTekst.trim();glInTekst='';glOutTekst='';
+  if(gehoord&&(glMuisjeBezig||muisjeMatch(gehoord))){
+   /* v7.70: muisje natuurlijk in Praat live. Layout direct of
+      wens versleuteld naar Muse (ja/nee via volgende live-zin),
+      daarna live gesprek hervatten. Gemini antwoord onderdrukt. */
+   glOnderdrukGemini=false;glToolGebruikt=false;glLaatste=Date.now();
+   handleVoice(gehoord);
+   var pq=voicePendingQuestion;
+   glMuisjeBezig=!!(pq&&(pq.kind==='wish'||(pq.kind==='incomplete'&&pq.action==='muisje')));
+   if(glActive&&!voiceChatClosed){
+    if(glMuisjeBezig)setVoiceChatStatus(voiceQuestionText(pq),true);
+    else{setVoiceChatStatus('Praat maar, ik luister',true);addVoiceBubble('app','We praten weer live verder.')}
+   }
+   return;
+  }
+  glOnderdrukGemini=false;
   if(gehoord)addVoiceBubble('user',gehoord);
   if(antwoord)addVoiceBubble('app',antwoord);
   /* vangnet: zet-zin gehoord maar geen functie aangeroepen */
@@ -3565,7 +3585,7 @@ function glStopLive(melding){
  if(glStream){glStream.getTracks().forEach(function(t){t.stop()});glStream=null}
  if(glActx){glActx.close().catch(function(){});glActx=null}
  if(glWs){try{glWs.close()}catch(e){}glWs=null}
- glInTekst='';glOutTekst='';glToolGebruikt=false;
+ glInTekst='';glOutTekst='';glToolGebruikt=false;glMuisjeBezig=false;glOnderdrukGemini=false;
  var vmb=document.getElementById('voiceMicBtn');if(vmb)vmb.classList.remove('listening');
  var mb=document.getElementById('micBtn');if(mb)mb.classList.remove('listening');
  if(was||melding){setMuseState('idle');if(!voiceChatClosed)setVoiceChatStatus(melding||'Microfoon uit. Tik op de microfoon om live te praten.',false)}
@@ -3677,7 +3697,7 @@ function glBindLive(){
 var glWakeActive=false,glWakeRec=null,glWakeMode='cmd',glWakeRestart=null;
 function glWakeMatch(text){
  var t=String(text||'').toLowerCase().replace(/[^a-zà-ÿ ]/g,' ').replace(/\s+/g,' ').trim();
- return /\b(hee|hey|he)\s*(muis|muisje|muts|mutje|meusje|meus)\b/.test(t)||/\b(hee|hey)(muis|muts|muisje)\b/.test(t.replace(/ /g,''));
+ return /\b(hee|hey|he|hallo)\s*(muis|muisje|muts|mutsje|mutje|meusje|meus)\b/.test(t)||/\b(hee|hey|he)(muisje|mutsje|muis|muts|mutje|meusje)\b/.test(t.replace(/ /g,''));
 }
 function glStopWake(){
  glWakeActive=false;clearTimeout(glWakeRestart);glWakeRestart=null;
@@ -3728,6 +3748,7 @@ function glStartWake(mode){
  start();
 }
 function glStopToWake(mode){glStartWake(mode)}
+window.__slGl={wake:glWakeMatch,verwerk:glVerwerkBericht,muisjeBezig:function(){return glMuisjeBezig},onderdruk:function(){return glOnderdrukGemini},setActive:function(v){glActive=!!v;glMode='live'}};
 
 function init(){
 try{loadState();render();if(aldiMigrationToast)showToast(aldiMigrationToast)}catch(err){console.error(err);render()}
