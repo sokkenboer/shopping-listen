@@ -550,7 +550,7 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
 <div class="bottom-spacer" aria-hidden="true"></div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.65 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.66 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
@@ -3026,6 +3026,21 @@ function handleVoiceCmd(original,cmd,suppressBubble){
  var foundD=findVoiceItems(spokenD,store?store.id:null);
  resolveVoiceCmdCands('delete',foundD,{spoken:spokenD});
 }
+
+/* v7.66: nee = niets doen, vragen wat hij bedoelde, blijven luisteren.
+   Intyp-scherm alleen na expliciet "intypen" of Intypen-knop. */
+function voiceNeeWait(){voiceCmdFail("Oké, niets gedaan. Wat bedoelde je dan? Herhaal het nog eens.")}
+function voiceNeeCorrection(original){
+ var m=String(original||'').match(/^\s*(nee|neen|nope|niet|annuleer)\b[\s,.:;-]*/i);
+ if(!m)return false;
+ var rest=String(original).slice(m[0].length).trim();
+ if(!rest)return false;
+ if(/^\b(intypen|typen|typ)\b/i.test(rest))return false;
+ voicePendingQuestion=null;voiceCapturing=false;micCommandDeadline=0;
+ if(isNewVoiceCommand(rest.toLowerCase())){handleVoice(rest,{suppressBubble:true});return true}
+ if(/\bbij\b/i.test(rest)){handleVoice('zet '+rest,{suppressBubble:true});return true}
+ return false;
+}
 function answerVoiceCmd(pq,original,text){
  addVoiceBubble('user',original);
  function candById(itemId,storeId){
@@ -3033,7 +3048,7 @@ function answerVoiceCmd(pq,original,text){
   var it=(st.items||[]).find(function(i){return i.id===itemId&&!i.deleted});
   return it?{item:it,store:st}:null;
  }
- if(/^(nee|neen|nope|niet|annuleer)\b/.test(text)){voiceCmdFail('Oké, niets veranderd.');return}
+ if(/^(nee|neen|nope|niet|annuleer)\b/.test(text)){if(voiceNeeCorrection(original))return;voiceNeeWait();return}
  if(pq.q==='storechoice'){
   var named=findStoreByText(text);
   if(named){
@@ -3064,9 +3079,10 @@ function handleVoice(raw,opts){
  opts=opts||{};
  const original=String(raw||'').trim();const text=original.toLowerCase();if(!text)return;
  if(voiceStopWord(text)){addVoiceBubble('user',original);cancelMicPendingSentence();voicePendingQuestion=null;voiceCapturing=false;stopMic();return}
+ if(/^\s*(nee[\s,.:;-]*)?(intypen|typen|typ)\b/.test(text)){addVoiceBubble('user',original);var _tpq=voicePendingQuestion;showVoiceTypeRow(_tpq?_tpq.item:'',(_tpq?visibleStores().find(function(x){return x.id===_tpq.storeId}):null)||fallbackVoiceStore());return}
  if(voicePendingQuestion&&voicePendingQuestion.kind==='incomplete'&&!isNewVoiceCommand(text)){
   var _ipq=voicePendingQuestion;
-  if(/^(nee|neen|nope|annuleer)\b/.test(text)){voicePendingQuestion=null;voiceCapturing=false;micCommandDeadline=0;addVoiceBubble('user',original);addVoiceBubble('app','Oké, niets veranderd.');setMuseState('idle');setVoiceChatStatus('Ik wacht op een commando',true);return}
+  if(/^(nee|neen|nope|annuleer)\b/.test(text)){voicePendingQuestion=null;voiceCapturing=false;micCommandDeadline=0;addVoiceBubble('user',original);if(voiceNeeCorrection(original))return;addVoiceBubble('app','Oké, niets gedaan. Wat bedoelde je dan? Herhaal het nog eens.');setMuseState('idle');setVoiceChatStatus('Ik wacht op een commando',true);return}
   voicePendingQuestion=null;addVoiceBubble('user',original);
   handleVoice(combineIncomplete(_ipq,original),{fromIncomplete:true,suppressBubble:true});return;
  }
@@ -3094,7 +3110,7 @@ function handleVoice(raw,opts){
   }
   if(/^(nee|neen|nope|niet)\b/.test(text)){
    voicePendingQuestion=null;voiceCapturing=false;micCommandDeadline=0;
-   addVoiceBubble('app','Ok\u00e9, niet bewaard.');setMuseState('idle');
+   addVoiceBubble('app','Oké, wens niet verstuurd. Ik wacht op een commando.');setMuseState('idle');
    setVoiceChatStatus('Ik wacht op een commando',true);return;
   }
   addVoiceBubble('app',voiceQuestionText(_wp),false,'question');setMuseState('question');return;
@@ -3104,7 +3120,7 @@ function handleVoice(raw,opts){
   addVoiceBubble('user',original);
   if(/\b(intypen|typen|typ)\b/.test(text)){showVoiceTypeRow(_pq.item,_pst||fallbackVoiceStore());return}
   if(_pq.kind==='store'){
-   if(/^(nee|neen|nope|niet)\b/.test(text)){voicePendingQuestion=null;showVoiceTypeRow(_pq.item,fallbackVoiceStore()||_pst);return}
+   if(/^(nee|neen|nope|niet)\b/.test(text)){if(voiceNeeCorrection(original))return;voiceNeeWait();return}
    var _named=findStoreByText(text);
    if(!_named){var _kn=knownVoiceStoreNames().find(function(n){return normalizeProductKey(text).indexOf(normalizeProductKey(n))>=0});if(_kn)_named=ensureStoreByName(_kn,true)}
    if(_named){voicePendingQuestion=null;finishVoiceWithStore(_pq.item,_pq.altItem,_pq.matchKind,_named,_pq.misheard);return}
@@ -3115,10 +3131,10 @@ function handleVoice(raw,opts){
    var _altKey=normalizeProductKey(_pq.altItem),_firstKey=normalizeProductKey(_pq.item),_ansKey=normalizeProductKey(text);
    if(_altKey&&_ansKey.indexOf(_altKey)>=0&&_ansKey.indexOf(_firstKey)<0){voicePendingQuestion=null;if(_pst)addVoiceSuccess(_pq.altItem,_pst);return}
    if(/^(ja|jawel|yes|klopt|goed|doe maar)\b/.test(text)||(_firstKey&&_ansKey.indexOf(_firstKey)>=0)){voicePendingQuestion=null;if(_pst)addVoiceSuccess(_pq.item,_pst);return}
-   if(/^(nee|neen|nope|niet)\b/.test(text)){voicePendingQuestion=null;showVoiceTypeRow(_pq.item,_pst||fallbackVoiceStore());return}
+   if(/^(nee|neen|nope|niet)\b/.test(text)){if(voiceNeeCorrection(original))return;voiceNeeWait();return}
    addVoiceBubble('app',voiceQuestionText(_pq),false,'question');setMuseState('question');return;
   }
-  if(/^(nee|neen|nope|niet)\b/.test(text)){voicePendingQuestion=null;voiceCapturing=false;micCommandDeadline=0;addVoiceBubble('app','Oké, opnieuw.');setMuseState('idle');setVoiceChatStatus('Ik wacht op een commando',true);if(!micStayOn)finishVoiceCommand();return}
+  if(/^(nee|neen|nope|niet)\b/.test(text)){voicePendingQuestion=null;voiceCapturing=false;micCommandDeadline=0;if(voiceNeeCorrection(original))return;addVoiceBubble('app','Oké, niets gedaan. Wat bedoelde je dan? Herhaal het nog eens.');setMuseState('idle');setVoiceChatStatus('Ik wacht op een commando',true);return}
   var _itemKey=normalizeProductKey(_pq.item),_textKey=normalizeProductKey(text);
   if(/^(ja|jawel|yes|klopt|goed|doe maar)\b/.test(text)||(_itemKey&&_textKey.indexOf(_itemKey)>=0)){
    voicePendingQuestion=null;if(_pst){addVoiceSuccess(_pq.item,_pst);return}
@@ -3161,8 +3177,7 @@ function handleVoice(raw,opts){
  if(!plausibleVoiceProduct(spokenItem)){
   voiceCapturing=false;micCommandDeadline=0;
   var _bt=document.getElementById('micBtn');if(_bt)_bt.classList.remove('capturing');
-  addVoiceBubble('app','Niet begrepen. Typ het artikel en tik op de winkel.');
-  showVoiceTypeRow(plausibleVoiceProduct(item)?item:'',st||fallbackVoiceStore());
+  voiceCmdFail('Niet begrepen. Herhaal het nog eens, of zeg intypen.');
   return;
  }
  if(unknownStore){askVoiceStoreQuestion(item,_match.alt,_match.kind,unknownStore.spoken,unknownStore.proposal,_misheardList);return}
@@ -3170,8 +3185,7 @@ function handleVoice(raw,opts){
  if(!st){
   voiceCapturing=false;micCommandDeadline=0;
   var _bs=document.getElementById('micBtn');if(_bs)_bs.classList.remove('capturing');
-  addVoiceBubble('app','Niet begrepen. Typ het artikel en tik op de winkel.');
-  showVoiceTypeRow(item,null);
+  voiceCmdFail('Niet begrepen. Herhaal het nog eens, of zeg intypen.');
   return;
  }
  finishVoiceWithStore(item,_match.alt,_match.kind,st,_misheardList);
