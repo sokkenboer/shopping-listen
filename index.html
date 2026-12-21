@@ -94,7 +94,11 @@ body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px 
 #addItemModal{padding:0}#addItemModal .modal{width:100%;max-width:none;height:100%;max-height:none;margin:0;border:none;border-radius:0;padding:calc(18px + env(safe-area-inset-top,0px)) 18px calc(18px + env(safe-area-inset-bottom,0px));overflow-y:auto}
 .add-item-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .reclassify-btn{background:#2563eb;color:#fff;border:none;border-radius:999px;padding:9px 14px;font-weight:800;cursor:pointer;flex-shrink:0}
-.reclassify-status{color:#93c5fd;font-size:.9rem;font-weight:700;min-height:1.2em}
+.reclassify-status{color:#93c5fd;font-size:.9rem;font-weight:700;line-height:1.35;flex:0 0 auto}
+/* v7.45: status + hint netjes onder elkaar, geen overlap */
+#top1000Count{line-height:1.35;flex:0 0 auto}
+.move-rename-label{font-size:.82rem;font-weight:800;color:var(--text-muted);flex:0 0 auto}
+.move-rename-row{display:flex;gap:8px;align-items:stretch;flex:0 0 auto}.move-rename-row .input{flex:1;min-width:0;font-weight:800}
 /* v7.33: groep nakijken vanuit Top 1000, zelfde stijl */
 .top1000-row button.top1000-group{background:none;border:none;cursor:pointer;font:inherit;padding:4px 2px}
 .review-card{background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
@@ -432,7 +436,7 @@ button:active{transform:scale(.96)}
 <div id="allItemsList" class="items-list"></div>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.44 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.45 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
@@ -444,7 +448,7 @@ button:active{transform:scale(.96)}
 <div id="top1000Panel" class="top1000-panel">
 <div class="add-item-head"><h2 style="font-size:1.1rem">Top 1000</h2><button id="reclassifyGroupsBtn" class="reclassify-btn" type="button">↻ Groepen opnieuw indelen</button></div>
 <div id="reclassifyStatus" class="reclassify-status"></div>
-<div id="top1000Count" style="color:var(--text-muted);font-size:.85rem;margin-top:-6px"></div>
+<div id="top1000Count" style="color:var(--text-muted);font-size:.85rem"></div>
 <button id="shopOrderBtn" class="reclassify-btn shop-order-btn" type="button">↕ Winkelvolgorde aanpassen</button>
 <div id="top1000List" class="top1000-list"></div>
 <div class="modal-actions"><button id="backFromTop1000Btn" class="btn-ghost" style="flex:1">Terug</button></div>
@@ -471,6 +475,8 @@ button:active{transform:scale(.96)}
 <div id="moveArticlePanel" class="top1000-panel">
 <div class="add-item-head"><h2 id="moveArticleTitle" style="font-size:1.1rem">Artikel verplaatsen</h2></div>
 <div id="moveArticleCurrent" class="review-progress"></div>
+<div class="move-rename-label">Naam veranderen</div>
+<div class="move-rename-row"><input id="moveRenameProductInput" class="input" type="text" autocomplete="off" autocapitalize="words" aria-label="Productnaam veranderen" /><button id="moveSaveProductNameBtn" class="btn-primary item-save-btn" type="button">Bewaar</button></div>
 <div id="moveArticleList" class="top1000-list"></div>
 <div class="group-manage-label">Groep beheren</div>
 <div class="group-actions"><button id="moveNewGroupBtn" class="new-group-btn" type="button">+ Nieuwe groep</button><button id="moveRenameGroupBtn" class="rename-group-btn" type="button">✎ Naam wijzigen</button><button id="moveDeleteGroupBtn" class="delete-group-btn" type="button">🗑 Groep verwijderen</button></div>
@@ -1083,7 +1089,7 @@ function clearDeviceCode(){try{['shopping_list_saved_code','shopping_list_device
 function setSyncInfo(m){const e=document.getElementById('syncInfo');if(e)e.textContent=m}
 function refreshSyncModal(){const has=!!shareCode;try{if(has)localStorage.setItem('shopping_list_saved_code',prettyCode(shareCode))}catch(e){}var _saved='';try{_saved=localStorage.getItem('shopping_list_saved_code')||''}catch(e){}var _sb=document.getElementById('savedCodeBox');if(_sb){_sb.style.display=_saved?'block':'none';var _st=document.getElementById('savedCodeText');if(_st)_st.textContent=_saved;var _ub=document.getElementById('useSavedCodeBtn');if(_ub)_ub.style.display=(_saved&&!has)?'block':'none'}document.getElementById('syncCodeBox').style.display=has?'block':'none';document.getElementById('shareCodeBtn').style.display=has?'block':'none';document.getElementById('whatsAppCodeBtn').style.display=has?'block':'none';['copyLinkCodeBtn','copyCodeBtn','saveCodeBtn'].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display=has?'block':'none'});document.getElementById('stopSharedBtn').style.display=has?'block':'none';document.getElementById('createSharedBtn').style.display=has?'none':'block';if(has)document.getElementById('syncCodeText').textContent=prettyCode(shareCode)}
 function openSyncModal(){refreshSyncModal();document.getElementById('syncModal').classList.add('open')}
-window.__syncEvent=function(ev){try{if(ev.code!==undefined&&ev.code!==null)shareCode=ev.code||'';if(ev.code)persistDeviceCode(ev.code);if(ev.code&&!ev.payload&&!ev.message)setTimeout(function(){doSync(false)},300);if(ev.code){try{var _pc=(localStorage.getItem('shopping_list_pending_code')||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase();if(_pc&&_pc===String(ev.code).replace(/[^A-Za-z0-9]/g,'').toUpperCase())localStorage.removeItem('shopping_list_pending_code')}catch(e){}}if(ev.payload){applyingSync=true;const d=JSON.parse(ev.payload);if(Array.isArray(d.stores)&&d.stores.length){var _localNewer=false;var _incById={};d.stores.forEach(function(s){_incById[s.id]=s});stores.forEach(function(ls){var is=_incById[ls.id];if(!is){d.stores.push(ls);_localNewer=true;return}var incItems={};(is.items||[]).forEach(function(i){incItems[i.id]=i});(ls.items||[]).forEach(function(li){var ii=incItems[li.id];if(!ii){is.items=is.items||[];is.items.push(li);_localNewer=true}else if((li.updatedAt||0)>(ii.updatedAt||0)){Object.keys(li).forEach(function(k){ii[k]=li[k]});Object.keys(ii).forEach(function(k){if(!(k in li))delete ii[k]});_localNewer=true}})});stores=d.stores;if(_localNewer)setTimeout(function(){scheduleSync()},50)}if(Array.isArray(d.customProducts))customProducts=d.customProducts;if(d.groupOverrides&&typeof d.groupOverrides==='object'&&!Array.isArray(d.groupOverrides))groupOverrides=d.groupOverrides;if(d.catalogOverrides&&typeof d.catalogOverrides==='object'&&!Array.isArray(d.catalogOverrides))catalogOverrides=d.catalogOverrides;if(Array.isArray(d.customGroups))customGroups=d.customGroups.filter(g=>g&&g.id&&g.name);if(Array.isArray(d.groupOrder)){groupOrder=d.groupOrder;groupOrderUpdatedAt=d.groupOrderUpdatedAt||0}if(d.suggestionSeen&&typeof d.suggestionSeen==='object'&&!Array.isArray(d.suggestionSeen))suggestionSeen=d.suggestionSeen;migrate();var _am2=migrateAldiStores();try{localStorage.setItem(STORAGE_KEY_STORES,JSON.stringify(stores));localStorage.setItem(STORAGE_KEY_PRODUCTS,JSON.stringify(customProducts));localStorage.setItem(STORAGE_KEY_GROUPS,JSON.stringify(groupOverrides));localStorage.setItem(STORAGE_KEY_CATALOG,JSON.stringify(catalogOverrides));localStorage.setItem(STORAGE_KEY_CUSTOM_GROUPS,JSON.stringify(customGroups));localStorage.setItem(STORAGE_KEY_GROUP_ORDER,JSON.stringify({order:groupOrder,updatedAt:groupOrderUpdatedAt}));localStorage.setItem(STORAGE_KEY_SUGGESTION_SEEN,JSON.stringify(suggestionSeen))}catch(e){}applyingSync=false;if(_am2.changed)saveState();render();refreshCatalogInfo()}refreshSyncModal();if(ev.message){setSyncInfo(ev.message);showToast(ev.message)}if(typeof _am2!=='undefined'&&_am2.changed)showToast(_am2.message)}catch(e){applyingSync=false}};
+window.__syncEvent=function(ev){try{if(ev.code!==undefined&&ev.code!==null)shareCode=ev.code||'';if(ev.code)persistDeviceCode(ev.code);if(ev.code&&!ev.payload&&!ev.message)setTimeout(function(){doSync(false)},300);if(ev.code){try{var _pc=(localStorage.getItem('shopping_list_pending_code')||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase();if(_pc&&_pc===String(ev.code).replace(/[^A-Za-z0-9]/g,'').toUpperCase())localStorage.removeItem('shopping_list_pending_code')}catch(e){}}if(ev.payload){applyingSync=true;const d=JSON.parse(ev.payload);if(Array.isArray(d.stores)&&d.stores.length){var _localNewer=false;var _incById={};d.stores.forEach(function(s){_incById[s.id]=s});stores.forEach(function(ls){var is=_incById[ls.id];if(!is){d.stores.push(ls);_localNewer=true;return}var incItems={};(is.items||[]).forEach(function(i){incItems[i.id]=i});(ls.items||[]).forEach(function(li){var ii=incItems[li.id];if(!ii){is.items=is.items||[];is.items.push(li);_localNewer=true}else if((li.updatedAt||0)>(ii.updatedAt||0)){Object.keys(li).forEach(function(k){ii[k]=li[k]});Object.keys(ii).forEach(function(k){if(!(k in li))delete ii[k]});_localNewer=true}})});stores=d.stores;if(_localNewer)setTimeout(function(){scheduleSync()},50)}if(Array.isArray(d.customProducts)){var _cpSeen={};customProducts=customProducts.concat(d.customProducts).filter(function(p){var k=String(p||'').trim().toLowerCase();if(!k||_cpSeen[k])return false;_cpSeen[k]=true;return true})}if(d.groupOverrides&&typeof d.groupOverrides==='object'&&!Array.isArray(d.groupOverrides))groupOverrides=d.groupOverrides;if(d.catalogOverrides&&typeof d.catalogOverrides==='object'&&!Array.isArray(d.catalogOverrides)){var _cat=catalogOverrides;Object.keys(d.catalogOverrides).forEach(function(k){var v=d.catalogOverrides[k];if(v&&(!_cat[k]||(v.updatedAt||0)>=(_cat[k].updatedAt||0)))_cat[k]=v});catalogOverrides=_cat}if(Array.isArray(d.customGroups))customGroups=d.customGroups.filter(g=>g&&g.id&&g.name);if(Array.isArray(d.groupOrder)){groupOrder=d.groupOrder;groupOrderUpdatedAt=d.groupOrderUpdatedAt||0}if(d.suggestionSeen&&typeof d.suggestionSeen==='object'&&!Array.isArray(d.suggestionSeen)){Object.keys(d.suggestionSeen).forEach(function(k){suggestionSeen[k]=Math.max(suggestionSeen[k]||0,d.suggestionSeen[k]||0)})}migrate();var _renamed=applyCatalogRenames();var _am2=migrateAldiStores();try{localStorage.setItem(STORAGE_KEY_STORES,JSON.stringify(stores));localStorage.setItem(STORAGE_KEY_PRODUCTS,JSON.stringify(customProducts));localStorage.setItem(STORAGE_KEY_GROUPS,JSON.stringify(groupOverrides));localStorage.setItem(STORAGE_KEY_CATALOG,JSON.stringify(catalogOverrides));localStorage.setItem(STORAGE_KEY_CUSTOM_GROUPS,JSON.stringify(customGroups));localStorage.setItem(STORAGE_KEY_GROUP_ORDER,JSON.stringify({order:groupOrder,updatedAt:groupOrderUpdatedAt}));localStorage.setItem(STORAGE_KEY_SUGGESTION_SEEN,JSON.stringify(suggestionSeen))}catch(e){}applyingSync=false;if(_am2.changed||_renamed)saveState();render();refreshCatalogInfo()}refreshSyncModal();if(ev.message){setSyncInfo(ev.message);showToast(ev.message)}if(typeof _am2!=='undefined'&&_am2.changed)showToast(_am2.message)}catch(e){applyingSync=false}};
 window.__scanEvent=function(ev){try{const code=(ev.code||'').trim();const clean=code.replace(/[^A-Za-z0-9]/g,'').toUpperCase();if(/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/.test(clean)&&!ev.name){openSyncModal();document.getElementById('joinCodeInput').value=prettyCode(clean);setSyncInfo('Deelcode gescand. Tik op Voer deelcode in.');return}openAddModal(ev.name||'');if(ev.name)showToast(ev.name+' gescand — kies winkel');else showToast('Code '+code+' niet gevonden — typ de naam')}catch(e){}};
 function showToast(msg){const el=document.getElementById('toast');if(!el)return;el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2600)}
 /* v4.7: tekstballonnen — gebruiker rechts, app links. */
@@ -1610,6 +1616,7 @@ function openMoveArticle(name,keepScroll,fromSuggestion,fromPrediction){
  const groupsEl=document.getElementById('moveArticleList');
  if(title){title.textContent=moveArticle.fromPrediction?name:name+' verplaatsen';title.style.fontSize=moveArticle.fromPrediction?'1.75rem':'1.1rem'}
  if(cur)cur.textContent='Nu: '+plainGroupName(current)+' \u00b7 kies de juiste groep';
+ const renameInput=document.getElementById('moveRenameProductInput');if(renameInput)renameInput.value=name;
  if(groupsEl){
   groupsEl.innerHTML='';
   normalizedGroupOrder().forEach(g=>{
@@ -1716,6 +1723,74 @@ function attachTop1000LongPress(el,name){
   if(Math.abs(e.clientX-sx)>10||Math.abs(e.clientY-sy)>10)clearTimeout(timer);
  });
  ['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,()=>clearTimeout(timer)));
+}
+/* v7.45: product hernoemen in het verplaatsvenster (bv. Doperwten ->
+   Doperwten in blik). Oude naam krijgt een rename-tombstone in
+   catalogOverrides (hidden + renamedTo), zodat een oude sync-payload
+   hem niet terugbrengt en er geen dubbele ontstaat. Groepskeuze en
+   suggestionSeen verhuizen mee; lijstitems met de oude naam ook. */
+function applyCatalogRenames(){
+ let changed=false;
+ Object.keys(catalogOverrides||{}).forEach(k=>{
+  const o=catalogOverrides[k];
+  if(!o||!o.hidden||!o.renamedTo||!o.name)return;
+  const oldName=o.name,newName=o.renamedTo,oldKey=groupKey(oldName),newKey=groupKey(newName);
+  if(!oldKey||!newKey||oldKey===newKey)return;
+  if(validGroupValue(groupOverrides[oldKey])&&!validGroupValue(groupOverrides[newKey])){groupOverrides[newKey]=groupOverrides[oldKey];changed=true}
+  if(groupOverrides[oldKey]!==undefined){delete groupOverrides[oldKey];changed=true}
+  if(suggestionSeen[oldKey]){suggestionSeen[newKey]=Math.max(suggestionSeen[newKey]||0,suggestionSeen[oldKey]);delete suggestionSeen[oldKey];changed=true}
+  const before=customProducts.length;
+  customProducts=customProducts.filter(p=>groupKey(p)!==oldKey&&groupKey(p)!==newKey);
+  customProducts.unshift(newName);
+  if(customProducts.length!==before||before===0)changed=true;
+  stores.forEach(s=>{
+   (s.items||[]).forEach(i=>{
+    if(!i||i.deleted||groupKey(i.name)!==oldKey)return;
+    const dup=(!i.done)?openDuplicateInStore(s,newName,i.id):null;
+    i.name=newName;i.updatedAt=Math.max(i.updatedAt||0,o.updatedAt||0,Date.now());
+    if(validGroupValue(groupOverrides[newKey]))i.group=groupOverrides[newKey];
+    if(dup){mergeItemFields(dup,i,i.updatedAt);i.deleted=true}
+    changed=true;
+   });
+  });
+ });
+ return changed;
+}
+function renameCatalogProduct(rawName){
+ const oldName=String(moveArticle.name||'').trim();if(!oldName)return false;
+ const clean=String(rawName||'').replace(/\s+/g,' ').trim();
+ if(!clean){showToast('Naam mag niet leeg zijn');return false}
+ const newName=clean.charAt(0).toUpperCase()+clean.slice(1);
+ const oldKey=groupKey(oldName),newKey=groupKey(newName),now=Date.now();
+ if(oldKey===newKey){
+  if(oldName===newName){showToast('Naam is al "'+newName+'"');return false}
+ }
+ const existing=getAllProducts().find(p=>groupKey(p)===newKey&&groupKey(p)!==oldKey)||null;
+ const oldOverride=groupOverrides[oldKey],newOverride=groupOverrides[newKey];
+ if(validGroupValue(oldOverride)&&!validGroupValue(newOverride))groupOverrides[newKey]=oldOverride;
+ if(oldKey!==newKey)delete groupOverrides[oldKey];
+ if(suggestionSeen[oldKey]){suggestionSeen[newKey]=Math.max(suggestionSeen[newKey]||0,suggestionSeen[oldKey]);if(oldKey!==newKey)delete suggestionSeen[oldKey]}
+ if(oldKey!==newKey)catalogOverrides[oldName.toLowerCase()]={name:oldName,hidden:true,renamedTo:newName,updatedAt:now};
+ catalogOverrides[newName.toLowerCase()]={name:newName,hidden:false,updatedAt:now};
+ customProducts=customProducts.filter(p=>groupKey(p)!==oldKey&&groupKey(p)!==newKey);
+ customProducts.unshift(newName);
+ stores.forEach(s=>{
+  (s.items||[]).forEach(i=>{
+   if(!i||i.deleted||groupKey(i.name)!==oldKey)return;
+   const dup=(!i.done)?openDuplicateInStore(s,newName,i.id):null;
+   i.name=newName;i.updatedAt=now;
+   if(validGroupValue(groupOverrides[newKey]))i.group=groupOverrides[newKey];
+   if(dup){mergeItemFields(dup,i,now);i.deleted=true}
+  });
+ });
+ if(typeof suggestFlow!=='undefined'&&suggestFlow.queue)suggestFlow.queue.forEach(q=>{if(q&&groupKey(q.name)===oldKey)q.name=newName});
+ if(typeof groupReview!=='undefined'&&groupReview.queue)groupReview.queue=groupReview.queue.map(n=>groupKey(n)===oldKey?newName:n);
+ const fromSuggestion=!!moveArticle.fromSuggestion,fromPrediction=!!moveArticle.fromPrediction;
+ moveArticle.name=newName;
+ saveState();render();refreshCatalogInfo();
+ openMoveArticle(newName,true,fromSuggestion,fromPrediction);
+ showToast(existing?('"'+newName+'" bestond al, samengevoegd ✓'):('Naam veranderd: '+newName+' ✓'));
+ return true;
 }
 function deleteArticleFromTop1000(){
  const name=moveArticle.name;if(!name||moveArticle.fromSuggestion)return;
@@ -2317,6 +2392,8 @@ document.getElementById('moveSaveGroupNameBtn').addEventListener('click',renameM
 document.getElementById('moveRenameGroupInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();renameMoveCustomGroup()}});
 document.getElementById('moveDeleteGroupBtn').addEventListener('click',deleteMoveCustomGroup);
 document.getElementById('moveDeleteProductBtn').addEventListener('click',deleteArticleFromTop1000);
+document.getElementById('moveSaveProductNameBtn').addEventListener('click',()=>renameCatalogProduct(document.getElementById('moveRenameProductInput').value));
+document.getElementById('moveRenameProductInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();renameCatalogProduct(e.target.value)}});
 document.getElementById('suggestYes').addEventListener('click',()=>suggestionAnswer(true));
 document.getElementById('suggestNo').addEventListener('click',()=>suggestionAnswer(false));
 document.getElementById('suggestOther').addEventListener('click',()=>suggestOtherGroup());
@@ -2519,7 +2596,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=105',{updateViaCache:'none'}).catch(function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=106',{updateViaCache:'none'}).catch(function(){})})}
 (function(){var standalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
 var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 if(isIOS&&!standalone){var h=document.getElementById('installHint');if(h)h.style.display='block'}})();
@@ -4123,45 +4200,167 @@ setTimeout(function(){if(watch.length&&selected.length)checkWatch();},4000);
 })();
 </script>
 <script>
-/* v7.5 terugknop: Android pijltje terug gaat naar het vorige scherm
-   in plaats van de app te sluiten. Volgorde: folderpagina -> folders
-   (zoek/watchlist/winkels sluiten eerst) -> modal -> winkel -> hoofdscherm.
-   Pas op het hoofdscherm sluit terug de app. */
+/* v7.45: echte schermgeschiedenis voor Android pijltje terug.
+   Elke geopende laag (winkel, Alle boodschappen, Artikel toevoegen,
+   Top 1000, verplaatsvenster, suggesties, groep nakijken,
+   winkelvolgorde, Folders + folderpagina, Aanbiedingen, Spraak,
+   artikel-popup, groep beheren-invoer, winkels kiezen, winkelmenu)
+   pusht een history-state. Terug sluit alleen de bovenste laag en
+   toont het vorige scherm in dezelfde staat; Annuleren/Terug-knoppen
+   in de app synchroniseren dezelfde stapel (geen dubbele history,
+   geen loop). Alleen op het echte hoofdscherm sluit terug de app.
+   Scannen is native (AndroidScan) en heeft geen web-laag; het
+   resultaat opent Artikel toevoegen als laag. */
 (function(){
- function slBack(){
-  try{ if(window.__fdBack && window.__fdBack()) return true; }catch(e){}
-  try{ if(window.__slBackMain && window.__slBackMain()) return true; }catch(e){}
-  var m=document.querySelector('.modal-backdrop.open');
-  if(m){ m.classList.remove('open'); return true; }
+ var stack=[],suppressPop=0,restoring=false,leaving=false;
+ var nativeBack=!!window.AndroidBridge;
+ function el(id){return document.getElementById(id)}
+ function open(id){var e=el(id);return !!(e&&e.classList&&e.classList.contains('open'))}
+ function shown(id){var e=el(id);return !!(e&&e.style&&e.style.display&&e.style.display!=='none')}
+ function signature(){
+  var parts=[];
+  if(shown('allView'))parts.push('all');
+  else if(shown('storeView'))parts.push('store:'+((el('headerTitle')||{}).textContent||''));
+  else parts.push('home');
+  if(open('allStorePanel'))parts.push('allstores');
+  if(open('voiceChat'))parts.push('voice');
+  if(shown('foldersApp')){
+   var sub=shown('fd-search')?'search':shown('fd-shops')?'shops':shown('fd-watch')?'watch':'home';
+   parts.push('folders:'+sub);
+   if(shown('fd-viewer'))parts.push('folderpage');
+  }
+  ['addItemModal','storeModal','syncModal','offersModal','groupModal'].forEach(function(id){
+   if(!open(id))return;
+   if(id==='addItemModal'){
+    var sub=open('moveArticlePanel')?'move':open('suggestPanel')?'suggest':open('groupReviewPanel')?'review':open('shopOrderPanel')?'order':open('top1000Panel')?'top1000':'form';
+    parts.push('add:'+sub);
+    if(sub==='move'&&open('moveNewGroupRow'))parts.push('move-newgroup');
+    if(sub==='move'&&open('moveRenameGroupRow'))parts.push('move-renamegroup');
+   }else if(id==='groupModal'){
+    parts.push('groupmodal');
+    if(open('newGroupRow'))parts.push('group-newgroup');
+    if(open('renameGroupRow'))parts.push('group-renamegroup');
+    var gl=el('groupList');if(gl&&gl.style&&gl.style.display==='flex')parts.push('group-grouplist');
+   }else parts.push('modal:'+id);
+  });
+  if(open('storeMenu'))parts.push('storemenu');
+  return parts.join('|');
+ }
+ function histPush(){if(nativeBack)return;try{history.pushState({slNav:stack.length},'',location.href)}catch(e){}}
+ function histReplace(){if(nativeBack)return;try{history.replaceState({slNav:stack.length},'',location.href)}catch(e){}}
+ function histConsume(n){
+  if(nativeBack||n<=0)return;
+  suppressPop+=n;
+  try{if(n===1)history.back();else history.go(-n)}catch(e){suppressPop=Math.max(0,suppressPop-n)}
+ }
+ function restoreScroll(entry){
+  if(!entry)return;
+  try{window.scrollTo(0,entry.scrollY||0)}catch(e){}
+ }
+ function syncNav(){
+  if(restoring||leaving)return;
+  var sig=signature();
+  if(!stack.length){if(sig==='home'){stack.push({sig:sig,scrollY:window.scrollY||0});histReplace()}else{stack.push({sig:'home',scrollY:0},{sig:sig,scrollY:0});histReplace();histPush()}return}
+  var top=stack[stack.length-1];
+  if(sig===top.sig)return;
+  top.scrollY=window.scrollY||0;
+  /* Zijwaartse overgang verplaatsvenster -> suggesties vervangt de
+     laag: terug uit suggesties gaat naar lijst/toevoegen, niet
+     opnieuw naar het verplaatsvenster. */
+  if(/add:move$/.test(top.sig)&&/add:suggest$/.test(sig)){
+   stack[stack.length-1]={sig:sig,scrollY:0};histReplace();return;
+  }
+  /* Winkel <-> Alle boodschappen zijwaarts: vervang basislaag. */
+  if(stack.length===1&&/^(store:|all$)/.test(top.sig)&&/^(store:|all$)/.test(sig)){
+   stack[0]={sig:sig,scrollY:0};histReplace();return;
+  }
+  for(var i=stack.length-2;i>=0;i--){
+   if(stack[i].sig===sig){
+    var diff=stack.length-1-i,target=stack[i];
+    stack.length=i+1;
+    histConsume(diff);
+    restoreScroll(target);
+    return;
+   }
+  }
+  stack.push({sig:sig,scrollY:0});
+  histPush();
+ }
+ function backOne(){
+  try{
+   if(open('storeMenu')){closeStoreMenu();return true}
+   if(open('groupModal')){
+    if(open('newGroupRow')){el('newGroupRow').classList.remove('open');return true}
+    if(open('renameGroupRow')){el('renameGroupRow').classList.remove('open');return true}
+    var gl=el('groupList');
+    if(gl&&gl.style&&gl.style.display==='flex'){gl.style.display='none';return true}
+    closeGroupModal();return true;
+   }
+   if(shown('foldersApp')||shown('fd-viewer')){
+    if(window.__fdBack&&window.__fdBack())return true;
+   }
+   if(open('addItemModal')){
+    if(open('moveArticlePanel')){
+     if(open('moveNewGroupRow')){el('moveNewGroupRow').classList.remove('open');return true}
+     if(open('moveRenameGroupRow')){el('moveRenameGroupRow').classList.remove('open');return true}
+     closeMoveArticle();return true;
+    }
+    if(open('suggestPanel')){closeSuggestions();return true}
+    if(open('groupReviewPanel')){closeGroupReview();return true}
+    if(open('shopOrderPanel')){showShopOrder(false);return true}
+    if(open('top1000Panel')){showTop1000(false);return true}
+    el('addItemModal').classList.remove('open');return true;
+   }
+   var modalIds=['offersModal','syncModal','storeModal'];
+   for(var i=0;i<modalIds.length;i++){
+    if(open(modalIds[i])){el(modalIds[i]).classList.remove('open');return true}
+   }
+   if(open('voiceChat')){if(typeof stopMic==='function')stopMic();else closeVoiceChat();return true}
+   if(open('allStorePanel')){allStorePanelOpen=false;render();return true}
+   if(shown('allView')){allItemsView=false;render();return true}
+   if(shown('storeView')){activeStoreId=null;render();return true}
+  }catch(e){}
   return false;
  }
- window.__slBack=slBack;
- /* Web/PWA: history-guard zodat de Android terugknop hier uitkomt.
-    In de APK regelt MainActivity.onBackPressed dit via __slBack. */
- /* Alleen de APK heeft AndroidBridge (native terugknop). Op web/PWA
-    bestaat window.AndroidSync ook (sync.js-shim) — daarop stoppen was
-    de bug waardoor de guard nooit werd geinstalleerd en terug de
-    geinstalleerde webapp sloot. */
- if(window.AndroidBridge) return;
- var leaving=false, guardPushed=false, guardActivated=false;
- function pushGuard(){
-   try{ history.pushState({slBackGuard:1},'',location.href); guardPushed=true; }catch(e){}
+ window.__slBack=function(){
+  if(stack.length<=1&&signature()==='home')return false;
+  restoring=true;
+  var ok=backOne();
+  if(ok&&stack.length>1)stack.pop();
+  restoring=false;
+  if(ok){var sig=signature();if(stack.length)stack[stack.length-1].sig=sig;restoreScroll(stack[stack.length-1])}
+  return ok;
+ };
+ window.__slNav={stack:stack,sync:syncNav,back:backOne,signature:signature};
+ syncNav();
+ if(typeof MutationObserver!=='undefined'&&document.body){
+  var queued=false;
+  var obs=new MutationObserver(function(){
+   if(queued)return;queued=true;
+   var run=function(){queued=false;syncNav()};
+   if(window.requestAnimationFrame)requestAnimationFrame(run);else setTimeout(run,0);
+  });
+  obs.observe(document.body,{attributes:true,attributeFilter:['class','style'],subtree:true});
  }
- pushGuard();
- /* Chrome slaat history-entries zonder gebruikersactivatie over bij
-    terug. Daarom bij de eerste aanraking nog een guard pushen, zodat
-    de terugknop zeker hier uitkomt. */
- document.addEventListener('pointerdown',function(){
-   if(leaving||guardActivated) return;
-   guardActivated=true; pushGuard();
- },true);
- window.addEventListener('popstate',function(e){
-   if(leaving){
-     if(e.state && e.state.slBackGuard){ try{ history.back(); }catch(err){} }
-     return;
-   }
-   if(slBack()) pushGuard();
-   else { leaving=true; try{ history.back(); }catch(err){} }
+ document.addEventListener('click',function(){setTimeout(syncNav,0)},true);
+ if(nativeBack)return;
+ window.addEventListener('popstate',function(){
+  if(suppressPop>0){suppressPop--;return}
+  if(leaving)return;
+  if(stack.length<=1){leaving=true;return}
+  restoring=true;
+  var ok=backOne();
+  if(ok){
+   stack.pop();
+   var sig=signature();
+   if(stack.length)stack[stack.length-1].sig=sig;
+   restoreScroll(stack[stack.length-1]);
+  }else{
+   /* Stapel en scherm liepen uiteen: opnieuw ijken, niet sluiten. */
+   stack.length=0;stack.push({sig:signature(),scrollY:window.scrollY||0});
+   histPush();
+  }
+  restoring=false;
  });
 })();
 </script>

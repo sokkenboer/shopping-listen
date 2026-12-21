@@ -357,6 +357,51 @@
         local.groupOrder = Array.isArray(remote.groupOrder) ? remote.groupOrder : [];
         local.groupOrderUpdatedAt = Array.isArray(remote.groupOrder) ? remoteOrderAt : localOrderAt;
       }
+      // v7.45: hernoemde producten (catalogOverrides hidden +
+      // renamedTo): oude naam nergens terugbrengen, groepskeuze en
+      // suggestionSeen verhuizen mee, lijstitems mee hernoemen en
+      // open dubbelen in dezelfde winkel samenvoegen.
+      function normKey(n) {
+        return String(n || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      }
+      Object.keys(local.catalogOverrides || {}).forEach(function (k) {
+        var o = local.catalogOverrides[k];
+        if (!o || !o.hidden || !o.renamedTo || !o.name) return;
+        var oldKey = normKey(o.name), newKey = normKey(o.renamedTo);
+        if (!oldKey || !newKey || oldKey === newKey) return;
+        if (local.groupOverrides[oldKey] !== undefined && local.groupOverrides[newKey] === undefined) {
+          local.groupOverrides[newKey] = local.groupOverrides[oldKey];
+        }
+        delete local.groupOverrides[oldKey];
+        if (local.suggestionSeen[oldKey]) {
+          local.suggestionSeen[newKey] = Math.max(local.suggestionSeen[newKey] || 0, local.suggestionSeen[oldKey]);
+          delete local.suggestionSeen[oldKey];
+        }
+        local.customProducts = (local.customProducts || []).filter(function (p) {
+          return normKey(p) !== oldKey && normKey(p) !== newKey;
+        });
+        local.customProducts.unshift(o.renamedTo);
+        (local.stores || []).forEach(function (st) {
+          (st.items || []).forEach(function (it) {
+            if (!it || it.deleted || normKey(it.name) !== oldKey) return;
+            var dup = null;
+            if (!it.done) {
+              dup = (st.items || []).find(function (x) {
+                return x.id !== it.id && !x.deleted && !x.done && normKey(x.name) === newKey;
+              }) || null;
+            }
+            it.name = o.renamedTo;
+            it.updatedAt = Math.max(it.updatedAt || 0, o.updatedAt || 0);
+            if (local.groupOverrides[newKey] !== undefined) it.group = local.groupOverrides[newKey];
+            if (dup) {
+              if (it.detail && !dup.detail) dup.detail = it.detail;
+              if (it.qty && !dup.qty) dup.qty = it.qty;
+              dup.updatedAt = Math.max(dup.updatedAt || 0, it.updatedAt || 0);
+              it.deleted = true;
+            }
+          });
+        });
+      });
       (local.stores || []).forEach(function (st) {
         (st.items || []).forEach(function (it) {
           if (typeof it.group === 'string' && it.group.indexOf('custom:') === 0) {
