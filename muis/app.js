@@ -1,8 +1,8 @@
 'use strict';
-/* Zwevende Muis webversie v1.2 — Gemini Live praat, Shopping List schrijft echt.
+/* Zwevende Muis webversie v1.3 — Gemini Live praat, Shopping List schrijft echt.
    Sleutel + deelcode alleen op dit toestel (localStorage), nooit in de code.
    Microfoon uit in rust: stream bestaat alleen tijdens een gesprek. */
-var VERSIE = 'v1.2 web';
+var VERSIE = 'v1.3 web';
 var INSTRUCTIE = 'Je bent Muis, een vrolijke, warme, spontane assistente. Spreek alleen Nederlands. ' +
   'Antwoord kort: 1 tot 2 zinnen. Verzin niets. Versta je het niet, zeg dan alleen: Wat zei je? ' +
   'Zeg zijn naam bijna nooit, alleen in de begroeting. ' +
@@ -350,7 +350,7 @@ if (typeof document !== 'undefined') {
     $('versie').textContent = VERSIE;
     checklist();
     $('figuur').addEventListener('click', startGesprek);
-    $('installeer').addEventListener('click', installeer);
+    /* installeren: inline script in index.html (werkt ook als app.js hapert) */
     $('bewaar').addEventListener('click', bewaar);
     $('wis').addEventListener('click', wis);
     $('typKnop').addEventListener('click', function () {

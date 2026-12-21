@@ -38,7 +38,13 @@ Gemini Live praat hier, niet Muse.</p>
 <div id="figuur" role="button" aria-label="Tik om te praten of te stoppen">Tik &amp; praat</div>
 <div id="status">Microfoon uit in rust. Tik op Muis om te praten.</div>
 <div class="rij" style="justify-content:center"><button id="installeer" style="font-size:1.15rem;padding:16px 26px">⬇️ Installeren op beginscherm</button></div>
-<p id="installeerHulp" class="sub" style="display:none;margin-top:10px"></p>
+<div id="installeerHulp" style="max-width:34em;margin:12px auto;background:#1b2a44;border:2px solid #2f6fed;border-radius:16px;padding:14px 16px;text-align:left;font-size:1.05rem;line-height:1.55">
+<b>Installeren lukt alleen in Chrome, niet in de Muse-app.</b><br>
+1. Open deze pagina in <b>Chrome</b> (link kopiëren en in Chrome plakken).<br>
+2. Tik in Chrome rechtsboven op <b>⋮</b>.<br>
+3. Tik op <b>App installeren</b> of <b>Toevoegen aan startscherm</b>.<br>
+<span style="color:#b9c4d6">iPhone: Safari → Deel → Zet op beginscherm.</span>
+</div>
 
 <div class="ballonnen">
   <div class="balloon"><b>Jij</b><span id="jijTekst"></span></div>
@@ -73,5 +79,25 @@ Gemini Live praat hier, niet Muse.</p>
 <footer>Developed by Robert Reestman · <span id="versie"></span></footer>
 <script src="sync.js"></script>
 <script src="app.js"></script>
+<script>
+(function(){
+  var promptEvent=null;
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();promptEvent=e;});
+  window.addEventListener('appinstalled',function(){promptEvent=null;var h=document.getElementById('installeerHulp');if(h)h.innerHTML='<b>Geïnstalleerd ✓</b> Open Muis vanaf je beginscherm.';});
+  document.addEventListener('DOMContentLoaded',function(){
+    var b=document.getElementById('installeer'),h=document.getElementById('installeerHulp');
+    if(!b||!h)return;
+    if(window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone){h.innerHTML='<b>Muis is al geïnstalleerd ✓</b>';}
+    b.addEventListener('click',function(){
+      if(promptEvent){var p=promptEvent;promptEvent=null;p.prompt();
+        if(p.userChoice)p.userChoice.then(function(c){if(!c||c.outcome!=='accepted'){h.scrollIntoView({behavior:'smooth',block:'center'});}}).catch(function(){});
+        return;}
+      h.style.borderColor='#f5c542';h.style.background='#2a2410';
+      h.innerHTML='<b>Hier kan installeren niet.</b> Open deze pagina eerst in <b>Chrome</b>: kopieer de link, plak hem in Chrome, tik daar op <b>⋮ → App installeren</b> (of Toevoegen aan startscherm).<br><span style="color:#b9c4d6">iPhone: Safari → Deel → Zet op beginscherm.</span>';
+      h.scrollIntoView({behavior:'smooth',block:'center'});
+    });
+  });
+})();
+</script>
 </body>
 </html>
