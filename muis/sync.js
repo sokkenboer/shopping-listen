@@ -127,11 +127,11 @@
           base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
       });
   }
-  function lookupHash(code) {
+  function lookupHash(code, salt) {
     return crypto.subtle.importKey('raw', utf8(code), 'PBKDF2', false, ['deriveBits'])
       .then(function (base) {
         return crypto.subtle.deriveBits(
-          { name: 'PBKDF2', salt: utf8('ik-wordt-er-moe-van-lookup'), iterations: KDF_ITERATIONS, hash: 'SHA-256' },
+          { name: 'PBKDF2', salt: utf8(salt || 'ik-wordt-er-moe-van-lookup'), iterations: KDF_ITERATIONS, hash: 'SHA-256' },
           base, 256);
       })
       .then(function (bits) {
@@ -400,6 +400,79 @@
       fire(null, null, 'Synchroniseren lukte niet — later opnieuw.');
     }).then(function () { syncing = false; });
   }
+
+
+  /* Gemini-sleutel versleuteld synchroniseren met de deelcode.
+     Aparte registervermelding onder een eigen PBKDF2-hash; de
+     vermelding zelf is AES-256-GCM met sleutel PBKDF2(deelcode,
+     willekeurige salt, 600000). Plaintext alleen in geheugen:
+     {"v":1,"geminiKey":"...","updatedAt":...}. Nooit in de
+     boodschappenpayload, nooit onversleuteld naar de server. */
+  var SLEUTEL_LOOKUP_SALT = 'zwevende-muis-sleutel-lookup-v1';
+  function sleutelHash(code) { return lookupHash(code, SLEUTEL_LOOKUP_SALT); }
+  function encryptSleutel(code, geminiKey, updatedAt) {
+    return encryptEntry(code, JSON.stringify(
+      { v: 1, geminiKey: geminiKey, updatedAt: updatedAt }));
+  }
+  function decryptSleutel(code, entry) {
+    return decryptEntry(code, entry.salt, entry.data).then(function (plain) {
+      var o = JSON.parse(plain);
+      if (!o || !o.geminiKey) throw new Error('sleutel onleesbaar');
+      return { key: String(o.geminiKey), ts: Number(o.updatedAt) || 0 };
+    });
+  }
+  function schrijfSleutelEntry(hash, entry, poging) {
+    poging = poging || 0;
+    return directoryEntries().then(function (entries) {
+      entries[hash] = entry;
+      return http('POST', 'https://api.npoint.io/' + DIRECTORY_TOKEN,
+        JSON.stringify({ v: 2, entries: entries }));
+    }).then(function () {
+      return directoryEntries().then(function (entries) {
+        var nu = entries[hash];
+        if (nu && nu.data === entry.data) return true;
+        if (poging < 3) return sleep(700 + poging * 700)
+          .then(function () { return schrijfSleutelEntry(hash, entry, poging + 1); });
+        throw new Error('sleutel-sync niet bevestigd');
+      });
+    });
+  }
+  /* Geeft {actie:'gepusht'|'opgehaald'|'gelijk'|'geen', key, ts}.
+     Nieuwste updatedAt wint; lokaal zonder tijdstempel (oude
+     versie) wordt als nu behandeld alleen als er nog niets
+     gesynchroniseerd is. */
+  function syncSleutel(rawCode, lokaleKey, lokaleTs) {
+    var code = normalizeCodeInput(rawCode);
+    if (!isShortCode(code)) return Promise.reject(new Error('geen geldige deelcode'));
+    lokaleKey = String(lokaleKey || '').trim();
+    lokaleTs = Number(lokaleTs) || 0;
+    return sleutelHash(code).then(function (hash) {
+      return directoryEntries().then(function (entries) {
+        var entry = entries[hash];
+        var remoteP = entry ? decryptSleutel(code, entry)
+          : Promise.resolve(null);
+        return remoteP.then(function (remote) {
+          if (lokaleKey && (!remote || lokaleTs > remote.ts)) {
+            var ts = lokaleTs || Date.now();
+            return encryptSleutel(code, lokaleKey, ts).then(function (enc) {
+              return schrijfSleutelEntry(hash,
+                { v: 3, kind: 'muis-sleutel', salt: enc.salt,
+                  data: enc.data, ts: Date.now() });
+            }).then(function () {
+              return { actie: 'gepusht', key: lokaleKey, ts: ts };
+            });
+          }
+          if (remote && (!lokaleKey || remote.ts > lokaleTs))
+            return { actie: 'opgehaald', key: remote.key, ts: remote.ts };
+          if (remote || lokaleKey)
+            return { actie: 'gelijk', key: lokaleKey || remote.key,
+                     ts: Math.max(lokaleTs, remote ? remote.ts : 0) };
+          return { actie: 'geen', key: '', ts: 0 };
+        });
+      });
+    });
+  }
+  window.MuisSleutelSync = { sync: syncSleutel };
 
   // Zelfde interface als de Android-bridge, zodat index.html ongewijzigd werkt.
   window.AndroidSync = {

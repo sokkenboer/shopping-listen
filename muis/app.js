@@ -1,8 +1,9 @@
 'use strict';
-/* Zwevende Muis webversie v1.4 — Gemini Live praat, Shopping List schrijft echt.
-   Sleutel + deelcode alleen op dit toestel (localStorage), nooit in de code.
+/* Zwevende Muis webversie v1.5 — Gemini Live praat, Shopping List schrijft echt.
+   Sleutel + deelcode op dit toestel (localStorage); sleutel synct versleuteld
+   met de deelcode, nooit in de code of onversleuteld naar de server.
    Microfoon uit in rust: stream bestaat alleen tijdens een gesprek. */
-var VERSIE = 'v1.4 web';
+var VERSIE = 'v1.5 web';
 var INSTRUCTIE = 'Je bent Muis, een vrolijke, warme, spontane assistente. Spreek alleen Nederlands. ' +
   'Antwoord kort: 1 tot 2 zinnen. Verzin niets. Versta je het niet, zeg dan alleen: Wat zei je? ' +
   'Zeg zijn naam bijna nooit, alleen in de begroeting. ' +
@@ -75,7 +76,8 @@ if (typeof module !== 'undefined' && module.exports) {
 /* ---------- browser ---------- */
 if (typeof document !== 'undefined') {
   var $ = function (id) { return document.getElementById(id); };
-  var LS_KEY = 'zwevende_muis_web_gemini_key', LS_CODE = 'zwevende_muis_web_deelcode';
+  var LS_KEY = 'zwevende_muis_web_gemini_key', LS_CODE = 'zwevende_muis_web_deelcode',
+      LS_KEY_TS = 'zwevende_muis_web_gemini_key_ts';
   var ws = null, stream = null, actx = null, processor = null, source = null;
   var playCtx = null, playNext = 0, playingUntil = 0;
   var actief = false, setupKlaar = false, poging = 0, laatsteSpraak = 0, stilTimer = null;
@@ -129,23 +131,56 @@ if (typeof document !== 'undefined') {
   }
 
   /* --- instellingen --- */
+  function sleutelSync(code) {
+    if (!code || !window.MuisSleutelSync) return Promise.resolve(null);
+    return window.MuisSleutelSync.sync(code,
+      localStorage.getItem(LS_KEY) || '',
+      Number(localStorage.getItem(LS_KEY_TS)) || 0).then(function (r) {
+      if (r.key) {
+        localStorage.setItem(LS_KEY, r.key);
+        if (r.ts) localStorage.setItem(LS_KEY_TS, String(r.ts));
+      }
+      checklist();
+      return r;
+    });
+  }
   function bewaar() {
     var key = $('sleutel').value.trim(), code = $('deelcode').value.trim();
-    if (key) localStorage.setItem(LS_KEY, key);
+    if (key) {
+      localStorage.setItem(LS_KEY, key);
+      localStorage.setItem(LS_KEY_TS, String(Date.now()));
+    }
     if (code) localStorage.setItem(LS_CODE, code);
     $('sleutel').value = ''; $('deelcode').value = '';
     checklist();
-    if (code) {
+    var gebruikCode = code || (localStorage.getItem(LS_CODE) || '').trim();
+    if (gebruikCode) {
       status('Deelcode controleren…');
-      syncStap(function () { window.AndroidSync.join(code, '{"stores":[]}'); }).then(function (ev) {
-        status(ev.payload ? 'Verbonden met je Shopping List ✓' : ('Deelcode niet verbonden: ' + (ev.message || 'onbekend')));
+      syncStap(function () { window.AndroidSync.join(gebruikCode, '{"stores":[]}'); }).then(function (ev) {
+        if (!ev.payload) {
+          status('Deelcode niet verbonden: ' + (ev.message || 'onbekend'));
+          return null;
+        }
+        return sleutelSync(gebruikCode).then(function (r) {
+          if (r && r.actie === 'opgehaald')
+            status('Verbonden met je Shopping List ✓ Gemini-sleutel opgehaald ✓');
+          else if (r && r.actie === 'gepusht')
+            status('Verbonden met je Shopping List ✓ Gemini-sleutel versleuteld gesynchroniseerd ✓');
+          else if (r && r.key)
+            status('Verbonden met je Shopping List ✓ Gemini-sleutel staat klaar ✓');
+          else
+            status('Verbonden met je Shopping List ✓ Plak één keer je Gemini-sleutel; daarna synct hij versleuteld mee.');
+        }).catch(function () {
+          status('Verbonden met je Shopping List ✓ Sleutel synchroniseren lukte niet — internet?');
+        });
       }).catch(function () { status('Deelcode controleren lukte niet — internet?'); });
     } else status('Bewaard op dit toestel ✓');
   }
   function wis() {
     localStorage.removeItem(LS_KEY); localStorage.removeItem(LS_CODE);
+    localStorage.removeItem(LS_KEY_TS);
     if (window.AndroidSync) window.AndroidSync.stop();
-    checklist(); status('Sleutel en deelcode gewist van dit toestel.');
+    checklist(); status('Sleutel en deelcode gewist van dit toestel. Versleutelde kopie blijft bestaan; deelcode opnieuw invoeren haalt de sleutel terug.');
   }
 
   /* --- Gemini Live --- */
@@ -349,6 +384,11 @@ if (typeof document !== 'undefined') {
   document.addEventListener('DOMContentLoaded', function () {
     $('versie').textContent = VERSIE;
     checklist();
+    var bewaardeCode = (localStorage.getItem(LS_CODE) || '').trim();
+    if (bewaardeCode) sleutelSync(bewaardeCode).then(function (r) {
+      if (r && r.actie === 'opgehaald') status('Gemini-sleutel opgehaald ✓ Tik op Muis om te praten.');
+      else if (r && r.actie === 'gepusht') status('Gemini-sleutel versleuteld gesynchroniseerd ✓ Tik op Muis om te praten.');
+    }).catch(function () {});
     $('figuur').addEventListener('click', startGesprek);
     /* installeren: inline script in index.html (werkt ook als app.js hapert) */
     $('bewaar').addEventListener('click', bewaar);

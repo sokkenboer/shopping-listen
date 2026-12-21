@@ -6,14 +6,14 @@
 <title>Zwevende Muis</title>
 <meta name="theme-color" content="#101828">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="muis-icon.svg?v=1.4" type="image/svg+xml">
-<link rel="apple-touch-icon" href="muis-icon.svg?v=1.4">
+<link rel="icon" href="muis-icon.svg?v=1.5" type="image/svg+xml">
+<link rel="apple-touch-icon" href="muis-icon.svg?v=1.5">
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#101828;color:#fff;
 padding:calc(16px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));text-align:center}
 h1{font-size:1.4rem;margin:.2em 0}.sub{color:#b9c4d6;font-size:.92rem;max-width:34em;margin:0 auto}
 #figuur{width:170px;height:170px;border-radius:50%;border:4px solid #35507a;margin:22px auto 8px;cursor:pointer;
-background:#101828 url('avatar.svg?v=1.4') center/cover no-repeat;
+background:#101828 url('avatar.svg?v=1.5') center/cover no-repeat;
 display:flex;align-items:flex-end;justify-content:center;padding-bottom:14px;font-weight:800;font-size:1.15rem;text-shadow:0 1px 6px #000,0 0 12px #000}
 #figuur.aan{border-color:#e5484d;box-shadow:0 0 0 6px rgba(229,72,77,.25)}
 #status{min-height:1.5em;font-weight:700;margin:10px 0}
@@ -52,13 +52,14 @@ Gemini Live praat hier, niet Muse.</p>
 </div>
 
 <div class="kaart">
-  <h2>Eenmalig instellen (alleen op dit toestel)</h2>
+  <h2>Eenmalig instellen</h2>
+  <p style="color:#b9c4d6;margin:.2em 0 .6em">Sleutel en deelcode blijven op dit toestel bewaard. De Gemini-sleutel synct versleuteld met je deelcode: op een tweede toestel alleen de deelcode invoeren en de sleutel komt mee.</p>
   <div class="check">
     <div id="checkSleutel">○ Gemini-sleutel</div>
     <div id="checkCode">○ Shopping List-deelcode</div>
     <div id="checkMic">○ Microfoon uit in rust</div>
   </div>
-  <label for="sleutel">Gemini-sleutel (plak hier, wordt onthouden op dit toestel)</label>
+  <label for="sleutel">Gemini-sleutel (plak hier; onthouden op dit toestel en versleuteld gesynchroniseerd)</label>
   <a href="https://aistudio.google.com/api-keys" target="_blank" rel="noopener" style="display:inline-block;margin:2px 0 8px;color:#8db4ff;font-weight:700">🔑 Gemini-sleutel ophalen</a>
   <input id="sleutel" type="password" autocomplete="off" placeholder="Plak sleutel">
   <label for="deelcode">Shopping List-deelcode (uit Shopping List, sync/delen-knop)</label>
