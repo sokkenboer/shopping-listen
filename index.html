@@ -576,7 +576,7 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
 <div class="bottom-spacer" aria-hidden="true"></div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.74 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.75 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
@@ -2596,11 +2596,11 @@ function bindVoiceType(){
  input.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();submitVoiceType()}});
  if(cancel)cancel.addEventListener('click',function(){finishVoiceType(true)});
 }
-function addVoiceSuccess(item,store){
+function addVoiceSuccess(item,store,note){
  voicePendingQuestion=null;cancelMicPendingSentence();micLastSuccessAt=Date.now();micSharpUntil=Date.now()+30000;micEmptyEnds=0;
  rememberVoiceStore(store);
  addItem(store.id,item,'',true);
- addVoiceBubble('app','Gedaan ✓ '+item+' → '+store.name,false,'success');
+ addVoiceBubble('app','Gedaan ✓ '+(note?note+' ':'')+item+' → '+store.name,false,'success');
  museRelax(3000);
  voiceCapturing=false;micCommandDeadline=0;
  var b=document.getElementById('micBtn');if(b)b.classList.remove('capturing');
@@ -2661,14 +2661,14 @@ function voiceProductMatch(spoken){
 function voiceQuestionText(pq){
  if(!pq)return'';
  var st=visibleStores().find(function(x){return x.id===pq.storeId});
- if(pq.kind==='store')return pq.proposalStoreName?('Welke winkel bedoelde je? '+pq.proposalStoreName+'?'):('Welke winkel bedoelde je? Ik ken "'+(pq.spokenStore||'')+'" niet.');
+ if(pq.kind==='store')return pq.spokenStore?('Winkel "'+pq.spokenStore+'" bestaat niet in de lijst. Zal ik hem als eigen winkel aanmaken?'):('Welke winkel bedoelde je? '+(pq.proposalStoreName||'')+'?');
  if(pq.kind==='incomplete')return pq.question||incompleteQuestion(pq.action,pq.partial);
  if(pq.kind==='repeat')return pq.question||'Wat bedoelde je dan? Herhaal het nog eens.';
  if(pq.kind==='wish')return 'Wens: '+pq.item+'. Versleuteld naar Muse sturen?';
  if(pq.kind==='cmd'){
   if(pq.q==='choice')return 'Bedoelde je '+pq.item+' of '+pq.altItem+'?';
   if(pq.q==='storechoice')return pq.item+' staat bij '+(pq.storeNames||[]).join(' en ')+'. Welke winkel bedoelde je?';
-  if(pq.q==='targetstore')return pq.proposalStoreName?('Welke winkel bedoelde je? '+pq.proposalStoreName+'?'):('Welke winkel bedoelde je? Ik ken "'+(pq.spokenStore||'')+'" niet.');
+  if(pq.q==='targetstore')return pq.spokenStore?('Winkel "'+pq.spokenStore+'" bestaat niet in de lijst. Zal ik hem als eigen winkel aanmaken?'):('Welke winkel bedoelde je? '+(pq.proposalStoreName||'')+'?');
   if(pq.action==='delete')return 'Bedoelde je: '+pq.item+' verwijderen bij '+(st?st.name:'')+'?';
   if(pq.action==='move')return 'Bedoelde je: '+pq.item+' verplaatsen naar '+(pq.targetName||'')+'?';
   if(pq.action==='rename')return 'Bedoelde je: '+pq.item+' veranderen in '+pq.newName+'?';
@@ -2731,19 +2731,19 @@ function isNewVoiceCommand(text){
  var vc=voiceCmdMatch(text);if(vc)return true;
  return voiceTriggerIndex(text)>=0;
 }
-function askVoiceQuestion(item,store){
- askVoicePending({item:item,storeId:store?store.id:'',kind:'product'});
+function askVoiceQuestion(item,store,note){
+ askVoicePending({item:item,storeId:store?store.id:'',kind:'product',note:note||''});
 }
-function askVoiceChoice(item,alt,store){
- askVoicePending({item:item,altItem:alt,storeId:store?store.id:'',kind:'choice'});
+function askVoiceChoice(item,alt,store,note){
+ askVoicePending({item:item,altItem:alt,storeId:store?store.id:'',kind:'choice',note:note||''});
 }
 function askVoiceStoreQuestion(item,alt,matchKind,spokenStore,proposal,misheard){
  askVoicePending({item:item,altItem:alt||'',matchKind:matchKind,misheard:!!misheard,spokenStore:spokenStore||'',proposalStoreName:proposal?proposal.name:'',storeId:proposal?proposal.id:'',kind:'store'});
 }
-function finishVoiceWithStore(item,alt,matchKind,store,misheard){
- if(matchKind==='ambiguous'&&alt){askVoiceChoice(item,alt,store);return}
- if(matchKind==='fuzzy'||matchKind==='none'||misheard){askVoiceQuestion(item,store);return}
- addVoiceSuccess(item,store);
+function finishVoiceWithStore(item,alt,matchKind,store,misheard,note){
+ if(matchKind==='ambiguous'&&alt){askVoiceChoice(item,alt,store,note);return}
+ if(matchKind==='fuzzy'||matchKind==='none'||misheard){askVoiceQuestion(item,store,note);return}
+ addVoiceSuccess(item,store,note);
 }
 /* v7.59: spraak verzint geen winkels. Alleen bestaande/geselecteerde
    winkels en de bekende folderwinkels mogen gebruikt worden. Onbekend
@@ -2751,6 +2751,10 @@ function finishVoiceWithStore(item,alt,matchKind,store,misheard){
 function knownVoiceStoreNames(){
  var byKey={};
  visibleStores().forEach(function(x){byKey[normStoreName(x.name)]=x.name});
+ /* v7.75: bekende winkels (52 folders + canonical, o.a. Nettorama
+    die geen folder heeft) altijd bekend, ook als folders nog niet
+    geladen zijn. Expliciet genoemd = selecteren/toevoegen. */
+ Object.keys(CANONICAL_STORES).forEach(function(k){var n=CANONICAL_STORES[k];if(!byKey[normStoreName(n)])byKey[normStoreName(n)]=n});
  (window.__slFolderShopNames||[]).forEach(function(n){var name=isAldiStoreName(n)?'Aldi Nederland':n;if(!byKey[normStoreName(name)])byKey[normStoreName(name)]=name});
  return Object.keys(byKey).map(function(k){return byKey[k]});
 }
@@ -2760,7 +2764,7 @@ function resolveSpokenStore(raw){
  var existing=visibleStores().find(function(x){return normStoreName(x.name)===normStoreName(name)});
  if(existing)return{store:existing};
  var known=knownVoiceStoreNames().find(function(n){return normStoreName(n)===normStoreName(name)});
- if(known)return{store:ensureStoreByName(known,true),known:true};
+ if(known){var _st=ensureStoreByName(known,true);return{store:_st,known:true,added:true,note:_st.name+' toegevoegd aan je winkels ✓'}}
  var best=null,bestDist=99;
  visibleStores().forEach(function(x){var d=productEditDistance(normStoreName(name),normStoreName(x.name));if(d<bestDist){bestDist=d;best=x}});
  return{unknown:true,spoken:name,proposal:best||fallbackVoiceStore()};
@@ -2972,7 +2976,7 @@ function executeVoiceCmd(pq,cand,targetStore){
   if(!tgt){voiceCmdFail('Die winkel ken ik niet. Niets verplaatst.');return}
   if(tgt.id===store.id){voiceCmdFail(item.name+' staat al bij '+tgt.name+'.');return}
   var nm=item.name;
-  if(moveItemToStore(item,store,tgt))voiceCmdDone(nm+' verplaatst naar '+tgt.name);
+  if(moveItemToStore(item,store,tgt))voiceCmdDone((pq.note?pq.note+' ':'')+nm+' verplaatst naar '+tgt.name);
   else voiceCmdFail('Verplaatsen lukte niet. Niets veranderd.');
   return;
  }
@@ -3051,7 +3055,7 @@ function handleVoiceCmd(original,cmd,suppressBubble){
     spokenStore:rs.spoken,proposalStoreName:rs.proposal?rs.proposal.name:'',targetStoreId:rs.proposal?rs.proposal.id:''});
    return;
   }
-  resolveVoiceCmdCands('move',foundM,{spoken:spokenM,targetStoreId:rs.store.id,targetName:rs.store.name});
+  resolveVoiceCmdCands('move',foundM,{spoken:spokenM,targetStoreId:rs.store.id,targetName:rs.store.name,note:rs.note||''});
   return;
  }
  /* delete */
@@ -3085,11 +3089,11 @@ function handleRepeat(pq,original,text){
  var ex=extractSpokenStore(rest),store=null,part=rest;
  if(ex&&ex.rest){part=ex.rest;var rs=resolveSpokenStore(ex.storeName);
   if(rs.unknown){var pm=voiceProductMatch(cleanItem(part,null));askVoiceStoreQuestion(pm.name||cleanItem(part,null),pm.alt,pm.kind,rs.spoken,rs.proposal,false);return}
-  store=rs.store;}
+  store=rs.store;var _repNote=rs.note||'';}
  if(!store)store=findStoreByText(rest);
  var product=cleanItem(part,store);
  if(!plausibleVoiceProduct(product)||/^(uh+|eh+|hm+)\b/i.test(rest)){voiceNotUnderstood(original,pq);return}
- if(store){voicePendingQuestion=null;handleVoice('zet '+product+' bij de '+store.name,{suppressBubble:true});return}
+ if(store){voicePendingQuestion=null;handleVoice('zet '+product+' bij de '+store.name,{suppressBubble:true,storeNote:(typeof _repNote!=='undefined'?_repNote:'')});return}
  var ctxStore=pq.storeId?visibleStores().find(function(x){return x.id===pq.storeId}):null;
  if(ctxStore){voicePendingQuestion=null;handleVoice('zet '+product+' bij de '+ctxStore.name,{suppressBubble:true});return}
  var m2=voiceProductMatch(product);
@@ -3126,7 +3130,9 @@ function answerVoiceCmd(pq,original,text){
   var named2=findStoreByText(text);
   if(!named2){var kn=knownVoiceStoreNames().find(function(n){return normalizeProductKey(text).indexOf(normalizeProductKey(n))>=0});if(kn)named2=ensureStoreByName(kn,true)}
   if(named2){executeVoiceCmd(pq,candById(pq.itemId,pq.storeId),named2);return}
-  if(/^(ja|jawel|yes|klopt|goed|doe maar)\b/.test(text)){executeVoiceCmd(pq,candById(pq.itemId,pq.storeId));return}
+  if(/^(ja|jawel|yes|klopt|goed|doe maar)\b/.test(text)){
+   if(pq.spokenStore){var _eigen=ensureStoreByName(pq.spokenStore,true);pq.note=_eigen.name+' toegevoegd aan je winkels ✓';executeVoiceCmd(pq,candById(pq.itemId,pq.storeId),_eigen);return}
+   executeVoiceCmd(pq,candById(pq.itemId,pq.storeId));return}
   addVoiceBubble('app',voiceQuestionText(pq),false,'question');setMuseState('question');return;
  }
  if(pq.q==='choice'){
@@ -3140,10 +3146,34 @@ function answerVoiceCmd(pq,original,text){
  addVoiceBubble('app',voiceQuestionText(pq),false,'question');setMuseState('question');
 }
 
+/* v7.75 pauze: "wacht even/momentje/even denken" = kort
+   "Oké, ik wacht", stil blijven luisteren, niet doorvragen,
+   niet afsluiten bij stilte. "Ga verder/ik ben er weer" of
+   een nieuwe zin hervat. */
+var voicePaused=false,glPaused=false;
+function voicePauseMatch(text){return /^\s*(wacht\s+even|wacht\s+momentje|momentje|even\s+denken|ik\s+denk\s+even|wacht\s+maar\s+even)\b/i.test(String(text||''))}
+function voiceResumeMatch(text){return /^\s*(ga\s+verder|we\s+gaan\s+verder|ik\s+ben\s+er\s+weer|verder\s+maar|verder)\b[\s.!?]*$/i.test(String(text||'').trim())}
 function handleVoice(raw,opts){
  opts=opts||{};
  const original=String(raw||'').trim();const text=original.toLowerCase();if(!text)return;
- if(voiceStopWord(text)){addVoiceBubble('user',original);cancelMicPendingSentence();voicePendingQuestion=null;voiceCapturing=false;glStopToWake('cmd');return}
+ if(voiceStopWord(text)){addVoiceBubble('user',original);cancelMicPendingSentence();voicePendingQuestion=null;voiceCapturing=false;voicePaused=false;glStopToWake('cmd');return}
+ if(voicePauseMatch(text)){
+  addVoiceBubble('user',original);voicePaused=true;micCommandDeadline=0;voiceCapturing=false;
+  addVoiceBubble('app','Oké, ik wacht.');setMuseState('idle');
+  setVoiceChatStatus('Ik wacht stil… zeg ga verder als je klaar bent',true);
+  try{glZegTekst('Oké, ik wacht.')}catch(e){}
+  if(isListening&&!micRecognitionActive&&!micPausedForAudio)scheduleMicRestart(400);
+  return;
+ }
+ if(voicePaused&&voiceResumeMatch(text)){
+  addVoiceBubble('user',original);voicePaused=false;
+  addVoiceBubble('app','Oké, ik luister.');setMuseState('idle');
+  setVoiceChatStatus(voicePendingQuestion?voiceQuestionText(voicePendingQuestion):'Ik wacht op een commando',true);
+  try{glZegTekst('Oké, ik luister.')}catch(e){}
+  if(voicePendingQuestion){voiceCapturing=true;micCommandDeadline=Date.now()+45000}
+  return;
+ }
+ if(voicePaused)voicePaused=false; /* nieuwe zin hervat vanzelf */
  if(/^\s*(nee[\s,.:;-]*)?(intypen|typen|typ)\b/.test(text)){addVoiceBubble('user',original);var _tpq=voicePendingQuestion;showVoiceTypeRow(_tpq?_tpq.item:'',(_tpq?visibleStores().find(function(x){return x.id===_tpq.storeId}):null)||fallbackVoiceStore());return}
  if(voicePendingQuestion&&voicePendingQuestion.kind==='incomplete'&&!isNewVoiceCommand(text)){
   var _ipq=voicePendingQuestion;
@@ -3190,14 +3220,16 @@ function handleVoice(raw,opts){
   if(_pq.kind==='store'){
    if(/^(nee|neen|nope|niet)\b/.test(text)){if(voiceNeeCorrection(original))return;voiceNeeWait(_pq);return}
    var _named=findStoreByText(text);
-   if(!_named){var _kn=knownVoiceStoreNames().find(function(n){return normalizeProductKey(text).indexOf(normalizeProductKey(n))>=0});if(_kn)_named=ensureStoreByName(_kn,true)}
-   if(_named){voicePendingQuestion=null;finishVoiceWithStore(_pq.item,_pq.altItem,_pq.matchKind,_named,_pq.misheard);return}
-   if(/^(ja|jawel|yes|klopt|goed|doe maar)\b/.test(text)&&_pst){voicePendingQuestion=null;finishVoiceWithStore(_pq.item,_pq.altItem,_pq.matchKind,_pst,_pq.misheard);return}
+   if(!_named){var _kn=knownVoiceStoreNames().find(function(n){return normalizeProductKey(text).indexOf(normalizeProductKey(n))>=0});if(_kn){var _wasThere=visibleStores().some(function(x){return normStoreName(x.name)===normStoreName(_kn)});_named=ensureStoreByName(_kn,true);if(!_wasThere)_named._slAddedNote=_named.name+' toegevoegd aan je winkels ✓'}}
+   if(_named){voicePendingQuestion=null;finishVoiceWithStore(_pq.item,_pq.altItem,_pq.matchKind,_named,_pq.misheard,_named._slAddedNote||'');return}
+   if(/^(ja|jawel|yes|klopt|goed|doe maar)\b/.test(text)){
+    if(_pq.spokenStore){var _eigen2=ensureStoreByName(_pq.spokenStore,true);voicePendingQuestion=null;finishVoiceWithStore(_pq.item,_pq.altItem,_pq.matchKind,_eigen2,_pq.misheard,_eigen2.name+' toegevoegd aan je winkels ✓');return}
+    if(_pst){voicePendingQuestion=null;finishVoiceWithStore(_pq.item,_pq.altItem,_pq.matchKind,_pst,_pq.misheard);return}}
    addVoiceBubble('app',voiceQuestionText(_pq),false,'question');setMuseState('question');return;
   }
   if(_pq.kind==='choice'){
    var _altKey=normalizeProductKey(_pq.altItem),_firstKey=normalizeProductKey(_pq.item),_ansKey=normalizeProductKey(text);
-   if(_altKey&&_ansKey.indexOf(_altKey)>=0&&_ansKey.indexOf(_firstKey)<0){voicePendingQuestion=null;if(_pst)addVoiceSuccess(_pq.altItem,_pst);return}
+   if(_altKey&&_ansKey.indexOf(_altKey)>=0&&_ansKey.indexOf(_firstKey)<0){voicePendingQuestion=null;if(_pst)addVoiceSuccess(_pq.altItem,_pst,_pq.note||'');return}
    if(/^(ja|jawel|yes|klopt|goed|doe maar)\b/.test(text)||(_firstKey&&_ansKey.indexOf(_firstKey)>=0)){voicePendingQuestion=null;if(_pst)addVoiceSuccess(_pq.item,_pst);return}
    if(/^(nee|neen|nope|niet)\b/.test(text)){if(voiceNeeCorrection(original))return;voiceNeeWait(_pq);return}
    addVoiceBubble('app',voiceQuestionText(_pq),false,'question');setMuseState('question');return;
@@ -3205,7 +3237,7 @@ function handleVoice(raw,opts){
   if(/^(nee|neen|nope|niet)\b/.test(text)){voicePendingQuestion=null;voiceCapturing=false;micCommandDeadline=0;if(voiceNeeCorrection(original))return;askRepeat('Oké, niets gedaan. Wat bedoelde je dan? Herhaal het nog eens.',_pq);return}
   var _itemKey=normalizeProductKey(_pq.item),_textKey=normalizeProductKey(text);
   if(/^(ja|jawel|yes|klopt|goed|doe maar)\b/.test(text)||(_itemKey&&_textKey.indexOf(_itemKey)>=0)){
-   voicePendingQuestion=null;if(_pst){addVoiceSuccess(_pq.item,_pst);return}
+   voicePendingQuestion=null;if(_pst){addVoiceSuccess(_pq.item,_pst,_pq.note||'');return}
   }
   addVoiceBubble('app',voiceQuestionText(_pq),false,'question');setMuseState('question');return;
  }
@@ -3225,8 +3257,8 @@ function handleVoice(raw,opts){
  const cmdText=text.slice(idx+_tm.length).trim();
  startVoiceCapture();if(!opts.suppressBubble)addVoiceBubble('user',shown);
  let st=null;let cmdForItem=cmdText;let unknownStore=null;
- const ex=extractSpokenStore(cmdText);
- if(ex&&ex.rest){cmdForItem=ex.rest;const _rs=resolveSpokenStore(ex.storeName);if(_rs.store)st=_rs.store;else unknownStore=_rs}
+ const ex=extractSpokenStore(cmdText);let _storeNote=opts.storeNote||'';
+ if(ex&&ex.rest){cmdForItem=ex.rest;const _rs=resolveSpokenStore(ex.storeName);if(_rs.store){st=_rs.store;if(_rs.note)_storeNote=_rs.note}else unknownStore=_rs}
  if(!st&&!unknownStore)st=findStoreByText(cmdText);
  if(!cmdText){askIncomplete('zet','');return}
  const spokenItem=cleanItem(cmdForItem,st);
@@ -3256,9 +3288,9 @@ function handleVoice(raw,opts){
   voiceNotUnderstood(original,{storeId:st?st.id:''});
   return;
  }
- finishVoiceWithStore(item,_match.alt,_match.kind,st,_misheardList);
+ finishVoiceWithStore(item,_match.alt,_match.kind,st,_misheardList,_storeNote);
 }
-window.__slVoice={handle:handleVoice,cmd:voiceCmdMatch,anyCommand:voiceAnyCommand,findItems:findVoiceItems,layout:function(){return slLayout},wishes:slWishes,muisje:muisjeMatch,match:voiceProductMatch,resolveStore:resolveSpokenStore,pending:function(){return voicePendingQuestion},sentenceComplete:voiceSentenceComplete,combineIncomplete:combineIncomplete,stores:function(){return stores},listening:function(){return isListening},setListening:function(v){isListening=!!v;voiceChatClosed=!v}};
+window.__slVoice={handle:handleVoice,cmd:voiceCmdMatch,anyCommand:voiceAnyCommand,findItems:findVoiceItems,layout:function(){return slLayout},wishes:slWishes,muisje:muisjeMatch,match:voiceProductMatch,resolveStore:resolveSpokenStore,pending:function(){return voicePendingQuestion},paused:function(){return voicePaused||glPaused},pauseMatch:voicePauseMatch,resumeMatch:voiceResumeMatch,sentenceComplete:voiceSentenceComplete,combineIncomplete:combineIncomplete,stores:function(){return stores},listening:function(){return isListening},setListening:function(v){isListening=!!v;voiceChatClosed=!v}};
 var micRestartTimer=null,micInterim='',micLastHandled='',micLastAt=0,micStartedOnce=false;
 var micWatchdogTimer=null,micLastActivity=0;
 function micActivity(){micLastActivity=Date.now()}
@@ -3269,7 +3301,7 @@ function startMicWatchdog(){clearInterval(micWatchdogTimer);micActivity();
   var now=Date.now();
   /* Opdracht vervalt na 45s zonder gebruikersactiviteit: duidelijk
      terug naar wachten op "zet", niet eindeloos "Ik typ mee…". */
-  if(micCommandRunning()&&micCommandDeadline&&now>micCommandDeadline&&!audioPlaying){
+  if(!voicePaused&&micCommandRunning()&&micCommandDeadline&&now>micCommandDeadline&&!audioPlaying){
    micCommandDeadline=0;micQuestionAt=0;
    endVoiceCapture();
    if(!micRecognitionActive&&!micRestartPending&&!micAutoOffPending&&micFastRestartAllowed())scheduleMicRestart(micStayOnActive()?1000:600);
@@ -3296,7 +3328,7 @@ function startMicWatchdog(){clearInterval(micWatchdogTimer);micActivity();
  },500)}
 function stopMicWatchdog(){clearInterval(micWatchdogTimer)}
 function isIOSDevice(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
-function stopMic(){try{glStopWake()}catch(e){}try{glStopLive()}catch(e){}try{cancelInterimExecute()}catch(e){}var wasListening=isListening;micStopRequested=true;isListening=false;voicePendingQuestion=null;cancelMicPendingSentence();micSharpUntil=0;micSessionGen++;micAutoOffPending=false;micRecognitionActive=false;micRestartPending=false;micQuestionAt=0;micCommandDeadline=0;voiceCapturing=false;micInterim='';hideVoiceTypeRow();micPausedForAudio=false;stopMicWatchdog();stopFeedbackAudio();clearVoiceInterim();clearTimeout(micRestartTimer);micRestartTimer=null;closeVoiceChat();setVoiceChatStatus('Spraak uit',false);document.getElementById('micBtn').classList.remove('listening');var _vmb=document.getElementById('voiceMicBtn');if(_vmb)_vmb.classList.remove('listening');try{if(recognition)recognition.stop()}catch(e){}if(wasListening)showToast('Microfoon uit');setTimeout(function(){try{glHomeWakeCheck()}catch(e){}},400)}
+function stopMic(){try{glStopWake()}catch(e){}try{glStopLive()}catch(e){}try{cancelInterimExecute()}catch(e){}var wasListening=isListening;micStopRequested=true;isListening=false;voicePendingQuestion=null;cancelMicPendingSentence();micSharpUntil=0;micSessionGen++;micAutoOffPending=false;micRecognitionActive=false;micRestartPending=false;micQuestionAt=0;micCommandDeadline=0;voiceCapturing=false;voicePaused=false;glPaused=false;micInterim='';hideVoiceTypeRow();micPausedForAudio=false;stopMicWatchdog();stopFeedbackAudio();clearVoiceInterim();clearTimeout(micRestartTimer);micRestartTimer=null;closeVoiceChat();setVoiceChatStatus('Spraak uit',false);document.getElementById('micBtn').classList.remove('listening');var _vmb=document.getElementById('voiceMicBtn');if(_vmb)_vmb.classList.remove('listening');try{if(recognition)recognition.stop()}catch(e){}if(wasListening)showToast('Microfoon uit');setTimeout(function(){try{glHomeWakeCheck()}catch(e){}},400)}
 var micInterimTimer=null,micInterimStable='';
 function micNorm(t){return String(t||'').toLowerCase().replace(/[^a-z0-9à-ÿ ]/g,' ').replace(/\s+/g,' ').trim()}
 function handleVoiceOnce(t){var now=Date.now();var n=micNorm(t);if(n&&n===micNorm(micLastHandled)&&now-micLastAt<6000&&!(voicePendingQuestion&&voicePendingQuestion.kind==='repeat'))return;micLastHandled=t;micLastAt=now;handleVoice(t)}
@@ -3400,18 +3432,20 @@ function glLeesStand(){try{var m=localStorage.getItem(GL_LS_MODE_KEUZE);return m
 function glBewaarStand(m){try{localStorage.setItem(GL_LS_MODE_KEUZE,m);localStorage.removeItem(GL_LS_MODE)}catch(e){}}function glToonStandUI(mode){var bc=document.getElementById('glModeCmd'),bl=document.getElementById('glModeLive'),note=document.getElementById('glNote');if(bc)bc.classList.toggle('gl-aan',mode==='cmd');if(bl)bl.classList.toggle('gl-aan',mode==='live');if(note)note.textContent=mode==='live'?'Gemini praat live met je. Tik op de microfoon om te stoppen.':'Commando\'s: zet · verwijder · verplaats · verander'}var glMode=glLeesStand(),glActive=false,glWs=null,glStream=null,glActx=null,glProc=null,glSource=null;
 var glPlayCtx=null,glPlayNext=0,glPlayingUntil=0,glSetupKlaar=false,glPoging=0,glGreeted=false;
 var glInTekst='',glOutTekst='',glToolGebruikt=false,glLaatste=0,glStilTimer=null,glStopBezig=false;
-var glMuisjeBezig=false,glOnderdrukGemini=false; /* v7.70: muisje onderschept in live, Gemini zwijgt */
+var glMuisjeBezig=false,glOnderdrukGemini=false,glPendingWinkel=null; /* v7.75 onbekende winkel ja/nee */ /* v7.70: muisje onderschept in live, Gemini zwijgt */
 var GL_LS_KEY='zwevende_muis_web_gemini_key',GL_LS_TS='zwevende_muis_web_gemini_key_ts';
 var GL_MODELLEN=['models/gemini-4-live','models/gemini-3.8-live'];
 function glKey(){try{return (localStorage.getItem(GL_LS_KEY)||'').trim()}catch(e){return ''}}
 function glDeelcode(){var c='';try{c=String(shareCode||'')}catch(e){}if(!c&&window.AndroidSync&&AndroidSync.getCode){try{c=AndroidSync.getCode()||''}catch(e){}}return String(c||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase()}
 function glInstruction(){
  var winkels=visibleStores().map(function(s){return s.name}).join(', ')||'(nog geen winkels)';
- return 'Je bent Muis, een vrolijke, warme, spontane assistente in deze Shopping List. Spreek alleen Nederlands, kort en natuurlijk, 1 tot 2 zinnen. '+
+ return 'Je bent Muis, een warme assistente in deze Shopping List. Spreek alleen Nederlands, kort en natuurlijk, 1 tot 2 zinnen. '+
+ (glPersoonlijk()?'Persoonlijkheid op dit toestel: warm en speels, plagen mag beide kanten op, maar geen flauwe standaardgrapjes. Compliment alleen als het echt verdiend is. ':'Houd het netjes en beperkt: vriendelijk en behulpzaam, niet te persoonlijk of uitbundig en niet plagen. Geen flauwe standaardgrapjes, compliment alleen als het echt verdiend is. ')+
  'Praat gewoon één-op-één: De gebruiker hoeft geen vaste commando\'s te gebruiken. Versta je het niet of twijfel je, vraag dan door, bijvoorbeeld: Wat bedoelde je dan? Herhaal het nog eens. Verzin niets en beweer nooit dat iets gedaan is voordat het functieresultaat terug is. '+
- 'Bestaande winkels: '+winkels+'. Verzin nooit een nieuwe winkel; is de winkel onduidelijk of onbekend, vraag welke van de bestaande winkels hij bedoelt. Aldi betekent Aldi Nederland. '+
+ 'Winkels op het hoofdscherm: '+winkels+'. Noemt de gebruiker expliciet een bekende winkel die daar nog niet staat, bijvoorbeeld Nettorama, gebruik dan gewoon de functie: de app voegt die winkel zelf toe aan de winkels. Verzin zelf nooit een winkel. Is een winkel echt onbekend, dan vraagt de app of hij als eigen winkel aangemaakt moet worden; wacht het ja of nee van de gebruiker af. Aldi betekent Aldi Nederland. '+
  'Gebruik de functies voor alles op de lijst: toevoegen, verwijderen, verplaatsen, naam veranderen, lijst voorlezen en scherm openen. Bevestig daarna alleen kort met het resultaat, bijvoorbeeld: Gedaan, melk en gehakt staan bij de Vomar. Mislukt het, zeg dat eerlijk. '+
  'Zegt de gebruiker nee op je voorstel, doe dan niets en vraag: Wat bedoelde je dan? Herhaal het nog eens. '+
+ 'Stilte betekent dat de gebruiker nadenkt: vraag dan niet of je verder kunt helpen en herhaal niets, wacht gewoon stil. Zegt hij wacht even, momentje of even denken, zeg dan alleen kort: Oké, ik wacht. Daarna stil blijven tot hij ga verder zegt of een nieuwe zin begint. '+
  (glPersoonlijk()?'Begint de gebruiker met het woord muisje (of mutsje), dan onderschept de app dat zelf als privé-wens aan Muse over de app. Zeg dan helemaal niets, voer niets uit en roep geen functie aan; de app handelt het af en daarna praten jullie live verder. ':'')+
  'Zegt de gebruiker stop, zeg dan kort: Gestopt, tot zo. Gebruik geen naam, behalve de naam die in de begroeting wordt opgegeven; neem nooit aan dat de gebruiker Robert heet.';
 }
@@ -3471,13 +3505,14 @@ function glActie(naam,args){
    var match=voiceProductMatch(product);
    if(match.kind==='ambiguous'&&match.alt)return'Twijfel: bedoelde je '+match.name+' of '+match.alt+'? Vraag dat aan de gebruiker. Niets toegevoegd.';
    var rs=resolveSpokenStore(winkel);
-   if(rs.unknown)return'Winkel "'+(rs.spoken||winkel)+'" ken ik niet en ik verzin geen nieuwe. Vraag welke bestaande winkel: '+visibleStores().map(function(s){return s.name}).join(', ')+'. Niets toegevoegd.';
+   if(rs.unknown&&!args._bevestigd){glPendingWinkel={actie:'zet_op_lijst',args:{product:product,winkel:rs.spoken||winkel}};return'Vraag exact: Winkel "'+(rs.spoken||winkel)+'" bestaat niet in de lijst. Zal ik hem als eigen winkel aanmaken? Wacht op ja of nee en roep geen functie aan.'}
+   if(rs.unknown){var _eigen3=ensureStoreByName(rs.spoken||winkel,true);rs={store:_eigen3,note:_eigen3.name+' toegevoegd aan je winkels ✓'}}
    var itemName=match.name||(product.charAt(0).toUpperCase()+product.slice(1));
    if(!addItem(rs.store.id,itemName,'',true))return'Toevoegen lukte niet. Niets bevestigd.';
    var ok=(rs.store.items||[]).some(function(it){return !it.deleted&&normalizeProductKey(it.name)===normalizeProductKey(itemName)});
    if(!ok)return'Toevoegen is niet bevestigd op de lijst.';
-   addVoiceBubble('app','Gedaan ✓ '+itemName+' → '+rs.store.name,false,'success');museRelax(3000);
-   return'Gedaan ✓ '+itemName+' → '+rs.store.name;
+   addVoiceBubble('app','Gedaan ✓ '+(rs.note?rs.note+' ':'')+itemName+' → '+rs.store.name,false,'success');museRelax(3000);
+   return'Gedaan ✓ '+(rs.note?rs.note+' ':'')+itemName+' → '+rs.store.name;
   }
   if(naam==='verwijder_van_lijst'){
    var v=glVindEen(String(args.product||''),args.winkel);if(v.fout)return v.fout;
@@ -3489,14 +3524,15 @@ function glActie(naam,args){
   if(naam==='verplaats_product'){
    var mv=glVindEen(String(args.product||''),args.van_winkel);if(mv.fout)return mv.fout;
    var rt=resolveSpokenStore(String(args.naar_winkel||''));
-   if(rt.unknown)return'Winkel "'+(rt.spoken||args.naar_winkel)+'" ken ik niet en ik verzin geen nieuwe. Vraag welke bestaande winkel. Niets verplaatst.';
+   if(rt.unknown&&!args._bevestigd){glPendingWinkel={actie:'verplaats_product',args:{product:String(args.product||''),naar_winkel:rt.spoken||String(args.naar_winkel||''),van_winkel:args.van_winkel}};return'Vraag exact: Winkel "'+(rt.spoken||args.naar_winkel)+'" bestaat niet in de lijst. Zal ik hem als eigen winkel aanmaken? Wacht op ja of nee en roep geen functie aan.'}
+   if(rt.unknown){var _eigen4=ensureStoreByName(rt.spoken||String(args.naar_winkel||''),true);rt={store:_eigen4,note:_eigen4.name+' toegevoegd aan je winkels ✓'}}
    if(rt.store.id===mv.cand.store.id)return mv.cand.item.name+' staat al bij '+rt.store.name+'.';
    var nm=mv.cand.item.name;
    if(!moveItemToStore(mv.cand.item,mv.cand.store,rt.store))return'Verplaatsen lukte niet. Niets veranderd.';
    var ok2=(rt.store.items||[]).some(function(it){return !it.deleted&&normalizeProductKey(it.name)===normalizeProductKey(nm)});
    if(!ok2)return'Verplaatsen is niet bevestigd op de lijst.';
-   addVoiceBubble('app','Gedaan ✓ '+nm+' verplaatst naar '+rt.store.name,false,'success');museRelax(3000);
-   return'Gedaan ✓ '+nm+' verplaatst naar '+rt.store.name;
+   addVoiceBubble('app','Gedaan ✓ '+(rt.note?rt.note+' ':'')+nm+' verplaatst naar '+rt.store.name,false,'success');museRelax(3000);
+   return'Gedaan ✓ '+(rt.note?rt.note+' ':'')+nm+' verplaatst naar '+rt.store.name;
   }
   if(naam==='verander_naam'){
    var rn=glVindEen(String(args.product||''),args.winkel);if(rn.fout)return rn.fout;
@@ -3529,6 +3565,7 @@ function glActie(naam,args){
   return'Die actie ken ik niet. Niets veranderd.';
  }catch(e){return'Actie lukte niet ('+(e&&e.message?e.message:e)+'). Niets bevestigd.'}
 }
+window.__slLive={actie:glActie,verwerk:glVerwerkBericht,instruction:glInstruction,pendingWinkel:function(){return glPendingWinkel}};
 function glVerwerkBericht(msg){
  if(msg.setupComplete||msg.setup_complete){
   glSetupKlaar=true;glLaatste=Date.now();setVoiceChatStatus('Praat maar, ik luister',true);setMuseState('relax');
@@ -3550,6 +3587,8 @@ function glVerwerkBericht(msg){
   /* v7.70: muisje-zin (of ja/nee-antwoord erop) onderscheppen vóór
      Gemini antwoordt: zijn geluid/tekst/tool wordt onderdrukt. */
   if(glMuisjeBezig||muisjeMatch(glInTekst.trim())||glNaamVeranderMatch(glInTekst.trim())!==null)glOnderdrukGemini=true;
+  if(glPendingWinkel&&/^\s*(ja|jawel|yes|klopt|goed|doe maar|nee|neen|nope|niet)\b/i.test(glInTekst.trim()))glOnderdrukGemini=true;
+  if(voicePauseMatch(glInTekst.trim())||(glPaused&&voiceResumeMatch(glInTekst.trim())))glOnderdrukGemini=true;
   if(!glOnderdrukGemini&&/\bstop\b/i.test(glInTekst)&&glInTekst.trim().split(/\s+/).length<=3){glInTekst='';glStopToWake('live');return}
  }
  if(sc.outputTranscription&&sc.outputTranscription.text&&!glOnderdrukGemini){glOutTekst+=sc.outputTranscription.text;glLaatste=Date.now()}
@@ -3557,6 +3596,21 @@ function glVerwerkBericht(msg){
  if(!glOnderdrukGemini)parts.forEach(function(p){if(p.inlineData&&p.inlineData.data)glSpeelPcm(p.inlineData.data);if(p.text&&!glOutTekst)glOutTekst=p.text});
  if(sc.turnComplete){
   var gehoord=glInTekst.trim(),antwoord=glOutTekst.trim();glInTekst='';glOutTekst='';
+  if(gehoord&&voicePauseMatch(gehoord)){
+   glOnderdrukGemini=false;glToolGebruikt=false;glPaused=true;glLaatste=Date.now();
+   addVoiceBubble('user',gehoord);addVoiceBubble('app','Oké, ik wacht.');
+   setMuseState('idle');setVoiceChatStatus('Ik wacht stil… zeg ga verder als je klaar bent',true);
+   try{glZegTekst('Oké, ik wacht.',true)}catch(e){}
+   return;
+  }
+  if(gehoord&&glPaused&&voiceResumeMatch(gehoord)){
+   glOnderdrukGemini=false;glToolGebruikt=false;glPaused=false;glLaatste=Date.now();
+   addVoiceBubble('user',gehoord);addVoiceBubble('app','Oké, ik luister.');
+   setMuseState('relax');setVoiceChatStatus('Praat maar, ik luister',true);
+   try{glZegTekst('Oké, ik luister.',true)}catch(e){}
+   return;
+  }
+  if(gehoord&&glPaused)glPaused=false; /* nieuwe zin hervat */
   if(gehoord&&(glMuisjeBezig||muisjeMatch(gehoord)||glNaamVeranderMatch(gehoord)!==null)){
    /* v7.70: muisje natuurlijk in Praat live. Layout direct of
       wens versleuteld naar Muse (ja/nee via volgende live-zin),
@@ -3569,6 +3623,21 @@ function glVerwerkBericht(msg){
     if(glMuisjeBezig)setVoiceChatStatus(voiceQuestionText(pq),true);
     else{setVoiceChatStatus('Praat maar, ik luister',true);addVoiceBubble('app','We praten weer live verder.')}
    }
+   return;
+  }
+  if(gehoord&&glPendingWinkel&&/^\s*(ja|jawel|yes|klopt|goed|doe maar|nee|neen|nope|niet)\b/i.test(gehoord)){
+   glOnderdrukGemini=false;glToolGebruikt=false;glLaatste=Date.now();
+   addVoiceBubble('user',gehoord);
+   var _pw=glPendingWinkel;glPendingWinkel=null;
+   if(/^\s*(nee|neen|nope|niet)\b/i.test(gehoord)){
+    addVoiceBubble('app','Oké, niets gedaan. Wat bedoelde je dan? Herhaal het nog eens.');
+    glClientTekst('Zeg exact dit en niets anders: Oké, niets gedaan. Wat bedoelde je dan? Herhaal het nog eens.');
+   }else{
+    var _args=Object.assign({},_pw.args,{_bevestigd:true});
+    var _res=glActie(_pw.actie,_args);
+    glClientTekst('Zeg exact dit en niets anders: '+_res);
+   }
+   if(glActive)setVoiceChatStatus('Praat maar, ik luister',true);
    return;
   }
   glOnderdrukGemini=false;
@@ -3639,7 +3708,7 @@ function glStartLive(){
   glProc.onaudioprocess=function(e){glStuurAudio(e.inputBuffer.getChannelData(0),glActx.sampleRate)};
   glSource.connect(glProc);glProc.connect(glActx.destination);
   glLaatste=Date.now();
-  glStilTimer=setInterval(function(){if(glActive&&glSetupKlaar&&Date.now()-glLaatste>90000)glStopToWake('live')},1000);
+  glStilTimer=setInterval(function(){if(glPaused){glLaatste=Date.now();return}if(glActive&&glSetupKlaar&&Date.now()-glLaatste>90000)glStopToWake('live')},1000);
   glVerbind();
  })
  .catch(function(){glStopLive();addVoiceBubble('app','Microfoon geweigerd. Sta microfoon toe in de browser. De commando\'s werken wel.');setVoiceChatStatus('Microfoon geweigerd',false)});
@@ -3792,11 +3861,11 @@ function glNaamRijToon(){
  var klaar=false;try{klaar=localStorage.getItem(GL_LS_NAME_DONE)==='1'}catch(e){}
  if(rij)rij.style.display=(glNaam()||klaar)?'none':'';
 }
-function glZegTekst(tekst){
+function glZegTekst(tekst,force){
  /* Begroeting-test hardop, tenzij Gemini live al praat: dan
     alleen zichtbaar, niet erdoorheen praten. Echo wordt
     weggefilterd zodat eigen stem geen commando wordt. */
- if(glActive)return false;
+ if(glActive&&!force)return false;
  try{
   if(!('speechSynthesis' in window)||!window.SpeechSynthesisUtterance)return false;
   unlockAudio();pickVoice();noteMicEcho(tekst);
