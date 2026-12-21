@@ -121,7 +121,7 @@ body{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(16px 
 /* v7.36: suggesties na verplaatsen, zelfde stijl */
 .suggest-actions{display:flex;flex-direction:column;gap:8px;width:100%}
 .suggest-actions button{width:100%;color:#fff;border:none;border-radius:999px;padding:13px 6px;font-weight:800;cursor:pointer;font-size:1rem}
-.suggest-yes,.suggest-no{background:#2563eb}.suggest-other{background:#1e40af;box-shadow:inset 0 0 0 1px #38bdf8}.suggest-done{background:#334155}
+.suggest-yes,.suggest-no{background:#2563eb}.suggest-other{background:#1e40af;box-shadow:inset 0 0 0 1px #38bdf8}.suggest-delete{background:#dc2626}.suggest-done{background:#334155}
 .suggest-actions button:disabled{opacity:.45;cursor:default}
 /* v7.37: groep beheren in verplaatsvenster + lang indrukken in Top 1000 */
 .group-manage-label{color:#93c5fd;font-size:.9rem;font-weight:800}
@@ -432,7 +432,7 @@ button:active{transform:scale(.96)}
 <div id="allItemsList" class="items-list"></div>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.41 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.42 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
@@ -488,7 +488,7 @@ button:active{transform:scale(.96)}
 <div id="suggestNow" class="review-suggestion"></div>
 <div id="suggestProposal" class="review-suggestion"></div>
 </div>
-<div class="suggest-actions"><button id="suggestYes" class="suggest-yes" type="button">Ja, verplaatsen</button><button id="suggestNo" class="suggest-no" type="button">Nee, laten staan</button><button id="suggestOther" class="suggest-other" type="button">Andere groep kiezen</button><button id="suggestDone" class="suggest-done" type="button">Klaar, terug naar lijst</button></div>
+<div class="suggest-actions"><button id="suggestYes" class="suggest-yes" type="button">Ja, verplaatsen</button><button id="suggestNo" class="suggest-no" type="button">Nee, laten staan</button><button id="suggestOther" class="suggest-other" type="button">Andere groep kiezen</button><button id="suggestDelete" class="suggest-delete" type="button">🗑 Verwijderen uit Top 1000</button><button id="suggestDone" class="suggest-done" type="button">Klaar, terug naar lijst</button></div>
 </div>
 </div></div>
 <div id="storeModal" class="modal-backdrop"><div class="modal">
@@ -1775,7 +1775,7 @@ function renderSuggestion(){
  const confirmEl=document.getElementById('suggestConfirm'),prog=document.getElementById('suggestProgress'),
  art=document.getElementById('suggestArticle'),now=document.getElementById('suggestNow'),
  prop=document.getElementById('suggestProposal'),yes=document.getElementById('suggestYes'),
- no=document.getElementById('suggestNo'),other=document.getElementById('suggestOther'),done=document.getElementById('suggestDone');
+ no=document.getElementById('suggestNo'),other=document.getElementById('suggestOther'),del=document.getElementById('suggestDelete'),done=document.getElementById('suggestDone');
  if(!art)return;
  if(confirmEl)confirmEl.textContent=suggestFlow.confirm;
  const item=suggestFlow.queue[suggestFlow.index];
@@ -1783,11 +1783,11 @@ function renderSuggestion(){
   if(prog)prog.textContent='';
   art.textContent='Alles nagekeken ✓';
   if(now)now.textContent='';if(prop)prop.textContent='';
-  if(yes)yes.disabled=true;if(no)no.disabled=true;if(other)other.disabled=true;
+  if(yes)yes.disabled=true;if(no)no.disabled=true;if(other)other.disabled=true;if(del)del.disabled=true;
   if(done)done.textContent=suggestFlow.returnToPrediction?'Terug naar toevoegen':'Terug naar lijst';
   return;
  }
- if(yes)yes.disabled=false;if(no)no.disabled=false;if(other)other.disabled=false;
+ if(yes)yes.disabled=false;if(no)no.disabled=false;if(other)other.disabled=false;if(del)del.disabled=false;
  if(done)done.textContent=suggestFlow.returnToPrediction?'Klaar, terug naar toevoegen':'Klaar, terug naar lijst';
  if(prog)prog.textContent='Suggestie '+(suggestFlow.index+1)+' van '+suggestFlow.queue.length;
  art.textContent=item.name;
@@ -1811,6 +1811,16 @@ function suggestionAnswer(yes){
  const item=suggestFlow.queue[suggestFlow.index];if(!item)return;
  if(yes)applyGroupChoice(item.name,item.proposal);
  markSuggestionSeen(item.name);
+ suggestFlow.index++;renderSuggestion();
+}
+/* v7.42: suggestie-product direct verwijderen uit Top 1000 */
+function suggestionDelete(){
+ const item=suggestFlow.queue[suggestFlow.index];if(!item)return;
+ const c=String(item.name||'').trim();if(!c)return;
+ catalogOverrides[c.toLowerCase()]={name:c,hidden:true,updatedAt:Date.now()};
+ suggestionSeen[groupKey(c)]=Date.now();
+ saveState();refreshCatalogInfo();
+ suggestFlow.confirm=c+' verwijderd ✓';
  suggestFlow.index++;renderSuggestion();
 }
 function showTop1000(open){const form=document.getElementById('addItemForm'),panel=document.getElementById('top1000Panel'),review=document.getElementById('groupReviewPanel'),order=document.getElementById('shopOrderPanel'),move=document.getElementById('moveArticlePanel'),suggest=document.getElementById('suggestPanel');if(review)review.classList.remove('open');if(order)order.classList.remove('open');if(move)move.classList.remove('open');if(suggest)suggest.classList.remove('open');if(form)form.classList.toggle('hidden',!!open);if(panel)panel.classList.toggle('open',!!open);if(open)renderTop1000List()}
@@ -2309,6 +2319,7 @@ document.getElementById('moveDeleteProductBtn').addEventListener('click',deleteA
 document.getElementById('suggestYes').addEventListener('click',()=>suggestionAnswer(true));
 document.getElementById('suggestNo').addEventListener('click',()=>suggestionAnswer(false));
 document.getElementById('suggestOther').addEventListener('click',()=>suggestOtherGroup());
+document.getElementById('suggestDelete').addEventListener('click',()=>suggestionDelete());
 document.getElementById('suggestDone').addEventListener('click',()=>closeSuggestions());
 document.getElementById('groupReviewYes').addEventListener('click',()=>groupReviewAnswer(true));document.getElementById('groupReviewNo').addEventListener('click',()=>groupReviewAnswer(false));document.getElementById('groupReviewCancel').addEventListener('click',()=>closeGroupReview());
 document.getElementById('cancelAddItemModal').addEventListener('click',()=>modal.classList.remove('open'));
@@ -2507,7 +2518,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=102',{updateViaCache:'none'}).catch(function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=103',{updateViaCache:'none'}).catch(function(){})})}
 (function(){var standalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
 var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 if(isIOS&&!standalone){var h=document.getElementById('installHint');if(h)h.style.display='block'}})();
