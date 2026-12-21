@@ -538,7 +538,7 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
 <div class="bottom-spacer" aria-hidden="true"></div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.60 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.61 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
@@ -2623,6 +2623,15 @@ function voiceQuestionText(pq){
  var st=visibleStores().find(function(x){return x.id===pq.storeId});
  if(pq.kind==='store')return pq.proposalStoreName?('Welke winkel bedoelde je? '+pq.proposalStoreName+'?'):('Welke winkel bedoelde je? Ik ken "'+(pq.spokenStore||'')+'" niet.');
  if(pq.kind==='wish')return 'Wens: '+pq.item+'. Bewaren op dit toestel?';
+ if(pq.kind==='cmd'){
+  if(pq.q==='choice')return 'Bedoelde je '+pq.item+' of '+pq.altItem+'?';
+  if(pq.q==='storechoice')return pq.item+' staat bij '+(pq.storeNames||[]).join(' en ')+'. Welke winkel bedoelde je?';
+  if(pq.q==='targetstore')return pq.proposalStoreName?('Welke winkel bedoelde je? '+pq.proposalStoreName+'?'):('Welke winkel bedoelde je? Ik ken "'+(pq.spokenStore||'')+'" niet.');
+  if(pq.action==='delete')return 'Bedoelde je: '+pq.item+' verwijderen bij '+(st?st.name:'')+'?';
+  if(pq.action==='move')return 'Bedoelde je: '+pq.item+' verplaatsen naar '+(pq.targetName||'')+'?';
+  if(pq.action==='rename')return 'Bedoelde je: '+pq.item+' veranderen in '+pq.newName+'?';
+  return 'Bedoelde je: '+pq.item+'?';
+ }
  if(pq.kind==='choice')return 'Bedoelde je '+pq.item+' of '+pq.altItem+'?';
  return 'Bedoelde je: '+pq.item+' bij '+(st?st.name:'')+'?';
 }
@@ -2738,12 +2747,209 @@ function handleMuisje(original,cmd){
  if(!wens){addVoiceBubble('app','Wat wil je veranderen? Zeg bijvoorbeeld: muisje, maak jezelf groter.',false,'question');setMuseState('question');voiceCapturing=false;return}
  askVoicePending({kind:'wish',item:wens,storeId:''});
 }
+/* v7.61: losse boodschappen-commando's zoals "zet":
+   verwijder / verplaats / verander / open. "Muisje" blijft
+   alleen voor de app/layout zelf, nooit voor boodschappen. */
+function voiceCmdDone(label){
+ micLastSuccessAt=Date.now();micSharpUntil=Date.now()+30000;micEmptyEnds=0;
+ addVoiceBubble('app','Gedaan ✓ '+label,false,'success');
+ museRelax(3000);voiceCapturing=false;micCommandDeadline=0;
+ var b=document.getElementById('micBtn');if(b)b.classList.remove('capturing');
+ if(isListening&&!voiceChatClosed)setVoiceChatStatus(micStayOn?'Wacht op “zet” of “muisje”…':'Klaar',true);
+ speakGedaan(function(ok){
+  if(micStopRequested)return;
+  if(!ok&&isListening&&!voiceChatClosed)addVoiceBubble('app','Geluid deed het niet, ik luister gewoon door.');
+  if(micStayOn){if(isListening&&!micRecognitionActive&&!micPausedForAudio)scheduleMicRestart(200)}
+  else finishVoiceCommand();
+ });
+ if(micStayOn&&isListening&&!micRecognitionActive&&!micPausedForAudio&&!audioPlaying)scheduleMicRestart(400);
+}
+function voiceCmdFail(msg){
+ voicePendingQuestion=null;voiceCapturing=false;micCommandDeadline=0;
+ var b=document.getElementById('micBtn');if(b)b.classList.remove('capturing');
+ addVoiceBubble('app',msg);setMuseState('idle');
+ if(isListening&&!voiceChatClosed)setVoiceChatStatus('Wacht op “zet” of “muisje”…',true);
+ if(!micStayOn)finishVoiceCommand();
+}
+function voiceCmdMatch(text){
+ var t=String(text||'').toLowerCase().trim();
+ var m=t.match(/^(verwijder|verwijderen|wis|wissen)\b\s*/);if(m)return{action:'delete',rest:t.slice(m[0].length)};
+ m=t.match(/^haal\s+(.+?)\s+weg\b\s*(.*)$/);if(m)return{action:'delete',rest:(m[1]+' '+m[2]).trim()};
+ m=t.match(/^(verplaats|verplaatsen|verschuif)\b\s*/);if(m)return{action:'move',rest:t.slice(m[0].length)};
+ m=t.match(/^(verander|veranderen|hernoem|hernoemen)\b\s*/);if(m)return{action:'rename',rest:t.slice(m[0].length)};
+ m=t.match(/^(open|openen|toon|ga naar)\b\s*/);if(m)return{action:'open',rest:t.slice(m[0].length)};
+ return null;
+}
+function findVoiceItems(spoken,storeId){
+ var key=normalizeProductKey(spoken);if(!key)return{cands:[],kind:'none'};
+ var all=[];
+ visibleStores().forEach(function(st){if(storeId&&st.id!==storeId)return;(st.items||[]).forEach(function(it){if(!it.deleted)all.push({item:it,store:st})})});
+ var exact=all.filter(function(c){return normalizeProductKey(c.item.name)===key});
+ if(exact.length)return{cands:exact,kind:'exact',name:exact[0].item.name};
+ var match=voiceProductMatch(spoken);
+ if(match.name){
+  var byName=all.filter(function(c){return normalizeProductKey(c.item.name)===normalizeProductKey(match.name)});
+  var alt=match.alt?all.filter(function(c){return normalizeProductKey(c.item.name)===normalizeProductKey(match.alt)}):[];
+  if(match.kind==='ambiguous'&&byName.length&&alt.length)return{cands:byName,altCands:alt,kind:'ambiguous',name:match.name,altName:match.alt};
+  if(byName.length)return{cands:byName,kind:match.kind,name:match.name};
+ }
+ /* fuzzy alleen tegen artikelen die echt op de lijst staan */
+ var scored=all.map(function(c){return{c:c,d:productEditDistance(key,normalizeProductKey(c.item.name))}}).filter(function(x){return x.d<=(key.length<=4?1:2)}).sort(function(a,b){return a.d-b.d});
+ if(scored.length){
+  var best=scored[0];
+  var same=scored.filter(function(x){return normalizeProductKey(x.c.item.name)===normalizeProductKey(best.c.item.name)});
+  var other=scored.filter(function(x){return normalizeProductKey(x.c.item.name)!==normalizeProductKey(best.c.item.name)});
+  if(other.length&&other[0].d<=best.d+1)return{cands:same.map(function(x){return x.c}),altCands:other.map(function(x){return x.c}),kind:'ambiguous',name:best.c.item.name,altName:other[0].c.item.name};
+  return{cands:same.map(function(x){return x.c}),kind:'fuzzy',name:best.c.item.name};
+ }
+ return{cands:[],kind:'none',name:match.name||''};
+}
+function executeVoiceCmd(pq,cand,targetStore){
+ voicePendingQuestion=null;
+ if(!cand||!cand.item){voiceCmdFail('Niet gevonden op je lijst. Niets veranderd.');return}
+ var item=cand.item,store=cand.store;
+ if(pq.action==='delete'){
+  item.deleted=true;item.updatedAt=Date.now();saveState();render();
+  voiceCmdDone(item.name+' verwijderd bij '+store.name);return;
+ }
+ if(pq.action==='move'){
+  var tgt=targetStore||visibleStores().find(function(x){return x.id===pq.targetStoreId});
+  if(!tgt){voiceCmdFail('Die winkel ken ik niet. Niets verplaatst.');return}
+  if(tgt.id===store.id){voiceCmdFail(item.name+' staat al bij '+tgt.name+'.');return}
+  var nm=item.name;
+  if(moveItemToStore(item,store,tgt))voiceCmdDone(nm+' verplaatst naar '+tgt.name);
+  else voiceCmdFail('Verplaatsen lukte niet. Niets veranderd.');
+  return;
+ }
+ if(pq.action==='rename'){
+  var old=item.name;
+  if(renameItem(item,store,pq.newName))voiceCmdDone(old+' veranderd in '+pq.newName);
+  else voiceCmdFail('Veranderen lukte niet. Niets veranderd.');
+  return;
+ }
+}
+function askVoiceCmd(pq){askVoicePending(Object.assign({kind:'cmd'},pq))}
+function resolveVoiceCmdCands(action,found,extra){
+ extra=extra||{};
+ if(!found.cands.length){voiceCmdFail((extra.spoken?('"'+extra.spoken+'" staat niet op je lijst.'):'Dat staat niet op je lijst.')+' Niets veranderd.');return}
+ if(found.kind==='ambiguous'&&found.altCands&&found.altCands.length){
+  askVoiceCmd(Object.assign({},extra,{action:action,q:'choice',item:found.name,altItem:found.altName,
+   itemId:found.cands[0].item.id,storeId:found.cands[0].store.id,
+   altItemId:found.altCands[0].item.id,altStoreId:found.altCands[0].store.id}));return;
+ }
+ var storesSeen={};found.cands.forEach(function(c){storesSeen[c.store.id]=c.store});
+ var storeList=Object.keys(storesSeen).map(function(k){return storesSeen[k]});
+ if(storeList.length>1&&action!=='rename'){
+  askVoiceCmd(Object.assign({},extra,{action:action,q:'storechoice',item:found.name,
+   itemId:found.cands[0].item.id,storeId:found.cands[0].store.id,
+   candIds:found.cands.map(function(c){return c.item.id+':'+c.store.id}),
+   storeNames:storeList.map(function(s){return s.name})}));return;
+ }
+ var cand=found.cands[0];
+ if(found.kind==='fuzzy'||found.kind==='phonetic'){
+  askVoiceCmd(Object.assign({},extra,{action:action,q:'confirm',item:cand.item.name,itemId:cand.item.id,storeId:cand.store.id}));return;
+ }
+ executeVoiceCmd(Object.assign({},extra,{action:action}),cand);
+}
+function handleVoiceCmd(original,cmd){
+ startVoiceCapture();addVoiceBubble('user',original);
+ var rest=String(cmd.rest||'').replace(/[.!?]+$/,'').trim();
+ if(cmd.action==='open'){
+  var target=rest.replace(/^(de|het)\s+/,'');
+  var label=null,openFn=null;
+  if(/\bfolders?\b/.test(target)){label='Folders';openFn=function(){if(window.fdOpenFolders)fdOpenFolders()}}
+  else if(/\baanbiedingen\b/.test(target)){label='Aanbiedingen';openFn=function(){var b=document.getElementById('offersBtn');if(b)b.click()}}
+  else if(/alle boodschappen/.test(target)){label='Alle boodschappen';openFn=function(){allItemsView=true;activeStoreId=null;render();window.scrollTo({top:0})}}
+  else{
+   var st=findStoreByText(target);
+   if(!st){var kn=knownVoiceStoreNames().find(function(n){return normalizeProductKey(target).indexOf(normalizeProductKey(n))>=0});if(kn)st=ensureStoreByName(kn,true)}
+   if(st){label=st.name;openFn=(function(s){return function(){activeStoreId=s.id;allItemsView=false;render();window.scrollTo({top:0})}})(st)}
+  }
+  if(!openFn){voiceCmdFail('Dat scherm of die winkel ken ik niet. Niets geopend.');return}
+  addVoiceBubble('app','Gedaan ✓ '+label+' geopend',false,'success');
+  speakGedaan(function(){if(micStopRequested)return;stopMic();try{openFn()}catch(e){}});
+  return;
+ }
+ if(cmd.action==='rename'){
+  var rm=rest.match(/^(.+?)\s+(?:in|naar|tot)\s+(.+)$/);
+  if(!rm){voiceCmdFail('Zeg bijvoorbeeld: verander jam in aardbeienjam.');return}
+  var spokenOld=cleanItem(rm[1],null);
+  var newName=rm[2].replace(/\s+/g,' ').trim();newName=newName.charAt(0).toUpperCase()+newName.slice(1);
+  var foundR=findVoiceItems(spokenOld,null);
+  resolveVoiceCmdCands('rename',foundR,{spoken:spokenOld,newName:newName});
+  return;
+ }
+ if(cmd.action==='move'){
+  var fromStore=null,targetRaw='',productPart=rest;
+  var mm=rest.match(/^(.+?)\s+van\s+(?:de\s+|het\s+)?(.+?)\s+naar\s+(?:de\s+|het\s+)?(.+)$/);
+  if(mm){productPart=mm[1];var fr=resolveSpokenStore(mm[2]);if(fr.store)fromStore=fr.store;targetRaw=mm[3]}
+  else{var nm=rest.match(/^(.+?)\s+naar\s+(?:de\s+|het\s+)?(.+)$/);if(nm){productPart=nm[1];targetRaw=nm[2]}}
+  if(!targetRaw){voiceCmdFail('Zeg bijvoorbeeld: verplaats jam naar de Lidl.');return}
+  var spokenM=cleanItem(productPart,fromStore);
+  var foundM=findVoiceItems(spokenM,fromStore?fromStore.id:null);
+  if(!foundM.cands.length){voiceCmdFail('"'+spokenM+'" staat niet op je lijst. Niets verplaatst.');return}
+  var rs=resolveSpokenStore(targetRaw);
+  if(rs.unknown){
+   var candM=foundM.cands[0];
+   askVoiceCmd({action:'move',q:'targetstore',item:candM.item.name,itemId:candM.item.id,storeId:candM.store.id,
+    spokenStore:rs.spoken,proposalStoreName:rs.proposal?rs.proposal.name:'',targetStoreId:rs.proposal?rs.proposal.id:''});
+   return;
+  }
+  resolveVoiceCmdCands('move',foundM,{spoken:spokenM,targetStoreId:rs.store.id,targetName:rs.store.name});
+  return;
+ }
+ /* delete */
+ var ex=extractSpokenStore(rest),store=null,unknown=null,part=rest;
+ if(ex&&ex.rest){part=ex.rest;var r2=resolveSpokenStore(ex.storeName);if(r2.store)store=r2.store;else unknown=r2}
+ if(!store&&!unknown)store=findStoreByText(rest);
+ var spokenD=cleanItem(part,store);
+ if(unknown){voiceCmdFail('Winkel "'+unknown.spoken+'" ken ik niet. Niets verwijderd.');return}
+ var foundD=findVoiceItems(spokenD,store?store.id:null);
+ resolveVoiceCmdCands('delete',foundD,{spoken:spokenD});
+}
+function answerVoiceCmd(pq,original,text){
+ addVoiceBubble('user',original);
+ function candById(itemId,storeId){
+  var st=visibleStores().find(function(x){return x.id===storeId});if(!st)return null;
+  var it=(st.items||[]).find(function(i){return i.id===itemId&&!i.deleted});
+  return it?{item:it,store:st}:null;
+ }
+ if(/^(nee|neen|nope|niet|annuleer)\b/.test(text)){voiceCmdFail('Oké, niets veranderd.');return}
+ if(pq.q==='storechoice'){
+  var named=findStoreByText(text);
+  if(named){
+   var hit=(pq.candIds||[]).map(function(s){var p=s.split(':');return candById(p[0],p[1])}).filter(Boolean).find(function(c){return c.store.id===named.id});
+   if(hit){executeVoiceCmd(pq,hit);return}
+  }
+  addVoiceBubble('app',voiceQuestionText(pq),false,'question');setMuseState('question');return;
+ }
+ if(pq.q==='targetstore'){
+  var named2=findStoreByText(text);
+  if(!named2){var kn=knownVoiceStoreNames().find(function(n){return normalizeProductKey(text).indexOf(normalizeProductKey(n))>=0});if(kn)named2=ensureStoreByName(kn,true)}
+  if(named2){executeVoiceCmd(pq,candById(pq.itemId,pq.storeId),named2);return}
+  if(/^(ja|jawel|yes|klopt|goed|doe maar)\b/.test(text)){executeVoiceCmd(pq,candById(pq.itemId,pq.storeId));return}
+  addVoiceBubble('app',voiceQuestionText(pq),false,'question');setMuseState('question');return;
+ }
+ if(pq.q==='choice'){
+  var ansKey=normalizeProductKey(text);
+  if(pq.altItem&&ansKey.indexOf(normalizeProductKey(pq.altItem))>=0&&ansKey.indexOf(normalizeProductKey(pq.item))<0){executeVoiceCmd(pq,candById(pq.altItemId,pq.altStoreId));return}
+  if(/^(ja|jawel|yes|klopt|goed|doe maar)\b/.test(text)||ansKey.indexOf(normalizeProductKey(pq.item))>=0){executeVoiceCmd(pq,candById(pq.itemId,pq.storeId));return}
+  addVoiceBubble('app',voiceQuestionText(pq),false,'question');setMuseState('question');return;
+ }
+ /* confirm */
+ if(/^(ja|jawel|yes|klopt|goed|doe maar)\b/.test(text)||normalizeProductKey(text).indexOf(normalizeProductKey(pq.item))>=0){executeVoiceCmd(pq,candById(pq.itemId,pq.storeId));return}
+ addVoiceBubble('app',voiceQuestionText(pq),false,'question');setMuseState('question');
+}
+
 function handleVoice(raw,opts){
  opts=opts||{};
  const original=String(raw||'').trim();const text=original.toLowerCase();if(!text)return;
  if(voiceStopWord(text)){addVoiceBubble('user',original);cancelMicPendingSentence();voicePendingQuestion=null;voiceCapturing=false;stopMic();return}
  var _mm=muisjeMatch(text);
  if(_mm){if(voicePendingQuestion)voicePendingQuestion=null;handleMuisje(original,original.slice(_mm.length));return}
+ var _vc=voiceCmdMatch(text);
+ if(_vc){voicePendingQuestion=null;handleVoiceCmd(original,_vc);return}
+ if(voicePendingQuestion&&voicePendingQuestion.kind==='cmd'){answerVoiceCmd(voicePendingQuestion,original,text);return}
  if(voicePendingQuestion&&voicePendingQuestion.kind==='wish'){
   var _wp=voicePendingQuestion;addVoiceBubble('user',original);
   if(/^(ja|jawel|yes|klopt|goed|doe maar|bewaar)\b/.test(text)){
@@ -2832,7 +3038,7 @@ function handleVoice(raw,opts){
  }
  finishVoiceWithStore(item,_match.alt,_match.kind,st,_misheardList);
 }
-window.__slVoice={handle:handleVoice,layout:function(){return slLayout},wishes:slWishes,muisje:muisjeMatch,match:voiceProductMatch,resolveStore:resolveSpokenStore,pending:function(){return voicePendingQuestion},stores:function(){return stores},listening:function(){return isListening},setListening:function(v){isListening=!!v;voiceChatClosed=!v}};
+window.__slVoice={handle:handleVoice,cmd:voiceCmdMatch,findItems:findVoiceItems,layout:function(){return slLayout},wishes:slWishes,muisje:muisjeMatch,match:voiceProductMatch,resolveStore:resolveSpokenStore,pending:function(){return voicePendingQuestion},stores:function(){return stores},listening:function(){return isListening},setListening:function(v){isListening=!!v;voiceChatClosed=!v}};
 var micRestartTimer=null,micInterim='',micLastHandled='',micLastAt=0,micStartedOnce=false;
 var micWatchdogTimer=null,micLastActivity=0;
 function micActivity(){micLastActivity=Date.now()}
@@ -2885,12 +3091,12 @@ function startRecognition(){
  try{recognition.maxAlternatives=3}catch(e){}
  micInterim='';
  recognition.onstart=function(){if(gen!==micSessionGen)return;micRecognitionActive=true;micSessionEventAt=Date.now();if(!isListening||voiceChatClosed)return;micBtn.classList.add('listening');var _vmb3=document.getElementById('voiceMicBtn');if(_vmb3)_vmb3.classList.add('listening');setVoiceChatStatus(micCommandRunning()?micQuestionStatus():'Wacht op “zet” of “muisje”…',true);micStartedOnce=true};
- function pickAlt(r){var best=(r[0]&&r[0].transcript)||'',bs=-1;for(var j=0;j<r.length;j++){var t=(r[j]&&r[j].transcript)||'';var sc=0;if(voiceTriggerIndex(t)>=0)sc+=4;if(/^\s*(hee\s+)?muisje\b/i.test(t))sc+=4;if(/\b(stop|stoppen|klaar)\b/i.test(t))sc+=3;if(/^\s*(ja|nee|intypen)\b/i.test(t))sc+=3;if(sc>bs){bs=sc;best=t}}return best}
+ function pickAlt(r){var best=(r[0]&&r[0].transcript)||'',bs=-1;for(var j=0;j<r.length;j++){var t=(r[j]&&r[j].transcript)||'';var sc=0;if(voiceTriggerIndex(t)>=0)sc+=4;if(/^\s*(hee\s+)?muisje\b/i.test(t))sc+=4;if(/^\s*(verwijder|verplaats|verander|hernoem|wis|open|haal)\b/i.test(t))sc+=4;if(/\b(stop|stoppen|klaar)\b/i.test(t))sc+=3;if(/^\s*(ja|nee|intypen)\b/i.test(t))sc+=3;if(sc>bs){bs=sc;best=t}}return best}
  recognition.onresult=function(e){if(gen!==micSessionGen)return;micRecognitionActive=true;micSessionHadResult=true;micSessionEventAt=Date.now();if(!isListening||voiceChatClosed)return;micActivity();micEmptyEnds=0;micErrorStreak=0;micDeadRestarts=0;var finalT='';for(var i=e.resultIndex;i<e.results.length;i++){var r=e.results[i];if(r.isFinal)finalT+=filterEchoTranscript(pickAlt(r));else{var it=filterEchoTranscript(pickAlt(r)||'');var zidx=voiceTriggerIndex(it);
    if(!it.trim()&&(audioPlaying||Date.now()<micEchoUntil)){micInterim='';clearVoiceInterim();continue}
    if(voiceStopWord(it)){stopMic();return}
-   if(zidx>=0||/^\s*(hee\s+)?muisje\b/i.test(it))startVoiceCapture();
-   micInterim=it.trim();if(micInterim&&(zidx>=0||/^\s*(hee\s+)?muisje\b/i.test(it)||voiceCapturing||voicePendingQuestion))addVoiceBubble('user',micInterim,true)}}
+   if(zidx>=0||/^\s*(hee\s+)?muisje\b/i.test(it)||voiceCmdMatch(it))startVoiceCapture();
+   micInterim=it.trim();if(micInterim&&(zidx>=0||/^\s*(hee\s+)?muisje\b/i.test(it)||voiceCmdMatch(it)||voiceCapturing||voicePendingQuestion))addVoiceBubble('user',micInterim,true)}}
   if(finalT.trim()){micInterim='';handleVoiceOnce(finalT.trim())}};
  recognition.onerror=function(e){if(gen!==micSessionGen)return;micRecognitionActive=false;micSessionEndedAt=Date.now();micSessionEventAt=Date.now();if(!isListening||voiceChatClosed||micStopRequested)return;var err=e&&e.error;
   if(err==='not-allowed'||err==='service-not-allowed'){micStopRequested=true;isListening=false;clearTimeout(micRestartTimer);micRestartPending=false;micCommandDeadline=0;micBtn.classList.remove('listening');var _vmb=document.getElementById('voiceMicBtn');if(_vmb)_vmb.classList.remove('listening');
