@@ -478,6 +478,20 @@ body{-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
 .gl-key-panel input{width:100%;box-sizing:border-box;padding:13px;border-radius:12px;border:1px solid #475569;background:#0f172a;color:#e2e8f0;font-size:1rem;margin-bottom:10px}
 .gl-key-panel button{width:100%;background:#2563eb;color:#fff;border:0;border-radius:999px;padding:14px;font-size:1.05rem;font-weight:700;cursor:pointer}
 .gl-key-msg{margin-top:10px;line-height:1.45}
+/* v7.78: sleutel-stappen groot, weinig woorden, plaatjes. */
+.gl-key-panel .gl-key-title{font-size:1.35rem;font-weight:800;text-align:center}
+.gl-key-panel .gl-key-sub{text-align:center;color:#94a3b8}
+.gl-step{background:#0f172a;border:1px solid #334155;border-radius:14px;padding:14px;font-size:1.15rem;margin:0 0 10px}
+.gl-key-panel a.gl-key-get{display:block;background:#2563eb;color:#fff;text-align:center;border-radius:999px;padding:18px;font-size:1.25rem;font-weight:800;text-decoration:none;margin:0 0 12px}
+.gl-key-panel button.gl-key-skip{background:#1e293b;color:#e2e8f0;border:1px solid #475569;margin-top:10px;padding:18px;font-size:1.2rem}
+.gl-key-done{background:#14532d;border-radius:14px;padding:14px;text-align:center;font-size:1.15rem;font-weight:700;margin:0 0 12px}
+.gl-cmd-panel{background:#1e293b;border:1px solid #334155;border-radius:16px;padding:16px;margin-top:12px;flex-shrink:0}
+.gl-cmd-head{display:flex;justify-content:space-between;align-items:center;font-size:1.35rem;font-weight:800;margin-bottom:12px}
+.gl-cmd-close{background:#0f172a;color:#e2e8f0;border:1px solid #475569;border-radius:50%;width:48px;height:48px;font-size:1.3rem;cursor:pointer}
+.gl-cmd-row{background:#0f172a;border:1px solid #334155;border-radius:14px;padding:16px;font-size:1.2rem;margin-bottom:10px}
+.gl-cmd-live{width:100%;background:#2563eb;color:#fff;border:0;border-radius:999px;padding:18px;font-size:1.2rem;font-weight:800;cursor:pointer;margin-top:4px}
+body.sl-light .gl-step,body.sl-light .gl-cmd-row{background:#f1f5f9}
+body.sl-light .gl-cmd-panel{background:#fff}
 body.sl-light .gl-mode-btn{background:#fff;color:#0f172a}
 body.sl-light .gl-mode-btn.gl-aan{background:#2563eb;color:#fff}
 body.sl-light .gl-key-panel{background:#fff}
@@ -577,7 +591,7 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
 <div class="bottom-spacer" aria-hidden="true"></div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.77 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.78 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
@@ -726,7 +740,7 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 <section id="voiceChat" class="voice-chat muse-relax" aria-live="polite" aria-label="Gesprek met spraak">
 <div class="voice-chat-head"><span class="vc-status"><span class="vc-dot"></span><span id="voiceChatStatus">Spraak</span></span><button id="micStayToggle" class="mic-stay-toggle" type="button" aria-pressed="true" title="Microfoon blijft aan tot je zelf stopt"><span>Microfoon blijft aan</span><span class="ms-state" id="micStayState">Aan</span></button><button id="voiceMicBtn" class="voice-mic-btn" type="button" aria-label="Microfoon, tik om te stoppen" title="Tik om te stoppen"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg></button><button id="voiceChatClose" class="vc-close" type="button" aria-label="Tekstballonnen sluiten">✕</button></div>
 <div class="muse-stage"><div class="muse-wrap"><img class="muse-img" src="icons/muse.svg" alt="Muse" /><video id="museRelaxVideo" class="muse-img muse-video muse-relax-video" src="icons/muse-relax2.mp4" muted autoplay loop playsinline preload="auto" poster="icons/muse.jpg" aria-hidden="true"></video><video id="museWorkVideo" class="muse-img muse-video muse-work-video" src="icons/muse-working.mp4" muted autoplay loop playsinline preload="auto" poster="icons/muse.jpg" aria-hidden="true"></video><span class="muse-zzz">z z</span><span class="muse-hand l"></span><span class="muse-hand r"></span><span class="muse-kb" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="muse-coffee" aria-hidden="true">☕</span><span class="muse-smile" aria-hidden="true">☺</span><span class="muse-qmark" aria-hidden="true">?</span></div><div class="muse-meta"><div class="muse-name">Muse</div><div id="museStateText" class="muse-state">Zet · verwijder · verplaats · verander</div><div class="muse-dots" aria-hidden="true"><i></i><i></i><i></i></div></div></div>
-<div class="gl-mode-row" role="group" aria-label="Spraakstand"><button id="glModeLive" class="gl-mode-btn gl-aan" type="button">Praat live</button><button id="glModeCmd" class="gl-mode-btn" type="button">Commando's</button></div><div class="gl-note" id="glNote">Gemini praat live met je. Tik op de microfoon om te stoppen.</div><div class="gl-name-row"><label for="glNameInput">Noem mij</label><input id="glNameInput" type="text" autocomplete="off" autocapitalize="words" placeholder="leeg = geen naam" aria-label="Naam waarmee Muis je begroet, alleen op dit toestel"><button id="glNameSave" type="button">Bewaar</button><button id="glNameSkip" class="gl-name-skip" type="button">Overslaan</button></div><div id="glKeyPanel" class="gl-key-panel" hidden><p><b>Gemini-sleutel nodig om live te praten.</b> De commando's blijven gewoon werken zonder sleutel.</p><p>1. <a href="https://aistudio.google.com/api-keys" target="_blank" rel="noopener">🔑 Gemini-sleutel ophalen</a><br>2. Plak de sleutel hieronder en tik Bewaar. Hij blijft alleen op dit toestel en synct versleuteld met je deelcode.</p><input id="glKeyInput" type="password" autocomplete="off" placeholder="Plak hier je Gemini-sleutel" aria-label="Gemini-sleutel"><button id="glKeySave" type="button">Bewaar en praat live</button><button id="glKeyCmd" type="button">Gebruik Commando's zonder sleutel</button><div id="glKeyMsg" class="gl-key-msg" aria-live="polite"></div></div>
+<div class="gl-mode-row" role="group" aria-label="Spraakstand"><button id="glModeLive" class="gl-mode-btn gl-aan" type="button">Praat live</button><button id="glModeCmd" class="gl-mode-btn" type="button">Commando's</button></div><div class="gl-note" id="glNote">Gemini praat live met je. Tik op de microfoon om te stoppen.</div><div class="gl-name-row"><label for="glNameInput">Noem mij</label><input id="glNameInput" type="text" autocomplete="off" autocapitalize="words" placeholder="leeg = geen naam" aria-label="Naam waarmee Muis je begroet, alleen op dit toestel"><button id="glNameSave" type="button">Bewaar</button><button id="glNameSkip" class="gl-name-skip" type="button">Overslaan</button></div><div id="glKeyPanel" class="gl-key-panel" hidden><p class="gl-key-title">🎤 Live praten</p><p class="gl-key-sub">Eén keer doen. Daarna klaar.</p><div class="gl-step"><b>1</b> &nbsp;🔑 Tik op de grote blauwe knop</div><a class="gl-key-get" href="https://aistudio.google.com/api-keys" target="_blank" rel="noopener">🔑 Gratis sleutel ophalen</a><div class="gl-step"><b>2</b> &nbsp;👤 Kies je Google-account</div><div class="gl-step"><b>3</b> &nbsp;📋 Tik op Kopiëren</div><div class="gl-step"><b>4</b> &nbsp;⬅️ Ga terug naar de app</div><div class="gl-step"><b>5</b> &nbsp;👆 Plak hier en tik Bewaar</div><input id="glKeyInput" type="password" autocomplete="off" placeholder="Plak hier je sleutel" aria-label="Gemini-sleutel"><button id="glKeySave" type="button">Bewaar</button><div class="gl-key-done" style="margin-top:12px">✅ Klaar. Nu kun je live praten.</div><button id="glKeyCmd" class="gl-key-skip" type="button">Overslaan</button><div id="glKeyMsg" class="gl-key-msg" aria-live="polite"></div></div><div id="glCmdPanel" class="gl-cmd-panel" hidden><div class="gl-cmd-head"><span>🎤 Zeg dit</span><button id="glCmdClose" class="gl-cmd-close" type="button" aria-label="Commando-veld sluiten">✕</button></div><div class="gl-cmd-row">➕ <b>Zet</b> melk bij de Lidl</div><div class="gl-cmd-row">🗑️ <b>Verwijder</b> melk bij de Lidl</div><div class="gl-cmd-row">↔️ <b>Verplaats</b> melk naar de Aldi</div><div class="gl-cmd-row">✏️ <b>Verander</b> melk in havermelk</div><div class="gl-cmd-row">🛑 <b>Stop</b></div><button id="glCmdLive" class="gl-cmd-live" type="button">🎤 Toch live praten</button></div>
 <div id="voiceChatList" class="voice-chat-list"></div>
 <button id="voiceTypeOpenBtn" class="voice-type-open-btn" type="button">Intypen</button><div id="voiceTypeRow" class="voice-type-row" hidden><div class="voice-type-box"><div class="voice-type-label">Artikel</div><div class="voice-type-main"><input id="voiceTypeInput" type="text" placeholder="bv. pindakaas" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Alleen het artikel typen"><button id="voiceTypeCancel" class="voice-type-cancel" type="button" aria-label="Typen annuleren">✕</button></div></div><div class="voice-type-box"><div class="voice-type-label" id="voiceTypeStoresLabel">Winkels</div><div id="voiceTypeStores" class="voice-type-stores"></div></div></div>
 </section>
@@ -3435,7 +3449,7 @@ var GL_LS_MODE='shopping_list_spraak_stand',GL_LS_MODE_KEUZE='shopping_list_spra
    keuze. Oude waarde (v7.69-v7.73, ook automatisch gezet) wordt
    genegeerd: zonder bewuste keuze standaard Praat live. */
 function glLeesStand(){try{var m=localStorage.getItem(GL_LS_MODE_KEUZE);return m==='cmd'?'cmd':'live'}catch(e){return 'live'}}
-function glBewaarStand(m){try{localStorage.setItem(GL_LS_MODE_KEUZE,m);localStorage.removeItem(GL_LS_MODE)}catch(e){}}function glToonStandUI(mode){var bc=document.getElementById('glModeCmd'),bl=document.getElementById('glModeLive'),note=document.getElementById('glNote');if(bc)bc.classList.toggle('gl-aan',mode==='cmd');if(bl)bl.classList.toggle('gl-aan',mode==='live');if(note)note.textContent=mode==='live'?'Gemini praat live met je. Tik op de microfoon om te stoppen.':'Commando\'s: zet · verwijder · verplaats · verander'}var glMode=glLeesStand(),glActive=false,glWs=null,glStream=null,glActx=null,glProc=null,glSource=null;
+function glBewaarStand(m){try{localStorage.setItem(GL_LS_MODE_KEUZE,m);localStorage.removeItem(GL_LS_MODE)}catch(e){}}function glToonStandUI(mode){var bc=document.getElementById('glModeCmd'),bl=document.getElementById('glModeLive'),note=document.getElementById('glNote');if(bc)bc.classList.toggle('gl-aan',mode==='cmd');if(bl)bl.classList.toggle('gl-aan',mode==='live');var _pref=glLeesStand();if(bl)bl.style.order=_pref==='live'?'1':'2';if(bc)bc.style.order=_pref==='cmd'?'1':'2';if(note)note.textContent=mode==='live'?'Gemini praat live met je. Tik op de microfoon om te stoppen.':'Commando\'s: zet · verwijder · verplaats · verander'}var glMode=glLeesStand(),glActive=false,glWs=null,glStream=null,glActx=null,glProc=null,glSource=null;
 var glPlayCtx=null,glPlayNext=0,glPlayingUntil=0,glSetupKlaar=false,glPoging=0,glGreeted=false;
 var glInTekst='',glOutTekst='',glToolGebruikt=false,glLaatste=0,glStilTimer=null,glStopBezig=false;
 var glMuisjeBezig=false,glOnderdrukGemini=false,glPendingWinkel=null; /* v7.75 onbekende winkel ja/nee */ /* v7.70: muisje onderschept in live, Gemini zwijgt */
@@ -3725,6 +3739,8 @@ function glToonSleutel(msg){
  setVoiceChatStatus('Sleutel nodig om live te praten',false);
 }
 function glVerbergSleutel(){var p=document.getElementById('glKeyPanel');if(p)p.hidden=true}
+function glToonCmdVeld(){var p=document.getElementById('glCmdPanel');if(p)p.hidden=false}
+function glVerbergCmdVeld(){var p=document.getElementById('glCmdPanel');if(p)p.hidden=true}
 function glSleutelSync(alleenOphalen){
  var code=glDeelcode();
  if(!code||!window.MuisSleutelSync)return Promise.resolve(null);
@@ -3751,8 +3767,8 @@ function glStopRecognitionOnly(){
  stopMicWatchdog();clearVoiceInterim();
  try{if(recognition)recognition.stop()}catch(e){}
 }
-function glSetMode(mode,bewust){
- glStopHomeWake();glStopWake();glMode=mode;if(bewust)glBewaarStand(mode);glToonStandUI(mode);
+function glSetMode(mode,bewust,toonCmd){
+ glStopHomeWake();glStopWake();glMode=mode;if(bewust)glBewaarStand(mode);glToonStandUI(mode);if(!toonCmd)glVerbergCmdVeld();
  voiceChatClosed=false;openVoiceChat();
  if(mode==='live'){
   glStopRecognitionOnly();hideVoiceTypeRow();
@@ -3767,7 +3783,9 @@ function glSetMode(mode,bewust){
 function glOpenSpraak(){unlockAudio();if(glWakeActive){glWakeResume();return}if(glMode==='live'){if(glActive)glStopToWake('live');else glSetMode('live')}else toggleMic()}
 function glBindLive(){
  glToonStandUI(glMode);
- var kc=document.getElementById('glKeyCmd');if(kc)kc.addEventListener('click',function(){glSetMode('cmd',true)});
+ var kc=document.getElementById('glKeyCmd');if(kc)kc.addEventListener('click',function(){glSetMode('cmd',true,true);glToonCmdVeld()});
+ var cc=document.getElementById('glCmdClose');if(cc)cc.addEventListener('click',function(){glVerbergCmdVeld()});
+ var cl=document.getElementById('glCmdLive');if(cl)cl.addEventListener('click',function(){glVerbergCmdVeld();glSetMode('live',true)});
  var bc=document.getElementById('glModeCmd'),bl=document.getElementById('glModeLive');
  if(bc)bc.addEventListener('click',function(){if(glMode!=='cmd')glSetMode('cmd',true)});
  if(bl)bl.addEventListener('click',function(){if(glMode!=='live')glSetMode('live',true);else{glBewaarStand('live');if(!glActive)glStartLiveFlow()}});
@@ -3779,7 +3797,7 @@ function glBindLive(){
   try{localStorage.setItem(GL_LS_KEY,key);localStorage.setItem(GL_LS_TS,String(Date.now()));
    if(localStorage.getItem(GL_LS_KEY)!==key)throw new Error('teruglezen mislukt');
   }catch(e){if(msg)msg.textContent='❌ Opslaan op dit toestel lukte niet (privémodus?).';return}
-  if(inp)inp.value='';
+  if(inp)inp.value='';glBewaarStand('live');glToonStandUI('live');
   if(msg)msg.textContent='⏳ Sleutel opgeslagen op dit toestel ✓ Versleuteld synchroniseren…';
   glSleutelSync(false).then(function(){
    glVerbergSleutel();addVoiceBubble('app','Sleutel opgeslagen ✓ Versleuteld gesynchroniseerd met je deelcode.');
