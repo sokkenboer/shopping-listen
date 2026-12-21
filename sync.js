@@ -14,6 +14,7 @@
   var LS_CODE = 'ik_wordt_er_moe_van_share_code';
   var LS_TOKEN = 'ik_wordt_er_moe_van_share_token';
   var syncing = false;
+  var pendingSyncPayload = null;
 
   function lsGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   // v7.21: deelcode blijft op dit apparaat. Naast localStorage ook in
@@ -436,7 +437,7 @@
     }).then(function () { syncing = false; });
   }
   function syncShared(payload) {
-    if (syncing) return;
+    if (syncing) { pendingSyncPayload = payload; return; }
     var code = lsGet(LS_CODE);
     if (!code) return;
     syncing = true;
@@ -453,7 +454,10 @@
       });
     }).catch(function () {
       fire(null, null, 'Synchroniseren lukte niet — later opnieuw.');
-    }).then(function () { syncing = false; });
+    }).then(function () {
+      syncing = false;
+      if (pendingSyncPayload) { var p = pendingSyncPayload; pendingSyncPayload = null; syncShared(p); }
+    });
   }
 
   // Zelfde interface als de Android-bridge, zodat index.html ongewijzigd werkt.
