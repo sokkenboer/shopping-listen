@@ -332,6 +332,19 @@
         }
       });
       local.groupOverrides = go;
+      // v7.40: afgehandelde suggesties (suggestionSeen): unie van beide
+      // kanten, nieuwste tijdstempel per product wint. Oude payload
+      // zonder dit veld wist niets.
+      var seenSug = {};
+      [local.suggestionSeen || {}, remote.suggestionSeen || {}].forEach(function (src) {
+        if (!src || typeof src !== 'object' || Array.isArray(src)) return;
+        Object.keys(src).forEach(function (k) {
+          var v = src[k];
+          var ts = typeof v === 'number' ? v : ((v && v.updatedAt) || 0);
+          if (!seenSug[k] || ts >= seenSug[k]) seenSug[k] = ts || seenSug[k] || 1;
+        });
+      });
+      local.suggestionSeen = seenSug;
       // v7.34: winkelvolgorde van de groepen: nieuwste wint.
       // Oude payload zonder volgorde wist de lokale volgorde niet.
       var localOrderAt = local.groupOrderUpdatedAt || 0;
