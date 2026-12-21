@@ -538,7 +538,7 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
 <div class="bottom-spacer" aria-hidden="true"></div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.61 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.62 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
@@ -2622,7 +2622,7 @@ function voiceQuestionText(pq){
  if(!pq)return'';
  var st=visibleStores().find(function(x){return x.id===pq.storeId});
  if(pq.kind==='store')return pq.proposalStoreName?('Welke winkel bedoelde je? '+pq.proposalStoreName+'?'):('Welke winkel bedoelde je? Ik ken "'+(pq.spokenStore||'')+'" niet.');
- if(pq.kind==='wish')return 'Wens: '+pq.item+'. Bewaren op dit toestel?';
+ if(pq.kind==='wish')return 'Wens: '+pq.item+'. Versleuteld naar Muse sturen?';
  if(pq.kind==='cmd'){
   if(pq.q==='choice')return 'Bedoelde je '+pq.item+' of '+pq.altItem+'?';
   if(pq.q==='storechoice')return pq.item+' staat bij '+(pq.storeNames||[]).join(' en ')+'. Welke winkel bedoelde je?';
@@ -2701,6 +2701,54 @@ function applySlLayout(save){
 }
 applySlLayout(false);
 function slWishes(){try{var w=JSON.parse(localStorage.getItem(SL_WISH_KEY)||'[]');return Array.isArray(w)?w:[]}catch(e){return[]}}
+/* v7.62: muisje-wens koppeling. Wens versleuteld met Muse's
+   publieke sleutel (RSA-OAEP) naar brievenbus; alleen Muse kan
+   lezen (private sleutel staat nergens in de app). Status terug
+   is ondertekend (RSA-PSS) en wordt hier gecontroleerd.
+   Zelfde formaat straks in Zwevende Muis. */
+var SL_WISH_BOX='https://api.npoint.io/97a26894ec2d51bf5d4a';
+var SL_WISH_PUB={"kty": "RSA", "n": "10Mog5iIXUSUVlUIgKnwCMwT1NM8ybPPNdZc9VjQ4XOXe_65N8wf2v8kus9wYE8_eDmWF0XHDCN-ZcJ2BedwN-iG0iqbsx4R5mZfi_pUiezLEVaBf7N-SJmSj362T_xDnoQvyK6X_6rhdKa9nwXRHSBWRlsMkCTYZjCnotpcXr7952lkpzz9eXevmBJ5jnKTP15LiTTxROOIi7QBIYHMuD3h39xgJjdK2t4KyV--ffSGlpL2P8ddMTTwjtPdjuXipbHXZhdYf02g4rGwSGNhq8k67Jh5vpMeLfY8YZ-3j6TuYUIbz2Muneov3gNQI5D0hKJv7bBsCHz-2oa4Pne9lQ", "e": "AQAB"};
+function slWishId(){var b=new Uint8Array(9);crypto.getRandomValues(b);return Array.prototype.map.call(b,function(x){return('0'+x.toString(16)).slice(-2)}).join('')}
+function slB64(buf){var bytes=new Uint8Array(buf),bin='';for(var i=0;i<bytes.length;i++)bin+=String.fromCharCode(bytes[i]);return btoa(bin)}
+function slUnb64(s){var bin=atob(s),bytes=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);return bytes}
+function slWishSend(wens){
+ var id=slWishId(),at=Date.now();
+ var plain=JSON.stringify({v:1,id:id,at:at,bron:'shopping-list',wens:wens});
+ return crypto.subtle.importKey('jwk',SL_WISH_PUB,{name:'RSA-OAEP',hash:'SHA-256'},false,['encrypt'])
+ .then(function(key){return crypto.subtle.encrypt({name:'RSA-OAEP'},key,new TextEncoder().encode(plain))})
+ .then(function(ct){
+  var entry={id:id,at:at,ct:slB64(ct)};
+  function attempt(n){
+   return fetch(SL_WISH_BOX+'?t='+Date.now()+'-'+Math.random(),{cache:'no-store'})
+   .then(function(r){if(!r.ok)throw new Error('bus');return r.json()})
+   .then(function(bus){
+    bus=bus&&typeof bus==='object'?bus:{v:1,wensen:[],status:[]};
+    if(!Array.isArray(bus.wensen))bus.wensen=[];if(!Array.isArray(bus.status))bus.status=[];
+    if(!bus.wensen.some(function(x){return x.id===id}))bus.wensen.push(entry);
+    bus.wensen=bus.wensen.slice(-50);bus.status=bus.status.slice(-50);
+    return fetch(SL_WISH_BOX,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(bus)});
+   }).then(function(r){if(!r.ok)throw new Error('bus');return{id:id,at:at}})
+   .catch(function(e){if(n<2)return new Promise(function(res){setTimeout(res,800*(n+1))}).then(function(){return attempt(n+1)});throw e});
+  }
+  return attempt(0);
+ });
+}
+function slWishStatus(){
+ return fetch(SL_WISH_BOX+'?t='+Date.now()+'-'+Math.random(),{cache:'no-store'})
+ .then(function(r){if(!r.ok)throw new Error('bus');return r.json()})
+ .then(function(bus){
+  var entries=(bus&&Array.isArray(bus.status))?bus.status:[];
+  return crypto.subtle.importKey('jwk',SL_WISH_PUB,{name:'RSA-PSS',hash:'SHA-256'},false,['verify'])
+  .then(function(key){
+   return Promise.all(entries.map(function(s){
+    var payload=JSON.stringify({id:s.id,status:s.status,tekst:s.tekst||'',at:s.at});
+    return crypto.subtle.verify({name:'RSA-PSS',saltLength:32},key,slUnb64(s.sig||''),new TextEncoder().encode(payload))
+    .then(function(ok){return ok?s:null}).catch(function(){return null});
+   })).then(function(list){return list.filter(Boolean)});
+  });
+ });
+}
+
 function muisjeMatch(text){
  var m=String(text||'').toLowerCase().match(/^\s*(?:hee\s+|hey\s+|hallo\s+)?muisje\b[\s,.:;!-]*/);
  return m?{index:0,length:m[0].length}:null;
@@ -2722,7 +2770,13 @@ function handleMuisje(original,cmd){
  var groter=/\b(groter|groten|groot)\b/.test(c),kleiner=/\b(kleiner|klein)\b/.test(c);
  if(/\b(toon|laat zien|wat zijn|welke)\b/.test(c)&&/\bwens/.test(c)){
   var w=slWishes();voiceCapturing=false;micCommandDeadline=0;
-  addVoiceBubble('app',w.length?('Jouw bewaarde wensen (alleen op dit toestel):\n'+w.map(function(x,i){return (i+1)+'. '+x.wens}).join('\n')):'Je hebt nog geen bewaarde wensen op dit toestel.');
+  addVoiceBubble('app',w.length?('Jouw wensen:\n'+w.map(function(x,i){return (i+1)+'. '+x.wens+' — '+(x.status==='klaar'?'klaar ✓':x.status==='bezig'?'Muse is ermee bezig':x.verstuurd?'wacht op Muse':'alleen op dit toestel, nog niet verstuurd')}).join('\n')):'Je hebt nog geen bewaarde wensen op dit toestel.');
+  slWishStatus().then(function(list){
+   var changed=false,ww=slWishes();
+   list.forEach(function(st){ww.forEach(function(x){if(x.id===st.id&&x.status!==st.status){x.status=st.status;changed=true}})});
+   if(changed){try{localStorage.setItem(SL_WISH_KEY,JSON.stringify(ww))}catch(e){}
+    addVoiceBubble('app','Stand van je wensen:\n'+ww.map(function(x,i){return (i+1)+'. '+x.wens+' — '+(x.status==='klaar'?'klaar ✓':x.status==='bezig'?'Muse is ermee bezig':'wacht op Muse')}).join('\n'));}
+  }).catch(function(){});
   setMuseState('idle');setVoiceChatStatus('Wacht op “zet” of “muisje”…',true);return;
  }
  if(/\b(alles normaal|normaal|standaard|reset|herstel)\b/.test(c)){
@@ -2954,9 +3008,17 @@ function handleVoice(raw,opts){
   var _wp=voicePendingQuestion;addVoiceBubble('user',original);
   if(/^(ja|jawel|yes|klopt|goed|doe maar|bewaar)\b/.test(text)){
    voicePendingQuestion=null;voiceCapturing=false;micCommandDeadline=0;
-   var _w=slWishes();_w.push({wens:_wp.item,at:Date.now()});
-   try{localStorage.setItem(SL_WISH_KEY,JSON.stringify(_w))}catch(e){}
-   addVoiceBubble('app','Wens bewaard, alleen voor jou op dit toestel: '+_wp.item+'\nMuse in de chat ziet dit niet automatisch; vertel het daar als ik het moet bouwen na een voorbeeld. Zeg "muisje, toon mijn wensen" om ze hier te zien.');
+   var _wensTekst=_wp.item;
+   addVoiceBubble('app','Wens versturen, versleuteld alleen voor Muse…');
+   slWishSend(_wensTekst).then(function(sent){
+    var _w=slWishes();_w.push({id:sent.id,wens:_wensTekst,at:sent.at,verstuurd:true,status:'wacht'});
+    try{localStorage.setItem(SL_WISH_KEY,JSON.stringify(_w))}catch(e){}
+    addVoiceBubble('app','Wens versleuteld naar Muse gestuurd: '+_wensTekst+'\nStand: wacht op Muse. Muse haalt hem op als je in de chat schrijft en laat daar eerst een voorbeeld zien. Zeg "muisje, toon mijn wensen" voor de stand.');
+   }).catch(function(){
+    var _w=slWishes();_w.push({wens:_wensTekst,at:Date.now(),verstuurd:false,status:'wacht'});
+    try{localStorage.setItem(SL_WISH_KEY,JSON.stringify(_w))}catch(e){}
+    addVoiceBubble('app','Versturen lukte niet (internet?). Wens alleen op dit toestel bewaard: '+_wensTekst+'\nProbeer het later opnieuw met dezelfde wens, of vertel hem in de chat.');
+   });
    setMuseState('idle');setVoiceChatStatus('Wacht op \u201czet\u201d of \u201cmuisje\u2026\u201d',true);return;
   }
   if(/^(nee|neen|nope|niet)\b/.test(text)){
