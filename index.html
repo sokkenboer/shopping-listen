@@ -448,7 +448,7 @@ button:active{transform:scale(.96)}
 .item-store-label{display:block;font-size:.78rem;color:#93c5fd;margin-top:2px;font-weight:700}
 .all-item-right{display:flex;align-items:center;gap:10px;flex-shrink:0;margin-left:auto;text-align:right}
 .all-item-store{font-size:.78rem;color:#93c5fd;font-weight:700;text-align:right;white-space:nowrap}
-.item-detail{display:block;font-size:.8rem;color:#93c5fd;margin-top:2px;font-weight:600;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
+.item-detail{display:block;font-size:.86rem;color:#93c5fd;margin-top:2px;font-weight:600;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
 
 
 /* v7.55: spraak vol scherm, groter, gesprek beide kanten als tekst.
@@ -623,7 +623,7 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
 <div class="bottom-spacer" aria-hidden="true"></div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.96 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.97 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
@@ -4524,7 +4524,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=161',{updateViaCache:'none'}).catch(function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=163',{updateViaCache:'none'}).catch(function(){})})}
 (function(){var standalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
 var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 if(isIOS&&!standalone){var h=document.getElementById('installHint');if(h)h.style.display='block'}})();
@@ -5202,14 +5202,14 @@ function renderDetailCandidates(){
 function showProductDetail(shop,name,detail,opts){
  opts=opts||{};
  name=cleanHeadline(name);if(!name){var cs=opts.candidates||null;if(!cs&&cur){try{cs=collectTapCandidates(cur.data.pages[pageIdx],0.5,opts.relY==null?0.5:opts.relY);}catch(e){}}showUncertainDetail(shop,cs,opts.relY);return;}
- fdDetail={shop:shop,name:name,detail:(detail||"").trim().slice(0,320),relY:opts.relY,fromCandidates:!!opts.fromCandidates};
+ fdDetail={shop:shop,name:name,detail:joinDetail([(detail||"").trim(),folderValidText()]).slice(0,320),relY:opts.relY,fromCandidates:!!opts.fromCandidates};
  if(!opts.fromCandidates)fdCandidates=null;
  document.getElementById("fd-detail-shop").textContent=shop+" · folder"+(cur&&cur.data&&cur.data.label?" "+cur.data.label:"");
  document.getElementById("fd-detail-name").textContent=name;
  document.getElementById("fd-detail-body").textContent=fdDetail.detail||"Geen extra beschrijving in de folder bij dit product.";
  document.getElementById("fd-detail-candidates").style.display="none";
  document.getElementById("fd-detail-manual").style.display="none";
- document.getElementById("fd-detail-valid").textContent=folderValidText();
+ document.getElementById("fd-detail-valid").textContent="";
  var btn=document.getElementById("fd-detail-add");
  btn.textContent="➕ Toevoegen bij "+shop;btn.style.display="block";
  fdShowDetailImg(opts&&opts.relY);document.getElementById("fd-detail").style.display="block";
@@ -5267,9 +5267,11 @@ function ocrDetail(text){
  var w=t.match(/max\.?\s*(\d{3,5})\s*watt/i)||t.match(/(\d{3,5})\s*watt/i);
  if(w)parts.push("Max. "+w[1]+" watt");
  var pr=t.match(/per\s+stuk[^0-9]{0,12}(\d{1,3})[ .,](\d{2})\b/i)
+   ||t.match(/(\d{1,3})\s(\d{2})\s*(?:€|\/st|per stuk)/i)
+   ||(/per\s+stuk|\/st\b/i.test(t)?t.match(/\b(\d{1,3})\s(\d{2})\b/):null)
    ||t.match(/€\s*(\d{1,3})[.,](\d{2})\b/)
    ||t.match(/\b(\d{1,3})[.,](\d{2})\s*(?:€|per stuk)/i);
- if(pr)parts.push("€ "+pr[1]+","+pr[2]);
+ if(pr)parts.push("€ "+pr[1]+","+pr[2]+" per stuk");
  var promo=promoFromText(t);if(promo)parts.push(promo);
  return joinDetail(parts);
 }
@@ -5313,7 +5315,7 @@ function addManualDetail(){
  var shop=(fdCandidates&&fdCandidates.shop)||(fdDetail&&fdDetail.shop)||(cur&&cur.shop.name)||"";
  if(inp)inp.value="";
  closeProductDetail(true);
- addItem(shop,name,"");
+ addItem(shop,name,folderValidText());
 }
 function addFromDetail(){
  if(!fdDetail)return;
@@ -5466,6 +5468,18 @@ function isJunkProductName(n){
  if(/^(groente (&|en) fruit|vlees,? vis (&|en) vega|alles voor kerst|a-merken voor .*prijzen)$/i.test(String(n||"").trim()))return true;
  return false;
 }
+function fixOcrBrand(n){
+ // v7.97: OCR-merkcorrectie. "Connect" wordt vaak als "Nect" gelezen
+ // (alleen het staartje van het logo), LSC valt weg.
+ var t=String(n||"");
+ if(/slimme\s+stekker/i.test(t)&&/(nect|connect|lsc|smart)/i.test(t))
+   return "LSC Smart Connect slimme stekker";
+ t=t.replace(/\bnect\b/gi,"Connect").replace(/\bconnec[t]?\b/gi,"Connect")
+    .replace(/\blsc\b/gi,"LSC").replace(/\btristar\b/gi,"Tristar")
+    .replace(/\blivarno\b/gi,"Livarno").replace(/\bsmart\s+connect\b/gi,"Smart Connect");
+ if(/\bSmart Connect\b/.test(t)&&!/\bLSC\b/.test(t))t="LSC "+t;
+ return t;
+}
 function cleanHeadline(n){
  n=decodeURIComponentSafe(n||"");
  if(n.indexOf("{")>-1&&n.indexOf("}")>-1)return ""; // bron-placeholder
@@ -5489,6 +5503,7 @@ function cleanHeadline(n){
  if(!/[a-zA-Z]{3}/.test(n))return "";
  if(/^(?:\d|per\b|stuk\b|pak\b)/i.test(n))return "";
  if(isJunkProductName(n))return "";
+ n=fixOcrBrand(n);
  n=n.charAt(0).toUpperCase()+n.slice(1);
  return n;
 }
@@ -5816,7 +5831,7 @@ function loadRetailerProducts(shop){
    try{var d=JSON.parse(txt);retailerProducts[shop.id]=(d.results||[]).map(function(o){var nm=o.name||"";if(o.brand&&norm(nm).indexOf(norm(o.brand))<0)nm=o.brand+" "+nm;return cleanHeadline(nm);}).filter(Boolean);}catch(e){}
  });
 }
-var ocrWorker=null,ocrBusy=false,imgCache={};
+var ocrWorker=null,ocrWorkerP=null,ocrBusy=false,imgCache={};
 function loadScriptOnce(src){
  return new Promise(function(resolve,reject){
   var s=document.createElement("script");s.src=src;
@@ -5825,10 +5840,11 @@ function loadScriptOnce(src){
 }
 function getWorker(){
  if(ocrWorker)return Promise.resolve(ocrWorker);
+ if(ocrWorkerP)return ocrWorkerP;
  var native=!!window.AndroidBridge;
  var load=window.Tesseract?Promise.resolve()
    :loadScriptOnce(native?"ocr/tesseract.min.js":"https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js");
- return load.then(function(){
+ ocrWorkerP=load.then(function(){
   if(!window.Tesseract)throw new Error("no ocr");
   var opts=native
     ?{workerPath:"ocr/worker.min.js",corePath:"ocr",langPath:"ocr/lang",cacheMethod:"none",gzip:true}
@@ -5837,8 +5853,9 @@ function getWorker(){
       langPath:"https://tessdata.projectnaptha.com/4.0.0",cacheMethod:"none",gzip:true};
   return Tesseract.createWorker(["nld","eng"],Tesseract.OEM.LSTM_ONLY,opts);
  }).then(function(w){ocrWorker=w;return w;});
+ return ocrWorkerP;
 }
-function warmOcr(){if(!window.AndroidBridge)return;setTimeout(function(){getWorker().catch(function(){});},1500);}
+function warmOcr(){setTimeout(function(){getWorker().catch(function(){});},300);} // v7.97: ook web, worker vooraf warm
 function cropDataUrl(page,relX,relY,fw,fh,dy,color){
  return new Promise(function(resolve,reject){
    function draw(b64){
@@ -5850,7 +5867,7 @@ function cropDataUrl(page,relX,relY,fw,fh,dy,color){
        var cv=document.createElement("canvas");
        // Kleine producten: sterker vergroten zodat het kleine label onder
        // het plaatje leesbaar wordt voor OCR (v7.3 fine tuning).
-       var sc=Math.min(3.4,1700/cw);
+       var sc=Math.min(3.0,1350/cw); // v7.97: kleiner = sneller OCR
        var pad=28; // witte rand: Tesseract leest beter met rustige zone
        cv.width=Math.round(cw*sc)+pad*2;cv.height=Math.round(ch*sc)+pad*2;
        var ctx=cv.getContext("2d");
@@ -5859,6 +5876,7 @@ function cropDataUrl(page,relX,relY,fw,fh,dy,color){
        ctx.filter=color?"contrast(1.18) brightness(1.02) saturate(1.15)":"grayscale(1) contrast(1.3) brightness(1.03)";
        ctx.drawImage(img,x,y,cw,ch,pad,pad,cv.width-pad*2,cv.height-pad*2);
        try{
+         if(cv.width*cv.height>1100000)throw 0; // v7.97: verscherpen overslaan bij groot beeld (traag in JS)
          var id=ctx.getImageData(0,0,cv.width,cv.height),d=id.data,w=cv.width;
          var src=new Uint8ClampedArray(d);
          for(var yy=1;yy<cv.height-1;yy++)for(var xx=1;xx<w-1;xx++){
@@ -6049,7 +6067,7 @@ function tapProduct(cx,cy){
      return;
    }
  }
- ocrBusy=true;toast("Herkennen…");
+ ocrBusy=true;toast("Herkennen… even geduld");
  setTimeout(function(){if(ocrBusy){ocrBusy=false;showUncertainDetail(shop.name,collectTapCandidates(page,relX,relY,partials));}},20000);
  // Eerst strak rond het plaatje (kleine producten + label eronder groot
  // in beeld), daarna breder voor grote producten. Strak eerst voorkomt dat
@@ -6058,6 +6076,7 @@ function tapProduct(cx,cy){
  function tryCrop(){
    if(ci>=crops.length){finish();return;}
    var cr=crops[ci++];
+   toast("Herkennen… stap "+ci+" van "+crops.length);
    cropDataUrl(page,relX,relY,cr[0],cr[1],cr[2],cr[3]).then(function(crop){
      return getWorker().then(function(w){
        var setP=(w.setParameters?w.setParameters({tessedit_pageseg_mode:ci%2===1?"11":"3"}).catch(function(){}):Promise.resolve());
@@ -6076,7 +6095,9 @@ function tapProduct(cx,cy){
      var votes={};
      results.forEach(function(r){var k=norm(r.name);votes[k]=(votes[k]||0)+1;});
      var agreed=Object.keys(votes).some(function(k){return votes[k]>=2;});
-     if(agreed||ci>=crops.length)finish();else tryCrop();
+     // v7.97: één sterke uitsnede beslist meteen, geen 4 rondes wachten.
+     var strong=m.name&&m.score>=3.0&&(m.margin==null||m.margin>=0.4);
+     if(agreed||strong||ci>=crops.length)finish();else tryCrop();
    }).catch(function(){tryCrop();});
  }
  function finish(){
