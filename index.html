@@ -621,7 +621,7 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
 <div class="bottom-spacer" aria-hidden="true"></div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.93 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.94 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
@@ -738,7 +738,7 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 <div class="modal-actions"><button id="closeOffersModal" class="btn-ghost" style="flex:1">Sluiten</button></div>
 </div></div>
 <div id="foldersApp" aria-label="Folders">
-<div class="fd-header"><button class="fd-grey" onclick="fdCloseFolders()" aria-label="Terug naar Shopping List">Terug</button><button class="fd-grey" onclick="fdShowSearch()">🔍 Zoek</button><button class="fd-grey" onclick="fdShowWatch()">👀 Watchlist</button><button class="fd-grey" onclick="fdShowShops()">⭐ Winkels</button></div>
+<div class="fd-header"><button class="fd-grey" onclick="fdBackButton()" aria-label="Terug">Terug</button><button class="fd-grey" onclick="fdShowSearch()">🔍 Zoek</button><button class="fd-grey" onclick="fdShowWatch()">👀 Watchlist</button><button class="fd-grey" onclick="fdShowShops()">⭐ Winkels</button></div>
 <main id="fd-home">
  <h2 id="fd-upTitle">⭐ Aankomend van je favorieten</h2><div id="fd-upcoming" class="fd-grid"></div>
  <div id="fd-watchhits"></div>
@@ -4521,7 +4521,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=158',{updateViaCache:'none'}).catch(function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=159',{updateViaCache:'none'}).catch(function(){})})}
 (function(){var standalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
 var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 if(isIOS&&!standalone){var h=document.getElementById('installHint');if(h)h.style.display='block'}})();
@@ -6377,7 +6377,16 @@ function toastActionClick(){
  if(f)f();
 }
 var fdStarted=false;
+/* v7.94: Folders openen toont altijd het overzicht, nooit het
+   laatst geopende subpaneel (Favorieten/Zoek/Watchlist). */
+function fdResetPanels(){
+ document.getElementById("fd-watch").style.display="none";
+ document.getElementById("fd-search").style.display="none";
+ document.getElementById("fd-shops").style.display="none";
+ document.getElementById("fd-home").style.display="block";
+}
 function fdOpen(){
+ fdResetPanels();
  document.getElementById("foldersApp").style.display="block";
  try{if(window.keepScreenAwake)keepScreenAwake();}catch(e){} // scherm aan tijdens bladeren
  document.body.style.overflow="hidden";
@@ -6388,9 +6397,20 @@ function fdClose(){
  document.getElementById("foldersApp").style.display="none";
  document.body.style.overflow="";
  closeViewer();
+ fdResetPanels(); // subpaneel-state reset, favorietenkeuzes blijven bewaard
+}
+/* v7.94: Terug-knop bovenaan gaat een laag terug: vanuit
+   Favorieten/Zoek/Watchlist naar het folders-overzicht, pas
+   vanaf het overzicht naar het hoofdscherm. */
+function fdBackButton(){
+ if(document.getElementById("fd-detail").style.display==="block"){closeProductDetail();return;}
+ if(document.getElementById("fd-viewer").style.display==="flex"){closeViewer();return;}
+ if(document.getElementById("fd-home").style.display==="none"){showHome();return;}
+ fdClose();
 }
 window.fdOpenFolders=fdOpen;
 window.fdCloseFolders=fdClose;
+window.fdBackButton=fdBackButton;
 window.fdShowSearch=showSearch;
 window.fdShowShops=showShops;
 window.fdShowWatch=showWatch;
