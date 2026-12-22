@@ -610,7 +610,7 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
 <div class="bottom-spacer" aria-hidden="true"></div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.86 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.87 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
@@ -2636,7 +2636,7 @@ function renderTypedShopPick(box,items,onDone){
  var plus=document.createElement('button');plus.type='button';plus.className='small-plus';plus.textContent='+';plus.setAttribute('aria-label','Alle bekende winkels');
  var lab=document.createElement('span');lab.textContent='Alle bekende winkels';
  row.appendChild(plus);row.appendChild(lab);box.appendChild(row);
- var az=document.createElement('div');az.hidden=true;az.className='shop-pick-list';box.appendChild(az);
+ var az=document.createElement('div');az.hidden=true;az.className='shop-pick-list typed-az';box.appendChild(az);
  function openAz(){
   if(!az.hidden){az.hidden=true;return}
   az.innerHTML='';
@@ -2646,7 +2646,7 @@ function renderTypedShopPick(box,items,onDone){
    b.addEventListener('click',function(){var st=ensureStoreByName(name,true);if(st)onDone(st,true)});az.appendChild(b);
   });
   var ownBtn=document.createElement('button');ownBtn.type='button';ownBtn.className='own-shop-btn';ownBtn.textContent='+ Eigen winkel typen';az.appendChild(ownBtn);
-  var ownRow=document.createElement('div');ownRow.hidden=true;
+  var ownRow=document.createElement('div');ownRow.hidden=true;ownRow.className='typed-own-row';
   ownRow.innerHTML='<div class="type-label">Eigen winkel</div><div class="type-field"><input type="text" placeholder="Winkelnaam" autocomplete="off" autocapitalize="words" enterkeyhint="done"><button type="button" class="type-check" aria-label="Winkel toevoegen">✓</button></div>';
   az.appendChild(ownRow);
   ownBtn.addEventListener('click',function(){ownRow.hidden=false;var inp=ownRow.querySelector('input');setTimeout(function(){inp.focus()},50)});
@@ -4133,7 +4133,70 @@ document.getElementById('headerAddBtn').addEventListener('click',()=>openAddChoi
 document.getElementById('addChoiceType').addEventListener('click',()=>openAddModal(''));
 document.getElementById('addChoiceVoice').addEventListener('click',()=>{modal.classList.remove('open');glOpenSpraak()});
 document.getElementById('cancelAddChoice').addEventListener('click',()=>modal.classList.remove('open'));
-window.__slBackMain=function(){var vc=document.getElementById('voiceChat');if(vc&&vc.classList.contains('open')){stopMic();return true}var m=document.querySelector('.modal-backdrop.open');if(m){m.classList.remove('open');return true}var sm=document.getElementById('storeMenu');if(sm&&sm.classList.contains('open')){closeStoreMenu();return true}if(allItemsView){allItemsView=false;render();return true}if(activeStoreId){activeStoreId=null;render();return true}return false};
+/* v7.87: EEN terug-functie voor toestel-terug, hier binnen het
+   hoofdscript waar render/activeStoreId/allItemsView en alle
+   sluitfuncties echt bestaan. Het nav-script hieronder zit in een
+   eigen script en riep render() en vrienden kaal aan: die bestaan
+   daar niet (hoofdscript is een IIFE), dus gooide elke terug-druk
+   een ReferenceError die stil werd ingeslikt en bleef het scherm
+   open staan tot de entries op waren en de app sloot. */
+window.__slBackMain=function(){
+ function el(id){return document.getElementById(id)}
+ function isOpen(id){var e=el(id);return !!(e&&e.classList&&e.classList.contains('open'))}
+ function vis(id){var e=el(id);return !!(e&&!e.hidden)}
+ try{
+  if(isOpen('storeMenu')){closeStoreMenu();return true}
+  if(isOpen('groupModal')){
+   if(isOpen('newGroupRow')){el('newGroupRow').classList.remove('open');return true}
+   if(isOpen('renameGroupRow')){el('renameGroupRow').classList.remove('open');return true}
+   var gl=el('groupList');
+   if(gl&&gl.style&&gl.style.display==='flex'){gl.style.display='none';return true}
+   closeGroupModal();return true;
+  }
+  if(isOpen('addItemModal')){
+   if(isOpen('moveArticlePanel')){
+    if(isOpen('moveNewGroupRow')){el('moveNewGroupRow').classList.remove('open');return true}
+    if(isOpen('moveRenameGroupRow')){el('moveRenameGroupRow').classList.remove('open');return true}
+    closeMoveArticle();return true;
+   }
+   if(isOpen('suggestPanel')){closeSuggestions();return true}
+   if(isOpen('groupReviewPanel')){closeGroupReview();return true}
+   if(isOpen('shopOrderPanel')){showShopOrder(false);return true}
+   if(isOpen('top1000Panel')){showTop1000(false);return true}
+   if(vis('addStepShop')){
+    var own=document.querySelector('#addShopPick .typed-own-row:not([hidden])');
+    if(own){own.hidden=true;return true}
+    var az=document.querySelector('#addShopPick .typed-az:not([hidden])');
+    if(az){az.hidden=true;return true}
+    el('addStepShop').hidden=true;el('addStepType').hidden=false;return true;
+   }
+   if(vis('addStepType')){
+    el('addStepType').hidden=true;el('addStepChoice').hidden=false;return true;
+   }
+   el('addItemModal').classList.remove('open');return true;
+  }
+  var modalIds=['storeModal','shopPickModal','offersModal','syncModal'];
+  for(var i=0;i<modalIds.length;i++){
+   if(isOpen(modalIds[i])){el(modalIds[i]).classList.remove('open');return true}
+  }
+  if(isOpen('voiceChat')){
+   if(vis('glCmdPanel')){glVerbergCmdVeld();return true}
+   if(vis('glKeyPanel')){glVerbergSleutel();return true}
+   if(vis('voiceTypeRow')){
+    var vown=document.querySelector('#voiceShopPick .typed-own-row:not([hidden])');
+    if(vown){vown.hidden=true;return true}
+    var vaz=document.querySelector('#voiceShopPick .typed-az:not([hidden])');
+    if(vaz){vaz.hidden=true;return true}
+    finishVoiceType(true);return true;
+   }
+   stopMic();return true;
+  }
+  if(isOpen('allStorePanel')){allStorePanelOpen=false;render();return true}
+  if(allItemsView){allItemsView=false;render();return true}
+  if(activeStoreId){activeStoreId=null;render();return true}
+ }catch(e){try{console.error('__slBackMain',e)}catch(_){}}
+ return false;
+};
 document.getElementById('syncBtn').addEventListener('click',openSyncModal);
 document.getElementById('scanBtn').addEventListener('click',()=>{if(window.AndroidScan)AndroidScan.start();else showToast('Scannen niet ondersteund op dit toestel')});
 document.getElementById('closeSyncModal').addEventListener('click',()=>document.getElementById('syncModal').classList.remove('open'));
@@ -4419,7 +4482,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=150',{updateViaCache:'none'}).catch(function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=151',{updateViaCache:'none'}).catch(function(){})})}
 (function(){var standalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
 var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 if(isIOS&&!standalone){var h=document.getElementById('installHint');if(h)h.style.display='block'}})();
@@ -6177,7 +6240,18 @@ setTimeout(function(){if(watch.length&&selected.length)checkWatch();},4000);
   else if(shown('storeView'))parts.push('store:'+((el('headerTitle')||{}).textContent||''));
   else parts.push('home');
   if(open('allStorePanel'))parts.push('allstores');
-  if(open('voiceChat'))parts.push('voice');
+  if(open('voiceChat')){
+   var vsub='voice';
+   if(el('glCmdPanel')&&!el('glCmdPanel').hidden)vsub='voice:cmd';
+   else if(el('glKeyPanel')&&!el('glKeyPanel').hidden)vsub='voice:key';
+   else if(el('voiceTypeRow')&&!el('voiceTypeRow').hidden){
+    if(document.querySelector('#voiceShopPick .typed-own-row:not([hidden])'))vsub='voice:type-own';
+    else if(document.querySelector('#voiceShopPick .typed-az:not([hidden])'))vsub='voice:type-az';
+    else if(el('voiceShopPick'))vsub='voice:type-shop';
+    else vsub='voice:type';
+   }
+   parts.push(vsub);
+  }
   if(shown('foldersApp')){
    var sub=shown('fd-search')?'search':shown('fd-shops')?'shops':shown('fd-watch')?'watch':'home';
    parts.push('folders:'+sub);
@@ -6186,7 +6260,7 @@ setTimeout(function(){if(watch.length&&selected.length)checkWatch();},4000);
   ['addItemModal','shopPickModal','storeModal','syncModal','offersModal','groupModal'].forEach(function(id){
    if(!open(id))return;
    if(id==='addItemModal'){
-    var sub=open('moveArticlePanel')?'move':open('suggestPanel')?'suggest':open('groupReviewPanel')?'review':open('shopOrderPanel')?'order':open('top1000Panel')?'top1000':'form';
+    var sub=open('moveArticlePanel')?'move':open('suggestPanel')?'suggest':open('groupReviewPanel')?'review':open('shopOrderPanel')?'order':open('top1000Panel')?'top1000':(el('addStepShop')&&!el('addStepShop').hidden)?(document.querySelector('#addShopPick .typed-own-row:not([hidden])')?'shop-own':document.querySelector('#addShopPick .typed-az:not([hidden])')?'shop-az':'shop'):(el('addStepChoice')&&!el('addStepChoice').hidden)?'choice':'type';
     parts.push('add:'+sub);
     if(sub==='move'&&open('moveNewGroupRow'))parts.push('move-newgroup');
     if(sub==='move'&&open('moveRenameGroupRow'))parts.push('move-renamegroup');
@@ -6212,11 +6286,15 @@ setTimeout(function(){if(watch.length&&selected.length)checkWatch();},4000);
   if(sig==='home')return 'home';
   if(/(^|\|)add:order$/.test(sig))return 'winkelvolgorde';
   if(/(^|\|)add:top1000$/.test(sig))return 'top1000';
-  if(/(^|\|)add:form$/.test(sig))return 'toevoegen';
+  if(/(^|\|)add:choice$/.test(sig))return 'toevoegen-keuze';
+  if(/(^|\|)add:type$/.test(sig))return 'typen';
+  if(/(^|\|)add:shop/.test(sig))return 'bij-welke-winkel';
   if(/(^|\|)add:move/.test(sig))return 'verplaatsen';
   if(/(^|\|)add:suggest$/.test(sig))return 'suggesties';
   if(/(^|\|)add:review$/.test(sig))return 'groep-nakijken';
   if(sig.indexOf('folders:')>=0)return sig.indexOf('folderpage')>=0?'folderpagina':'folders';
+  if(sig.indexOf('voice:key')>=0)return 'sleutel-stappen';
+  if(sig.indexOf('voice:cmd')>=0)return 'zeg-dit';
   if(sig.indexOf('voice')>=0)return 'spraak';
   if(sig.indexOf('groupmodal')>=0)return 'artikel';
   if(sig.indexOf('allstores')>=0)return 'winkels-kiezen';
@@ -6284,6 +6362,9 @@ setTimeout(function(){if(watch.length&&selected.length)checkWatch();},4000);
   /* Zijwaartse overgang verplaatsvenster -> suggesties vervangt de
      laag: terug uit suggesties gaat naar lijst/toevoegen, niet
      opnieuw naar het verplaatsvenster. */
+  if(/add:choice$/.test(top.sig)&&/(^|\|)voice/.test(sig)){
+   stack[stack.length-1]={sig:sig,scrollY:0};histReplace();return;
+  }
   if(/add:move$/.test(top.sig)&&/add:suggest$/.test(sig)){
    stack[stack.length-1]={sig:sig,scrollY:0};histReplace();return;
   }
@@ -6304,38 +6385,16 @@ setTimeout(function(){if(watch.length&&selected.length)checkWatch();},4000);
   histPush();
  }
  function backOne(){
+  /* v7.87: delegeren naar de terug-functie in het hoofdscript
+     (window.__slBackMain). Hier kaal render()/closeMoveArticle()
+     enz. aanroepen werkt niet: die leven in de IIFE van het
+     hoofdscript en bestaan hier niet. Folders heeft zijn eigen
+     terug-functie. */
   try{
-   if(open('storeMenu')){closeStoreMenu();return true}
-   if(open('groupModal')){
-    if(open('newGroupRow')){el('newGroupRow').classList.remove('open');return true}
-    if(open('renameGroupRow')){el('renameGroupRow').classList.remove('open');return true}
-    var gl=el('groupList');
-    if(gl&&gl.style&&gl.style.display==='flex'){gl.style.display='none';return true}
-    closeGroupModal();return true;
-   }
    if(shown('foldersApp')||shown('fd-viewer')){
     if(window.__fdBack&&window.__fdBack())return true;
    }
-   if(open('addItemModal')){
-    if(open('moveArticlePanel')){
-     if(open('moveNewGroupRow')){el('moveNewGroupRow').classList.remove('open');return true}
-     if(open('moveRenameGroupRow')){el('moveRenameGroupRow').classList.remove('open');return true}
-     closeMoveArticle();return true;
-    }
-    if(open('suggestPanel')){closeSuggestions();return true}
-    if(open('groupReviewPanel')){closeGroupReview();return true}
-    if(open('shopOrderPanel')){showShopOrder(false);return true}
-    if(open('top1000Panel')){showTop1000(false);return true}
-    el('addItemModal').classList.remove('open');return true;
-   }
-   var modalIds=['storeModal','shopPickModal','offersModal','syncModal'];
-   for(var i=0;i<modalIds.length;i++){
-    if(open(modalIds[i])){el(modalIds[i]).classList.remove('open');return true}
-   }
-   if(open('voiceChat')){if(typeof stopMic==='function')stopMic();else closeVoiceChat();return true}
-   if(open('allStorePanel')){allStorePanelOpen=false;render();return true}
-   if(shown('allView')){allItemsView=false;render();return true}
-   if(shown('storeView')){activeStoreId=null;render();return true}
+   if(window.__slBackMain)return !!window.__slBackMain();
   }catch(e){}
   return false;
  }
@@ -6376,7 +6435,7 @@ setTimeout(function(){if(watch.length&&selected.length)checkWatch();},4000);
    var run=function(){queued=false;syncNav()};
    if(window.requestAnimationFrame)requestAnimationFrame(run);else setTimeout(run,0);
   });
-  obs.observe(document.body,{attributes:true,attributeFilter:['class','style'],subtree:true});
+  obs.observe(document.body,{attributes:true,attributeFilter:['class','style','hidden'],subtree:true});
  }
  document.addEventListener('click',function(){syncNav();setTimeout(syncNav,0)});
  if(nativeBack)return;
