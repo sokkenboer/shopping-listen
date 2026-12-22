@@ -1,6 +1,6 @@
 // Offline-cache voor de PWA. Sync-verkeer (npoint/Open Food Facts)
 // gaat altijd rechtstreeks naar het netwerk, nooit uit de cache.
-var CACHE = 'shopping-list-web-v155';
+var CACHE = 'shopping-list-web-v156';
 var ASSETS = [
   './',
   'index.html',
@@ -14,7 +14,7 @@ var ASSETS = [
 ];
 
 
-// iOS/Android install-icoon v7.86 (nieuwe icoonnamen -v786, manifestwijziging voor WebAPK-update): blauw verloop, winkelwagentje, sterretje.
+// iOS/Android install-icoon v7.91 (kleurtrigger + extra icoonmaat voor WebAPK-update): blauw verloop, winkelwagentje, sterretje.
 // GitHub-koppeling pusht alleen tekst, dus PNG zit als base64 in de SW
 // en wordt geserveerd op de icon-paden; apple-touch-icon in index.html
 // is dezelfde PNG als data-URI (iOS negeert SVG -> letter S).
@@ -67,7 +67,7 @@ self.addEventListener('activate', function (e) {
 self.addEventListener('fetch', function (e) {
   var url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
-  if (/\/(apple-touch-icon|icons\/icon(-maskable)?-(180|192|512)(-v786)?)\.png$/.test(url.pathname)) { e.respondWith(iconResponse()); return; }
+  if (/\/apple-touch-icon\.png$/.test(url.pathname)) { e.respondWith(iconResponse()); return; } /* v7.91: echte icon-PNG's (juiste maten) komen van de server, niet meer uit de SW */
   if (/\/icons\/muse-relax2\.mp4$/.test(url.pathname)) { e.respondWith(museRelaxResponse(e.request)); return; }
   if (/\/icons\/muse-working\.mp4$/.test(url.pathname)) { e.respondWith(museWorkResponse(e.request)); return; }
   e.respondWith(
