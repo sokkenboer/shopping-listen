@@ -549,8 +549,8 @@ html{scroll-padding-bottom:calc(190px + env(safe-area-inset-bottom,0px))}
 .shop-pick-row{width:100%;text-align:left;background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:14px;padding:14px 16px;font-size:1rem;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:12px;min-height:52px}
 .shop-pick-row:active{background:#2563eb;color:#fff}
 .shop-pick-row .sp-logo{width:40px;height:40px;flex-shrink:0;display:block}
+.shop-pick-row .sp-check{flex-shrink:0;width:44px;height:44px;margin:-6px -4px -6px -10px;padding:0;background:transparent;border:none;color:#22c55e;font-size:1.35rem;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .shop-pick-row .sp-logo svg,.shop-pick-row .sp-logo img{width:40px;height:40px}
-.shop-pick-check{color:#4ade80;font-weight:900;font-size:1.15rem;flex-shrink:0}
 .shop-pick-msg{display:none;background:rgba(34,197,94,.16);border:1px solid rgba(34,197,94,.6);color:#86efac;border-radius:14px;padding:12px 14px;font-weight:700}
 .shop-pick-actions{display:flex;flex-direction:column;gap:10px;margin-top:20px}
 .shop-pick-actions .btn-primary{border-radius:999px;padding:15px}
@@ -610,7 +610,7 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
 <div class="bottom-spacer" aria-hidden="true"></div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.88 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.89 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
@@ -864,7 +864,7 @@ function visibleStores(){return stores.filter(s=>!s.deleted).slice().sort((a,b)=
 let suppressStoreClick=false;
 function reorderStoreTo(dragId,targetId){if(!dragId||!targetId||dragId===targetId)return false;const vis=visibleStores();const from=vis.findIndex(s=>s.id===dragId);const to=vis.findIndex(s=>s.id===targetId);if(from<0||to<0)return false;const moved=vis.splice(from,1)[0];vis.splice(to,0,moved);const now=Date.now();vis.forEach((s,idx)=>{s.pos=idx*10;s.updatedAt=now+idx});stores.sort((x,y)=>(x.pos||0)-(y.pos||0));saveState();return true}
 let storeMenuStoreId=null;
-function deleteStoreById(id){const s=stores.find(x=>x.id===id&&!x.deleted);if(!s)return false;s.deleted=true;s.updatedAt=Date.now();if(activeStoreId===id)activeStoreId=null;saveState();render();showToast('Winkel "'+s.name+'" verwijderd');return true}
+function deleteStoreById(id,toastText){const s=stores.find(x=>x.id===id&&!x.deleted);if(!s)return false;s.deleted=true;s.updatedAt=Date.now();if(activeStoreId===id)activeStoreId=null;saveState();render();showToast(toastText||('Winkel "'+s.name+'" verwijderd'));return true}
 function closeStoreMenu(){const m=document.getElementById('storeMenu');if(m)m.classList.remove('open');storeMenuStoreId=null}
 function openStoreMenu(store,card){const m=document.getElementById('storeMenu');if(!m)return;storeMenuStoreId=store.id;document.getElementById('storeMenuTitle').textContent=store.name;m.classList.add('open');const r=card.getBoundingClientRect();const w=220;m.style.left=Math.max(10,Math.min(r.left,window.innerWidth-w-10))+'px';let top=r.bottom+8;if(top+170>window.innerHeight)top=Math.max(10,r.top-178);m.style.top=top+'px'}
 function attachStoreDrag(card,store){
@@ -4262,14 +4262,20 @@ document.addEventListener('pointerdown',e=>{const m=document.getElementById('sto
 document.getElementById('deleteStoreBtn').addEventListener('click',()=>deleteStoreById(activeStoreId));
 const storeModal=document.getElementById('storeModal'),newName=document.getElementById('newStoreNameInput');
 /* v7.54: "+ Nieuwe winkel" opent Winkel kiezen: geselecteerd
-   bovenaan met vinkje, daaronder alle 52 folderwinkels + eigen
-   winkels alfabetisch. Tik voegt toe zonder duplicaat (Aldi =
-   Aldi Nederland via ensureStoreByName), synct via saveState. */
+   bovenaan met groen vinkje, daaronder alle 52 folderwinkels + eigen
+   winkels alfabetisch. Tik op rij voegt toe/opent zonder duplicaat (Aldi =
+   Aldi Nederland via ensureStoreByName); v7.89: tik op het groene
+   vinkje zet de winkel weer uit (deleted-tombstone via
+   deleteStoreById; Robert 2026-12-22: boodschappen van die winkel
+   mogen dan ook verwijderd worden, dus elk artikel krijgt ook een
+   deleted-tombstone met nieuwere updatedAt zodat partner-sync ze
+   niet terugbrengt; opnieuw aanzetten via Alle winkels geeft een
+   lege winkel), synct via saveState. */
 function shopPickAllNames(){
  const byKey={};
  const add=n=>{n=String(n||'').trim();if(!n)return;if(isAldiStoreName(n))n='Aldi Nederland';const k=normStoreName(n);if(k&&!byKey[k])byKey[k]=n};
  (window.__slFolderShopNames||[]).forEach(add);
- visibleStores().forEach(s=>add(s.name));
+ stores.forEach(s=>add(s.name)); /* ook uitgezette eigen winkels blijven in A-Z */
  return Object.values(byKey).sort((a,b)=>a.localeCompare(b,'nl'));
 }
 function renderShopPick(msg){
@@ -4280,9 +4286,20 @@ function renderShopPick(msg){
  sel.innerHTML='';all.innerHTML='';
  if(!selected.length)sel.innerHTML='<div style="color:var(--text-muted)">Nog geen winkels geselecteerd.</div>';
  selected.forEach(store=>{
-  const b=document.createElement('button');b.type='button';b.className='shop-pick-row';
-  b.innerHTML='<span class="shop-pick-check">✓</span><span class="sp-logo">'+getStoreLogoSvg(store)+'</span><span></span>';
+  const b=document.createElement('div');b.className='shop-pick-row';b.setAttribute('role','button');
+  b.innerHTML='<button type="button" class="sp-check" aria-label="Winkel uitzetten">✓</button><span class="sp-logo">'+getStoreLogoSvg(store)+'</span><span></span>';
   b.lastChild.textContent=store.name;
+  b.querySelector('.sp-check').setAttribute('aria-label','Winkel "'+store.name+'" uitzetten');
+  b.querySelector('.sp-check').addEventListener('click',e=>{
+   e.stopPropagation();e.preventDefault();
+   const m=document.querySelector('#shopPickModal .modal');const top=m?m.scrollTop:0;
+   const now=Date.now();
+   (store.items||[]).forEach(i=>{if(!i.deleted){i.deleted=true;i.updatedAt=Math.max(now,(i.updatedAt||0)+1)}});
+   if(deleteStoreById(store.id,'Winkel "'+store.name+'" uitgezet, boodschappen verwijderd')){
+    renderShopPick('Winkel "'+store.name+'" uitgezet, boodschappen verwijderd');
+    if(m)m.scrollTop=top;
+   }
+  });
   b.addEventListener('click',()=>{document.getElementById('shopPickModal').classList.remove('open');activeStoreId=store.id;allItemsView=false;render();window.scrollTo({top:0})});
   sel.appendChild(b);
  });
@@ -4492,7 +4509,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=153',{updateViaCache:'none'}).catch(function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=154',{updateViaCache:'none'}).catch(function(){})})}
 (function(){var standalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
 var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 if(isIOS&&!standalone){var h=document.getElementById('installHint');if(h)h.style.display='block'}})();
