@@ -540,8 +540,10 @@ body.sl-light .gl-name-row input{background:#fff;color:#0f172a}
 .small-plus-row{display:flex;align-items:center;gap:10px;margin-top:16px;color:var(--text-muted)}
 .small-plus{background:#1e293b;color:#93c5fd;border:1px solid #334155;border-radius:50%;width:36px;height:36px;font-size:20px;flex:0 0 36px}
 .own-shop-btn{width:100%;margin-top:16px;background:#1e293b;color:#93c5fd;border:1px dashed #475569;border-radius:999px;padding:14px;font-weight:700}
-/* v8.05: Top 1000 als blauwe knop in het midden, ruimte onder het veld */
-.top1000-small{align-self:center;margin-top:22px;background:linear-gradient(135deg,#2563eb,#0ea5e9);color:#fff;border:0;border-radius:999px;padding:11px 20px;font-size:.9rem;font-weight:800;cursor:pointer;text-decoration:none}
+/* v8.06: Toevoegen layout A rustig: Spraak bovenaan, Typen eronder,
+   alle knoppen gelijke blauwe stijl, Top 1000 lager in het midden */
+.add-choice-btn{background:linear-gradient(135deg,#2563eb,#0ea5e9);color:#fff;border:0;border-radius:999px;padding:16px;font-size:20px;font-weight:800;cursor:pointer;width:100%}
+.top1000-small{display:block;margin:70px auto 0;background:linear-gradient(135deg,#2563eb,#0ea5e9);color:#fff;border:0;border-radius:999px;padding:11px 28px;font-size:.95rem;font-weight:800;cursor:pointer;text-decoration:none}
 </style>
 
 <style>
@@ -629,24 +631,23 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
 <div class="bottom-spacer" aria-hidden="true"></div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v8.05 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v8.06 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
 <div id="addStepChoice" hidden>
 <div class="add-item-head"><h2 style="font-size:1.1rem">Toevoegen</h2><button id="cancelAddChoice" class="voice-type-cancel" type="button" aria-label="Sluiten">✕</button></div>
 <div style="display:flex;flex-direction:column;gap:12px;margin-top:16px">
-<button id="addChoiceType" type="button" style="background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:999px;padding:16px;font-size:20px;cursor:pointer">✏️ Typen</button>
-<button id="addChoiceVoice" type="button" style="background:#2563eb;color:#fff;border:0;border-radius:999px;padding:16px;font-size:20px;font-weight:800;cursor:pointer">🎤 Spraak</button>
+<button id="addChoiceVoice" class="add-choice-btn" type="button">🎤 Spraak</button>
+<button id="addChoiceType" class="add-choice-btn" type="button">✏️ Typen</button>
 </div>
-<div style="text-align:center;color:#94a3b8;margin-top:14px">Typen = tekstveld · Spraak = Praat live</div>
+<button id="showTop1000Btn" class="top1000-small" type="button">Top 1000</button>
 </div>
 <div id="addStepType">
 <div class="add-item-head"><h2 style="font-size:1.1rem">✏️ Intypen</h2><button id="cancelAddItemModal" class="voice-type-cancel" type="button" aria-label="Sluiten">✕</button></div>
 <div class="type-label">Voer hier je boodschappen in</div><div id="modalChips" class="type-chips"></div>
 <div class="type-field"><input id="modalItemInput" type="text" placeholder="melk gehakt jam" autocomplete="off" autocapitalize="words" enterkeyhint="done" /><button id="addTypeCheck" class="type-check" type="button" aria-label="Klaar met intypen">✓</button></div>
 <div class="input-wrap"><div id="modalSuggestions" class="suggestions"></div></div>
-<button id="showTop1000Btn" class="top1000-small" type="button">Toon Top 1000</button>
 <div id="catalogCount" style="display:none"></div>
 </div>
 <div id="addStepShop" hidden>
