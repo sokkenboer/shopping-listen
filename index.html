@@ -1561,10 +1561,20 @@ setInterval(function(){var el=voiceChatEl();if(!el||!el.classList.contains('open
 /* v5.6: scherm continu aan — WakeLock met retry + video-fallback (iOS/oude browser) */
 var screenWakeLock=null,screenWakePending=false,noSleepVideo=null;
 function startNoSleepVideo(){try{if(noSleepVideo){if(noSleepVideo.paused){var p=noSleepVideo.play();if(p&&p.catch)p.catch(function(){})}return}var v=document.createElement('video');v.muted=true;v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.setAttribute('aria-hidden','true');v.style.cssText='position:fixed;width:2px;height:2px;opacity:0.01;pointer-events:none;left:0;bottom:0;z-index:-1';v.src=museVideoDir()+'muse-relax2.mp4';document.body.appendChild(v);noSleepVideo=v;var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})}catch(e){}}
-function keepScreenAwake(){startNoSleepVideo();try{if(!('wakeLock' in navigator)||screenWakeLock||screenWakePending||document.visibilityState!=='visible')return;screenWakePending=true;navigator.wakeLock.request('screen').then(function(l){screenWakePending=false;screenWakeLock=l;l.addEventListener('release',function(){screenWakeLock=null;setTimeout(keepScreenAwake,500)})}).catch(function(){screenWakePending=false})}catch(e){screenWakePending=false}}
-document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')keepScreenAwake()});
+/* v7.88 (Robert: scherm continu aan, overal in Shopping List):
+   een wake lock zolang de app open en zichtbaar is. Her-aanvragen
+   bij terug zichtbaar, focus, tik en na vrijgave; netjes loslaten
+   als de app verborgen/gesloten wordt. Een aanvraag tegelijk, dus
+   Folders/scanner delen dezelfde lock. Browser/toestel kan een
+   wake lock weigeren of bij laag batterij loslaten; dan blijft de
+   video-fallback en de retry elke 5s. */
+function keepScreenAwake(){if(document.visibilityState!=='visible')return;startNoSleepVideo();try{if(!('wakeLock' in navigator)||screenWakePending)return;if(screenWakeLock&&!screenWakeLock.released)return;screenWakeLock=null;screenWakePending=true;navigator.wakeLock.request('screen').then(function(l){screenWakePending=false;screenWakeLock=l;l.addEventListener('release',function(){if(screenWakeLock===l)screenWakeLock=null;setTimeout(keepScreenAwake,500)})}).catch(function(){screenWakePending=false})}catch(e){screenWakePending=false}}
+function releaseScreenAwake(){try{if(screenWakeLock&&!screenWakeLock.released)screenWakeLock.release()}catch(e){}screenWakeLock=null;try{if(noSleepVideo&&!noSleepVideo.paused)noSleepVideo.pause()}catch(e){}}
+window.keepScreenAwake=keepScreenAwake;
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')keepScreenAwake();else releaseScreenAwake()});
 ['pointerdown','touchstart','click','keydown'].forEach(function(ev){document.addEventListener(ev,keepScreenAwake,true)});
 window.addEventListener('focus',keepScreenAwake);window.addEventListener('pageshow',keepScreenAwake);
+window.addEventListener('pagehide',releaseScreenAwake);
 setInterval(keepScreenAwake,5000);
 keepScreenAwake();
 function setMuseState(state){
@@ -4482,7 +4492,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=152',{updateViaCache:'none'}).catch(function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=153',{updateViaCache:'none'}).catch(function(){})})}
 (function(){var standalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
 var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 if(isIOS&&!standalone){var h=document.getElementById('installHint');if(h)h.style.display='block'}})();
