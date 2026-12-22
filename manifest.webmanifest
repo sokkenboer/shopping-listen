@@ -1,36 +1,36 @@
 {
-  "background_color": "#1d4ed8",
+  "background_color": "#1e50d9",
   "description": "Gedeelde boodschappenlijst per winkel, met partner-sync via deelcode. Developed by Robert Reestman.",
   "display": "standalone",
   "icons": [
     {
       "purpose": "any",
       "sizes": "180x180",
-      "src": "icons/icon-180-v786.png",
+      "src": "icons/icon-180-v786.png?v=803",
       "type": "image/png"
     },
     {
       "purpose": "any",
       "sizes": "192x192",
-      "src": "icons/icon-192-v786.png",
+      "src": "icons/icon-192-v786.png?v=803",
       "type": "image/png"
     },
     {
       "purpose": "any",
       "sizes": "512x512",
-      "src": "icons/icon-512-v786.png",
+      "src": "icons/icon-512-v786.png?v=803",
       "type": "image/png"
     },
     {
       "purpose": "maskable",
       "sizes": "512x512",
-      "src": "icons/icon-maskable-512-v786.png",
+      "src": "icons/icon-maskable-512-v786.png?v=803",
       "type": "image/png"
     },
     {
       "purpose": "any",
       "sizes": "any",
-      "src": "icons/icon-v786.svg",
+      "src": "icons/icon-v803.svg",
       "type": "image/svg+xml"
     }
   ],
@@ -40,5 +40,5 @@
   "scope": ".",
   "short_name": "Shopping List",
   "start_url": ".",
-  "theme_color": "#1d4ed8"
+  "theme_color": "#1e50d9"
 }

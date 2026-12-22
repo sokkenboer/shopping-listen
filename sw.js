@@ -1,13 +1,13 @@
 // Offline-cache voor de PWA. Sync-verkeer (npoint/Open Food Facts)
 // gaat altijd rechtstreeks naar het netwerk, nooit uit de cache.
-var CACHE = 'shopping-list-web-v168';
+var CACHE = 'shopping-list-web-v169';
 var ASSETS = [
   './',
   'index.html',
   'sync.js',
   'icons/background.svg',
   'manifest.webmanifest',
-  'icons/icon-v786.svg',
+  'icons/icon-v803.svg',
   'icons/scan.svg',
   'icons/search.svg',
   'icons/muse.svg'
@@ -82,6 +82,7 @@ self.addEventListener('fetch', function (e) {
     return;
   }
   if (url.origin !== self.location.origin) return;
+  if (/\/icons\/icon[^/]*\.(png|svg)$/.test(url.pathname) || /\/icons\/logo[^/]*\.png$/.test(url.pathname) || /\/apple-touch-icon\.png$/.test(url.pathname)) return; /* v8.03: iconen rechtstreeks van server, SW onderschept ze niet */
   if (/\/apple-touch-icon\.png$/.test(url.pathname)) { e.respondWith(iconResponse()); return; } /* v7.91: echte icon-PNG's (juiste maten) komen van de server, niet meer uit de SW */
   if (/\/icons\/muse-relax2\.mp4$/.test(url.pathname)) { e.respondWith(museRelaxResponse(e.request)); return; }
   if (/\/icons\/muse-working\.mp4$/.test(url.pathname)) { e.respondWith(museWorkResponse(e.request)); return; }
