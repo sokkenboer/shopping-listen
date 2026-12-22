@@ -627,7 +627,7 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
 <div class="bottom-spacer" aria-hidden="true"></div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v8.03 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v8.04 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
@@ -1778,9 +1778,9 @@ function playFeedbackClip(key,after,pauseMic){
  audioPlaying=true;
  var finish=function(ok){if(done)return;done=true;audioPlaying=false;micEchoUntil=Date.now()+700;try{a.onended=null;a.onerror=null}catch(e){}if(pauseMic)resumeMicAfterAudio();if(after)after(ok!==false)};
  var ctx=ensureAudioCtx();
- if(ctx&&feedbackBuffers[key]){try{if(ctx.state==='suspended'&&ctx.resume)ctx.resume();var gain=ctx.createGain();gain.gain.value=0.95;gain.connect(ctx.destination);feedbackSource=ctx.createBufferSource();feedbackSource.buffer=feedbackBuffers[key];feedbackSource.connect(gain);feedbackSource.onended=function(){finish(true)};feedbackSource.start(0);setTimeout(function(){finish(true)},(feedbackBuffers[key].duration||2)*1000+1500);return}catch(e){}}
+ if(ctx&&feedbackBuffers[key]){try{if(ctx.state==='suspended'&&ctx.resume)ctx.resume();var gain=ctx.createGain();gain.gain.value=1.4;gain.connect(ctx.destination);feedbackSource=ctx.createBufferSource();feedbackSource.buffer=feedbackBuffers[key];feedbackSource.connect(gain);feedbackSource.onended=function(){finish(true)};feedbackSource.start(0);setTimeout(function(){finish(true)},(feedbackBuffers[key].duration||2)*1000+1500);return}catch(e){}}
  preloadFeedbackClips();
- try{a.pause();if(a.src!==src)a.src=src;a.volume=0.95;a.muted=false;if(a.readyState>=1)try{a.currentTime=0}catch(e){}
+ try{a.pause();if(a.src!==src)a.src=src;a.volume=1;a.muted=false;if(a.readyState>=1)try{a.currentTime=0}catch(e){}
   a.onended=function(){finish(true)};a.onerror=function(){finish(false)};
   var p=a.play();if(p&&p.catch)p.catch(function(){setTimeout(function(){try{var p2=a.play();if(p2&&p2.catch)p2.catch(function(){finish(false)})}catch(e){finish(false)}},180)});
   setTimeout(function(){finish(a.currentTime>0)},6000);
@@ -1798,7 +1798,7 @@ function speakGedaanTts(finish){
   if(!('speechSynthesis' in window)||!window.SpeechSynthesisUtterance){finish(false);return}
   pickVoice();
   var u=new SpeechSynthesisUtterance('Gedaan');
-  u.lang='nl-NL';if(nlVoice)u.voice=nlVoice;u.rate=0.95;u.pitch=1.05;
+  u.lang='nl-NL';if(nlVoice)u.voice=nlVoice;u.rate=0.95;u.pitch=1.05;u.volume=1;
   lastUtterance=u;audioPlaying=true;noteMicEcho('gedaan');
   var t=setTimeout(function(){finish(true)},3500);
   u.onend=function(){clearTimeout(t);finish(true)};
@@ -2433,7 +2433,15 @@ function addProductToCatalog(name){const c=(name||'').trim();if(!c)return;if(isC
 function normalizeProductKey(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'')}
 function phoneticKey(s){return normalizeProductKey(s).replace(/ph/g,'f').replace(/th/g,'t').replace(/ch/g,'g').replace(/ij/g,'ei').replace(/ou/g,'au').replace(/z/g,'s').replace(/v/g,'f').replace(/d$/,'t').replace(/c(?=[aou])/g,'k').replace(/c/g,'s').replace(/(.)\1+/g,'$1')}
 function productEditDistance(a,b){const m=a.length,n=b.length;if(Math.abs(m-n)>3)return 99;let prev=[];for(let j=0;j<=n;j++)prev[j]=j;for(let i=1;i<=m;i++){let cur=[i];for(let j=1;j<=n;j++){cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1))}prev=cur}return prev[n]}
+/* v8.04: vaste combinaties zoals Roberts eigen "Bami-kuipjes" zijn
+   EEN product. Spraak zegt "bami kuipjes" (of verstaat "kopjes"),
+   typen gebruikt het streepje. Nooit splitsen in Bami + Kopjes. */
+var VASTE_PRODUCTEN={bamikuipjes:'Bami-kuipjes',bamikuipje:'Bami-kuipjes',bamikopjes:'Bami-kuipjes',bamikopje:'Bami-kuipjes'};
+function vastProduct(spoken){var k=normalizeProductKey(spoken);if(VASTE_PRODUCTEN[k])return VASTE_PRODUCTEN[k];
+ try{var eigen=getAllProducts().filter(function(n){return n.indexOf('-')>=0&&normalizeProductKey(n)===k});if(eigen.length)return eigen[0]}catch(e){}
+ return ''}
 function findCatalogProduct(spoken){
+ const vast=vastProduct(spoken);if(vast)return vast;
  const key=normalizeProductKey(spoken);if(!key)return '';
  const all=getAllProducts();
  for(const p of all){if(normalizeProductKey(p)===key)return p}
@@ -2484,6 +2492,10 @@ document.addEventListener('click',e=>{if(e.target!==inputEl&&!listEl.contains(e.
 }
 function addItem(storeId,name,qty,silent){const clean=(name||'').trim();if(!clean)return false;const store=stores.find(s=>s.id===storeId);if(!store)return false;
 addProductToCatalog(clean);
+/* v8.04: zelfde open artikel in dezelfde winkel nooit dubbel
+   (Kopjes stond er twee keer). Bestaande wordt heropend/ververst. */
+var _bestaand=(store.items||[]).find(function(it){return !it.deleted&&normalizeProductKey(it.name)===normalizeProductKey(clean)});
+if(_bestaand){_bestaand.updatedAt=Date.now();saveState();render();if(!silent)showToast('"'+_bestaand.name+'" staat al bij '+store.name);return true}
 store.items.push({id:String(Date.now())+Math.random().toString(16).slice(2,6),name:clean.charAt(0).toUpperCase()+clean.slice(1),qty:(qty||'').trim(),done:false,updatedAt:Date.now()});
 saveState();render();if(!silent)showToast('"'+clean+'" toegevoegd aan '+store.name);try{var _fd=document.getElementById('fd-detail');if(_fd&&_fd.style.display==='block'&&window.fdForceCloseDetail)window.fdForceCloseDetail()}catch(e){}return true}
 function render(){
@@ -2667,7 +2679,7 @@ function splitTypedItems(v){
  var known={},joined={};
  function key(x){return String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim()}
  try{getAllProducts().forEach(function(name){var k=key(name);if(k){known[k]=name;joined[k.replace(/ /g,'')]=name}})}catch(e){}
- [['halfvolle melk','Halfvolle melk'],['gehakt ballen','Gehaktballen'],['kip filet','Kipfilet'],['pinda kaas','Pindakaas'],['toilet papier','Toiletpapier']].forEach(function(a){known[a[0]]=a[1];joined[a[0].replace(/ /g,'')]=a[1]});
+ [['halfvolle melk','Halfvolle melk'],['gehakt ballen','Gehaktballen'],['kip filet','Kipfilet'],['pinda kaas','Pindakaas'],['toilet papier','Toiletpapier'],['bami kuipjes','Bami-kuipjes'],['bami kopjes','Bami-kuipjes'],['bami-kuipjes','Bami-kuipjes']].forEach(function(a){known[a[0]]=a[1];joined[a[0].replace(/ /g,'')]=a[1]});
  var out=[];
  String(v||'').split(/[\n,;]+/).forEach(function(part){
   var words=part.replace(/\s+/g,' ').trim().split(' ').filter(Boolean);
@@ -2806,6 +2818,7 @@ var voicePendingQuestion=null;
 function voiceProductMatch(spoken){
  var key=normalizeProductKey(spoken);if(!key)return{name:'',kind:'none'};
  var all=getAllProducts();
+ var vast=vastProduct(spoken);if(vast)return{name:vast,kind:'exact'};
  var aliases={halfomhalf:'Gehakt half-om-half',gehakthalfomhalf:'Gehakt half-om-half'};
  for(var i=0;i<all.length;i++){if(normalizeProductKey(all[i])===key)return{name:all[i],kind:'exact'}}
  var stripped=String(spoken||'').toLowerCase().replace(/^\s*(\d+|een|twee|drie|vier|vijf|zes|zeven|acht|negen|tien)\s+(pak|pakken|fles|flessen|blik|blikken|zak|zakken|doos|dozen|stuk|stuks)?\s*/,'');
@@ -3614,7 +3627,7 @@ var GL_LS_MODE='shopping_list_spraak_stand',GL_LS_MODE_KEUZE='shopping_list_spra
    genegeerd: zonder bewuste keuze standaard Praat live. */
 function glLeesStand(){try{var m=localStorage.getItem(GL_LS_MODE_KEUZE);return m==='cmd'?'cmd':'live'}catch(e){return 'live'}}
 function glBewaarStand(m){try{localStorage.setItem(GL_LS_MODE_KEUZE,m);localStorage.removeItem(GL_LS_MODE)}catch(e){}}function glToonStandUI(mode){var bc=document.getElementById('glModeCmd'),bl=document.getElementById('glModeLive'),note=document.getElementById('glNote');if(bc)bc.classList.toggle('gl-aan',mode==='cmd');if(bl)bl.classList.toggle('gl-aan',mode==='live');var _pref=glLeesStand();if(bl)bl.style.order=_pref==='live'?'1':'2';if(bc)bc.style.order=_pref==='cmd'?'1':'2';if(note)note.textContent=mode==='live'?'Gemini praat live met je. Tik op de microfoon om te stoppen.':'Commando\'s: zet · verwijder · verplaats · verander'}var glMode=glLeesStand(),glActive=false,glWs=null,glStream=null,glActx=null,glProc=null,glSource=null;
-var glPlayCtx=null,glPlayNext=0,glPlayingUntil=0,glSetupKlaar=false,glPoging=0,glGreeted=false;
+var glPlayCtx=null,glPlayNext=0,glPlayingUntil=0,glSetupKlaar=false,glPoging=0,glGreeted=false,glLaatsteGeluidAt=0,glToolDedup={},glGedaanTimer=null;
 var glInTekst='',glOutTekst='',glToolGebruikt=false,glLaatste=0,glStilTimer=null,glStopBezig=false;
 var glMuisjeBezig=false,glOnderdrukGemini=false,glPendingWinkel=null; /* v7.75 onbekende winkel ja/nee */ /* v7.70: muisje onderschept in live, Gemini zwijgt */
 var GL_LS_KEY='zwevende_muis_web_gemini_key',GL_LS_TS='zwevende_muis_web_gemini_key_ts';
@@ -3623,10 +3636,12 @@ function glKey(){try{return (localStorage.getItem(GL_LS_KEY)||'').trim()}catch(e
 function glDeelcode(){var c='';try{c=String(shareCode||'')}catch(e){}if(!c&&window.AndroidSync&&AndroidSync.getCode){try{c=AndroidSync.getCode()||''}catch(e){}}return String(c||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase()}
 function glInstruction(){
  var winkels=visibleStores().map(function(s){return s.name}).join(', ')||'(nog geen winkels)';
+ var eigenVast='';try{eigenVast=getAllProducts().filter(function(n){return n.indexOf('-')>=0}).slice(0,20).join(', ')}catch(e){}
  return 'Je bent Muis, een warme assistente in deze Shopping List. Spreek alleen Nederlands, kort en natuurlijk, 1 tot 2 zinnen. '+
  (glPersoonlijk()?'Persoonlijkheid op dit toestel: warm en speels, plagen mag beide kanten op, maar geen flauwe standaardgrapjes. Compliment alleen als het echt verdiend is. ':'Houd het netjes en beperkt: vriendelijk en behulpzaam, niet te persoonlijk of uitbundig en niet plagen. Geen flauwe standaardgrapjes, compliment alleen als het echt verdiend is. ')+
  'Praat gewoon één-op-één: De gebruiker hoeft geen vaste commando\'s te gebruiken. Versta je het niet of twijfel je, vraag dan door, bijvoorbeeld: Wat bedoelde je dan? Herhaal het nog eens. Verzin niets en beweer nooit dat iets gedaan is voordat het functieresultaat terug is. '+
  'Winkels op het hoofdscherm: '+winkels+'. Noemt de gebruiker expliciet een bekende winkel die daar nog niet staat, bijvoorbeeld Nettorama, gebruik dan gewoon de functie: de app voegt die winkel zelf toe aan de winkels. Verzin zelf nooit een winkel. Is een winkel echt onbekend, dan vraagt de app of hij als eigen winkel aangemaakt moet worden; wacht het ja of nee van de gebruiker af. Aldi betekent altijd de winkel Aldi op het hoofdscherm, nooit Aldi Duitsland; alleen als de gebruiker letterlijk Aldi Duitsland zegt gebruik je Aldi Duitsland. '+
+ 'Vaste productnamen met streepje zijn EEN product en worden nooit gesplitst: bami kuipjes (ook verstaan als bami kopjes) is Bami-kuipjes, nooit Bami plus Kopjes. Roep zet_op_lijst precies een keer aan per genoemd product, alleen met wat de gebruiker echt zei; verzin geen extra producten, winkels of aantallen en herhaal een aanroep niet. Twijfel je wat er gezegd is, vraag het dan en voer niets uit. '+
  'Voer elke expliciete opdracht gelijk uit met de functie, zonder commentaar vooraf, zonder bevestigingsvraag en zonder te zeggen dat iets niet zomaar kan of dat een product niet bij een winkel past. Noemt de gebruiker product en winkel, bijvoorbeeld een koelkast bij de MediaMarkt, dan gewoon doen. Bevestig daarna alleen kort: Gedaan. Vraag nooit of je verder kunt helpen na een opdracht. Alleen doorvragen bij echte onduidelijkheid, een echt onbekende winkel of na een nee-herhaling. Mislukt het echt, zeg dat eerlijk. '+
  'Zegt de gebruiker nee op je voorstel, doe dan niets en vraag: Wat bedoelde je dan? Herhaal het nog eens. '+
  'Stilte betekent dat de gebruiker nadenkt: vraag dan niet of je verder kunt helpen en herhaal niets, wacht gewoon stil. Zegt hij wacht even, momentje of even denken, zeg dan alleen kort: Oké, ik wacht. Daarna stil blijven tot hij ga verder zegt of een nieuwe zin begint. '+
@@ -3651,10 +3666,19 @@ function glSetupJson(model,niveau){
 var GL_LADDER=[];GL_MODELLEN.forEach(function(m){[2,1,0].forEach(function(n){GL_LADDER.push([m,n])})});
 function glB64(bytes){var bin='',CH=8192;for(var i=0;i<bytes.length;i+=CH)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+CH));return btoa(bin)}
 function glSpeelPcm(data){
+ /* v8.04: geluid terug. Context kan na de microfoon-toestemming
+    suspended staan en dan bleef alles stil; bij elke chunk
+    hervatten, met versterking + zachte begrenzing. */
+ try{if(!glPlayCtx)glPlayCtx=new (window.AudioContext||window.webkitAudioContext)({sampleRate:24000});
+ if(glPlayCtx.state==='suspended'&&glPlayCtx.resume)glPlayCtx.resume()}catch(e){}
  if(!glPlayCtx)return;
+ glLaatsteGeluidAt=Date.now();
  var bin=atob(data),n=bin.length>>1,buf=glPlayCtx.createBuffer(1,n,24000),ch=buf.getChannelData(0);
  for(var i=0;i<n;i++){var v=bin.charCodeAt(i*2)|(bin.charCodeAt(i*2+1)<<8);ch[i]=(v>32767?v-65536:v)/32768}
- var src=glPlayCtx.createBufferSource();src.buffer=buf;src.connect(glPlayCtx.destination);
+ var src=glPlayCtx.createBufferSource();src.buffer=buf;
+ var _g=glPlayCtx.createGain();_g.gain.value=1.7;
+ var _lim=glPlayCtx.createDynamicsCompressor();_lim.threshold.value=-12;_lim.ratio.value=12;
+ src.connect(_g);_g.connect(_lim);_lim.connect(glPlayCtx.destination);
  var start=Math.max(glPlayCtx.currentTime+0.03,glPlayNext);src.start(start);glPlayNext=start+buf.duration;glPlayingUntil=glPlayNext;
  setMuseState('relax');
 }
@@ -3760,7 +3784,22 @@ function glVerwerkBericht(msg){
   if(glOnderdrukGemini||glMuisjeBezig){msg.toolCall.functionCalls.forEach(function(fc){if(glWs&&glWs.readyState===1)glWs.send(JSON.stringify({toolResponse:{functionResponses:[{id:fc.id,name:fc.name,response:{output:'Prive-wens, app handelt af. Zeg niets.'}}]}}))});return}
   glToolGebruikt=true;glLaatste=Date.now();museTyping();
   msg.toolCall.functionCalls.forEach(function(fc){
-   var resultaat=glActie(fc.name,fc.args||{});
+   /* v8.04: dezelfde aanroep binnen 10s nooit twee keer uitvoeren
+      (dat gaf dubbele artikelen); vaste combinatie eerst rechtzetten. */
+   var _args=Object.assign({},fc.args||{});
+   if(_args.product){var _vast=vastProduct(_args.product);if(_vast)_args.product=_vast}
+   var _sleutel=fc.name+'|'+normalizeProductKey(_args.product||'')+'|'+normalizeProductKey(_args.winkel||_args.naar_winkel||'');
+   var _nu=Date.now();
+   if(glToolDedup[_sleutel]&&_nu-glToolDedup[_sleutel]<10000){
+    if(glWs&&glWs.readyState===1)glWs.send(JSON.stringify({toolResponse:{functionResponses:[{id:fc.id,name:fc.name,response:{output:'Al gedaan, niet opnieuw uitvoeren. Zeg alleen: Gedaan.'}}]}}));
+    return;
+   }
+   glToolDedup[_sleutel]=_nu;
+   var resultaat=glActie(fc.name,_args);
+   /* v8.04: blijft Gemini-geluid uit na een gelukte actie, dan
+      zegt de app zelf hardop Gedaan. Nooit stil succes. */
+   if(/^Gedaan/.test(resultaat)){var _sinds=glLaatsteGeluidAt;clearTimeout(glGedaanTimer);
+    glGedaanTimer=setTimeout(function(){if(glLaatsteGeluidAt<=_sinds)speakGedaan(function(){})},1400)}
    if(glWs&&glWs.readyState===1)glWs.send(JSON.stringify({toolResponse:{functionResponses:[{id:fc.id,name:fc.name,response:{output:resultaat}}]}}));
   });
   return;
@@ -3944,7 +3983,7 @@ function glSetMode(mode,bewust,toonCmd){
   if(!isListening)toggleMic();else setVoiceChatStatus('Ik wacht op een commando',true);
  }
 }
-function glOpenSpraak(){unlockAudio();if(glWakeActive){glWakeResume();return}if(glMode==='live'){if(glActive)glStopToWake('live');else glSetMode('live')}else toggleMic()}
+function glOpenSpraak(){unlockAudio();try{glPlayCtx=glPlayCtx||new (window.AudioContext||window.webkitAudioContext)({sampleRate:24000});if(glPlayCtx.state==='suspended')glPlayCtx.resume()}catch(e){}if(glWakeActive){glWakeResume();return}if(glMode==='live'){if(glActive)glStopToWake('live');else glSetMode('live')}else toggleMic()}
 function glBindLive(){
  glToonStandUI(glMode);
  var kc=document.getElementById('glKeyCmd');if(kc)kc.addEventListener('click',function(){glSetMode('cmd',true,true);glToonCmdVeld()});
@@ -4058,7 +4097,7 @@ function glZegTekst(tekst,force){
   if(!('speechSynthesis' in window)||!window.SpeechSynthesisUtterance)return false;
   unlockAudio();pickVoice();noteMicEcho(tekst);
   var u=new SpeechSynthesisUtterance(tekst);
-  u.lang='nl-NL';if(nlVoice)u.voice=nlVoice;u.rate=0.95;u.pitch=1.05;
+  u.lang='nl-NL';if(nlVoice)u.voice=nlVoice;u.rate=0.95;u.pitch=1.05;u.volume=1;
   lastUtterance=u;audioPlaying=true;
   var klaar=false,finish=function(){if(klaar)return;klaar=true;audioPlaying=false;micEchoUntil=Date.now()+700;ensureMicAfterFeedback()};
   var t=setTimeout(finish,6000);
@@ -4583,7 +4622,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=167',{updateViaCache:'none'}).catch(function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=170',{updateViaCache:'none'}).catch(function(){})})}
 (function(){var standalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
 var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 if(isIOS&&!standalone){var h=document.getElementById('installHint');if(h)h.style.display='block'}})();
