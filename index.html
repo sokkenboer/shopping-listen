@@ -565,6 +565,8 @@ html{scroll-padding-bottom:calc(190px + env(safe-area-inset-bottom,0px))}
 .shop-pick-row .sp-check{flex-shrink:0;width:44px;height:44px;margin:-6px -4px -6px -10px;padding:0;background:transparent;border:none;color:#22c55e;font-size:1.35rem;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .shop-pick-row .sp-logo svg,.shop-pick-row .sp-logo img{width:40px;height:40px}
 .shop-pick-msg{display:none;background:rgba(34,197,94,.16);border:1px solid rgba(34,197,94,.6);color:#86efac;border-radius:14px;padding:12px 14px;font-weight:700}
+.shop-pick-row .sp-name{flex:1;min-width:0;overflow-wrap:anywhere}
+.shop-pick-row .sp-name-btn{flex-shrink:0;background:#1d8fe0;color:#fff;border:0;border-radius:999px;padding:9px 14px;font-size:.9rem;font-weight:700;cursor:pointer}
 .shop-pick-actions{display:flex;flex-direction:column;gap:10px;margin-top:20px}
 .shop-pick-actions .btn-primary{border-radius:999px;padding:15px}
 .shop-pick-actions .btn-ghost{border-radius:999px;padding:14px;font-size:1rem}
@@ -609,7 +611,7 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 </div></nav>
 <main id="homeView" style="display:flex;flex-direction:column;gap:14px">
 <div class="all-bar"><button id="allItemsBtn" class="all-btn" type="button">Alle boodschappen</button></div>
-<div class="section-row"><span class="section-title">Winkels</span><button id="newStoreBtn" class="btn-ghost">+ Nieuwe winkel</button></div>
+<div class="section-row"><span class="section-title">Winkels</span><button id="newStoreBtn" class="btn-ghost">Winkels beheren</button></div>
 <div id="storeGrid" class="store-grid"></div>
 </main>
 <section id="storeView" style="display:none;flex-direction:column;gap:14px">
@@ -618,12 +620,12 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 <button id="deleteStoreBtn" class="btn-ghost" style="color:#fca5a5;border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.12);align-self:center">🗑 Winkel verwijderen</button>
 </section>
 <section id="allView" style="display:none;flex-direction:column;gap:14px">
-<div class="all-store-picker"><button id="allStoreBtn" class="all-store-btn" type="button" aria-expanded="false">Winkels kiezen ▾</button><div id="allStorePanel" class="all-store-panel"></div></div>
+<div class="all-store-picker"><button id="allManageBtn" class="all-store-btn" type="button">Winkels beheren</button><button id="allStoreBtn" class="all-store-btn" type="button" aria-expanded="false">Winkels kiezen ▾</button><div id="allStorePanel" class="all-store-panel"></div></div>
 <div id="allItemsList" class="items-list"></div>
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
 <div class="bottom-spacer" aria-hidden="true"></div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.97 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.98 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
@@ -701,7 +703,7 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 </div>
 </div></div>
 <div id="shopPickModal" class="modal-backdrop"><div class="modal">
-<div class="shop-pick-head">Winkel kiezen</div>
+<div class="shop-pick-head">Winkels beheren</div>
 <div id="shopPickMsg" class="shop-pick-msg"></div>
 <div class="shop-pick-title">⭐ Geselecteerd</div>
 <div id="shopPickSelected" class="shop-pick-list"></div>
@@ -710,7 +712,7 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 <div class="shop-pick-actions"><button id="shopPickOwnBtn" class="btn-primary" type="button">+ Eigen winkel typen</button><button id="shopPickBackBtn" class="btn-ghost" type="button">Terug</button></div>
 </div></div>
 <div id="storeModal" class="modal-backdrop"><div class="modal">
-<h2 style="font-size:1.1rem">Nieuwe winkel</h2>
+<h2 id="storeModalTitle" style="font-size:1.1rem">Nieuwe winkel</h2>
 <input id="newStoreNameInput" class="input" type="text" placeholder="Naam van de winkel (bijv. Plus, Dirk)..." autocomplete="off" /><div id="newStoreLogoPreview" style="display:none;align-items:center;gap:10px;color:var(--text-muted);font-size:.85rem"></div>
 <div class="modal-actions"><button id="cancelStoreModal" class="btn-ghost" style="flex:1">Annuleren</button><button id="saveStoreModal" class="btn-primary" style="flex:1">Toevoegen</button></div>
 </div></div>
@@ -1538,7 +1540,7 @@ function clearDeviceCode(){try{['shopping_list_saved_code','shopping_list_device
 function setSyncInfo(m){const e=document.getElementById('syncInfo');if(e)e.textContent=m}
 function refreshSyncModal(){const has=!!shareCode;try{if(has)localStorage.setItem('shopping_list_saved_code',prettyCode(shareCode))}catch(e){}var _saved='';try{_saved=localStorage.getItem('shopping_list_saved_code')||''}catch(e){}var _sb=document.getElementById('savedCodeBox');if(_sb){_sb.style.display=_saved?'block':'none';var _st=document.getElementById('savedCodeText');if(_st)_st.textContent=_saved;var _ub=document.getElementById('useSavedCodeBtn');if(_ub)_ub.style.display=(_saved&&!has)?'block':'none'}document.getElementById('syncCodeBox').style.display=has?'block':'none';document.getElementById('shareCodeBtn').style.display=has?'block':'none';document.getElementById('whatsAppCodeBtn').style.display=has?'block':'none';['copyLinkCodeBtn','copyCodeBtn','saveCodeBtn'].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display=has?'block':'none'});document.getElementById('stopSharedBtn').style.display=has?'block':'none';document.getElementById('createSharedBtn').style.display=has?'none':'block';if(has)document.getElementById('syncCodeText').textContent=prettyCode(shareCode)}
 function openSyncModal(){refreshSyncModal();document.getElementById('syncModal').classList.add('open')}
-window.__syncEvent=function(ev){try{if(ev.code!==undefined&&ev.code!==null)shareCode=ev.code||'';if(ev.code)persistDeviceCode(ev.code);if(ev.code&&!ev.payload&&!ev.message)setTimeout(function(){doSync(false)},300);if(ev.code){try{var _pc=(localStorage.getItem('shopping_list_pending_code')||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase();if(_pc&&_pc===String(ev.code).replace(/[^A-Za-z0-9]/g,'').toUpperCase())localStorage.removeItem('shopping_list_pending_code')}catch(e){}}if(ev.payload){applyingSync=true;const d=JSON.parse(ev.payload);if(Array.isArray(d.stores)&&d.stores.length){var _localNewer=false;var _incById={};d.stores.forEach(function(s){_incById[s.id]=s});stores.forEach(function(ls){var is=_incById[ls.id];if(!is){d.stores.push(ls);_localNewer=true;return}var incItems={};(is.items||[]).forEach(function(i){incItems[i.id]=i});(ls.items||[]).forEach(function(li){var ii=incItems[li.id];if(!ii){is.items=is.items||[];is.items.push(li);_localNewer=true}else if((li.updatedAt||0)>(ii.updatedAt||0)){Object.keys(li).forEach(function(k){ii[k]=li[k]});Object.keys(ii).forEach(function(k){if(!(k in li))delete ii[k]});_localNewer=true}})});stores=d.stores;if(_localNewer)setTimeout(function(){scheduleSync()},50)}if(Array.isArray(d.customProducts)){var _cpSeen={};customProducts=customProducts.concat(d.customProducts).filter(function(p){var k=String(p||'').trim().toLowerCase();if(!k||_cpSeen[k])return false;_cpSeen[k]=true;return true})}if(d.groupOverrides&&typeof d.groupOverrides==='object'&&!Array.isArray(d.groupOverrides))groupOverrides=Object.assign({},d.groupOverrides,groupOverrides);if(d.catalogOverrides&&typeof d.catalogOverrides==='object'&&!Array.isArray(d.catalogOverrides)){var _cat=catalogOverrides;Object.keys(d.catalogOverrides).forEach(function(k){var v=d.catalogOverrides[k];if(v&&(!_cat[k]||(v.updatedAt||0)>=(_cat[k].updatedAt||0)))_cat[k]=v});catalogOverrides=_cat}if(Array.isArray(d.customGroups))mergeCustomGroups(d.customGroups.filter(g=>g&&g.id&&g.name));if(Array.isArray(d.groupOrder)&&(d.groupOrderUpdatedAt||0)>=groupOrderUpdatedAt){groupOrder=d.groupOrder;groupOrderUpdatedAt=d.groupOrderUpdatedAt||0}if(d.suggestionSeen&&typeof d.suggestionSeen==='object'&&!Array.isArray(d.suggestionSeen)){Object.keys(d.suggestionSeen).forEach(function(k){suggestionSeen[k]=Math.max(suggestionSeen[k]||0,d.suggestionSeen[k]||0)})}migrateCleanCatalog(!(typeof d.catalogVersion==='number'&&d.catalogVersion>=CATALOG_VERSION));if(typeof d.catalogVersion==='number')catalogVersion=Math.max(catalogVersion,d.catalogVersion);migrate();var _renamed=applyCatalogRenames();var _am2=migrateAldiStores();try{localStorage.setItem(STORAGE_KEY_STORES,JSON.stringify(stores));localStorage.setItem(STORAGE_KEY_PRODUCTS,JSON.stringify(customProducts));localStorage.setItem(STORAGE_KEY_GROUPS,JSON.stringify(groupOverrides));localStorage.setItem(STORAGE_KEY_CATALOG,JSON.stringify(catalogOverrides));localStorage.setItem(STORAGE_KEY_CUSTOM_GROUPS,JSON.stringify(customGroups));localStorage.setItem(STORAGE_KEY_GROUP_ORDER,JSON.stringify({order:groupOrder,updatedAt:groupOrderUpdatedAt}));localStorage.setItem(STORAGE_KEY_SUGGESTION_SEEN,JSON.stringify(suggestionSeen));localStorage.setItem(STORAGE_KEY_CATALOG_VERSION,String(catalogVersion))}catch(e){}applyingSync=false;if(_am2.changed||_renamed)saveState();render();refreshCatalogInfo()}refreshSyncModal();if(ev.message){setSyncInfo(ev.message);showToast(ev.message)}if(typeof _am2!=='undefined'&&_am2.changed)showToast(_am2.message)}catch(e){applyingSync=false}};
+window.__syncEvent=function(ev){try{if(ev.code!==undefined&&ev.code!==null)shareCode=ev.code||'';if(ev.code)persistDeviceCode(ev.code);if(ev.code&&!ev.payload&&!ev.message)setTimeout(function(){doSync(false)},300);if(ev.code){try{var _pc=(localStorage.getItem('shopping_list_pending_code')||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase();if(_pc&&_pc===String(ev.code).replace(/[^A-Za-z0-9]/g,'').toUpperCase())localStorage.removeItem('shopping_list_pending_code')}catch(e){}}if(ev.payload){applyingSync=true;const d=JSON.parse(ev.payload);if(Array.isArray(d.stores)&&d.stores.length){var _localNewer=false;var _incById={};d.stores.forEach(function(s){_incById[s.id]=s});stores.forEach(function(ls){var is=_incById[ls.id];if(!is){d.stores.push(ls);_localNewer=true;return}if((ls.updatedAt||0)>(is.updatedAt||0)){is.name=ls.name;is.origName=ls.origName;is.deleted=!!ls.deleted;is.pos=ls.pos;is.updatedAt=ls.updatedAt;_localNewer=true}var incItems={};(is.items||[]).forEach(function(i){incItems[i.id]=i});(ls.items||[]).forEach(function(li){var ii=incItems[li.id];if(!ii){is.items=is.items||[];is.items.push(li);_localNewer=true}else if((li.updatedAt||0)>(ii.updatedAt||0)){Object.keys(li).forEach(function(k){ii[k]=li[k]});Object.keys(ii).forEach(function(k){if(!(k in li))delete ii[k]});_localNewer=true}})});stores=d.stores;if(_localNewer)setTimeout(function(){scheduleSync()},50)}if(Array.isArray(d.customProducts)){var _cpSeen={};customProducts=customProducts.concat(d.customProducts).filter(function(p){var k=String(p||'').trim().toLowerCase();if(!k||_cpSeen[k])return false;_cpSeen[k]=true;return true})}if(d.groupOverrides&&typeof d.groupOverrides==='object'&&!Array.isArray(d.groupOverrides))groupOverrides=Object.assign({},d.groupOverrides,groupOverrides);if(d.catalogOverrides&&typeof d.catalogOverrides==='object'&&!Array.isArray(d.catalogOverrides)){var _cat=catalogOverrides;Object.keys(d.catalogOverrides).forEach(function(k){var v=d.catalogOverrides[k];if(v&&(!_cat[k]||(v.updatedAt||0)>=(_cat[k].updatedAt||0)))_cat[k]=v});catalogOverrides=_cat}if(Array.isArray(d.customGroups))mergeCustomGroups(d.customGroups.filter(g=>g&&g.id&&g.name));if(Array.isArray(d.groupOrder)&&(d.groupOrderUpdatedAt||0)>=groupOrderUpdatedAt){groupOrder=d.groupOrder;groupOrderUpdatedAt=d.groupOrderUpdatedAt||0}if(d.suggestionSeen&&typeof d.suggestionSeen==='object'&&!Array.isArray(d.suggestionSeen)){Object.keys(d.suggestionSeen).forEach(function(k){suggestionSeen[k]=Math.max(suggestionSeen[k]||0,d.suggestionSeen[k]||0)})}migrateCleanCatalog(!(typeof d.catalogVersion==='number'&&d.catalogVersion>=CATALOG_VERSION));if(typeof d.catalogVersion==='number')catalogVersion=Math.max(catalogVersion,d.catalogVersion);migrate();var _renamed=applyCatalogRenames();var _am2=migrateAldiStores();try{localStorage.setItem(STORAGE_KEY_STORES,JSON.stringify(stores));localStorage.setItem(STORAGE_KEY_PRODUCTS,JSON.stringify(customProducts));localStorage.setItem(STORAGE_KEY_GROUPS,JSON.stringify(groupOverrides));localStorage.setItem(STORAGE_KEY_CATALOG,JSON.stringify(catalogOverrides));localStorage.setItem(STORAGE_KEY_CUSTOM_GROUPS,JSON.stringify(customGroups));localStorage.setItem(STORAGE_KEY_GROUP_ORDER,JSON.stringify({order:groupOrder,updatedAt:groupOrderUpdatedAt}));localStorage.setItem(STORAGE_KEY_SUGGESTION_SEEN,JSON.stringify(suggestionSeen));localStorage.setItem(STORAGE_KEY_CATALOG_VERSION,String(catalogVersion))}catch(e){}applyingSync=false;if(_am2.changed||_renamed)saveState();render();refreshCatalogInfo()}refreshSyncModal();if(ev.message){setSyncInfo(ev.message);showToast(ev.message)}if(typeof _am2!=='undefined'&&_am2.changed)showToast(_am2.message)}catch(e){applyingSync=false}};
 window.__scanEvent=function(ev){try{const code=(ev.code||'').trim();const clean=code.replace(/[^A-Za-z0-9]/g,'').toUpperCase();if(/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/.test(clean)&&!ev.name){openSyncModal();document.getElementById('joinCodeInput').value=prettyCode(clean);setSyncInfo('Deelcode gescand. Tik op Voer deelcode in.');return}openAddModal(ev.name||'');if(ev.name)showToast(ev.name+' gescand — kies winkel');else showToast('Code '+code+' niet gevonden — typ de naam')}catch(e){}};
 function showToast(msg){const el=document.getElementById('toast');if(!el)return;el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2600)}
 /* v4.7: tekstballonnen — gebruiker rechts, app links. */
@@ -2512,7 +2514,7 @@ function ensureStoreByName(raw,silent){
  const name=cleanSpokenStoreName(raw);if(!name)return null;
  if(isAldiNederlandStoreName(name)){const _am3=migrateAldiStores();if(_am3.changed){saveState();render()}}
  const key=normStoreName(name);
- let s=stores.find(x=>normStoreName(x.name)===key);
+ let s=stores.find(x=>normStoreName(x.name)===key||(x.origName&&normStoreName(x.origName)===key));
  if(s){if(s.deleted){s.deleted=false;s.updatedAt=Date.now();saveState();render()}return s}
  s={id:'store_'+Date.now()+Math.random().toString(16).slice(2,6),name:name,items:[],updatedAt:Date.now(),pos:stores.reduce((m,x)=>Math.max(m,x.pos||0),-10)+10};
  stores.push(s);saveState();render();
@@ -2557,7 +2559,7 @@ function extractSpokenStore(cmd){
 }
 function findStoreByText(text){const t=' '+String(text||'').toLowerCase().replace(/[.!?]+$/,'')+' ';
 const sorted=visibleStores().slice().sort((a,b)=>b.name.length-a.name.length);
-for(const s of sorted){const n=s.name.toLowerCase();if(t.includes(' '+n+' ')||t.includes(n))return s;
+for(const s of sorted){const n=s.name.toLowerCase();if(t.includes(' '+n+' ')||t.includes(n))return s;if(s.origName&&t.includes(s.origName.toLowerCase()))return s;
 if(isAldiNederlandStoreName(s.name)&&(t.includes(' aldi ')||t.includes(' aldi nederland ')))return s;
 if(n==='albert heijn'&&(t.includes(' ah ')||t.includes(' appie ')))return s}
 return null}
@@ -4297,13 +4299,15 @@ function renderShopPick(msg){
  const sel=document.getElementById('shopPickSelected'),all=document.getElementById('shopPickAll'),msgEl=document.getElementById('shopPickMsg');
  if(msg){msgEl.textContent=msg;msgEl.style.display='block'}else msgEl.style.display='none';
  const selected=visibleStores().slice().sort((a,b)=>a.name.localeCompare(b.name,'nl'));
- const selKeys=new Set(selected.map(s=>normStoreName(s.name)));
+ const selKeys=new Set(selected.flatMap(s=>[normStoreName(s.name),s.origName?normStoreName(s.origName):'']));
  sel.innerHTML='';all.innerHTML='';
  if(!selected.length)sel.innerHTML='<div style="color:var(--text-muted)">Nog geen winkels geselecteerd.</div>';
  selected.forEach(store=>{
   const b=document.createElement('div');b.className='shop-pick-row';b.setAttribute('role','button');
-  b.innerHTML='<button type="button" class="sp-check" aria-label="Winkel uitzetten">✓</button><span class="sp-logo">'+getStoreLogoSvg(store)+'</span><span></span>';
-  b.lastChild.textContent=store.name;
+  b.innerHTML='<button type="button" class="sp-check" aria-label="Winkel uitzetten">✓</button><span class="sp-logo">'+getStoreLogoSvg(store)+'</span><span class="sp-name"></span><button type="button" class="sp-name-btn">✏️ Naam</button>';
+  b.querySelector('.sp-name').textContent=store.name;
+  b.querySelector('.sp-name-btn').setAttribute('aria-label','Naam van winkel "'+store.name+'" veranderen');
+  b.querySelector('.sp-name-btn').addEventListener('click',e=>{e.stopPropagation();e.preventDefault();openRenameStore(store)});
   b.querySelector('.sp-check').setAttribute('aria-label','Winkel "'+store.name+'" uitzetten');
   b.querySelector('.sp-check').addEventListener('click',e=>{
    e.stopPropagation();e.preventDefault();
@@ -4332,13 +4336,27 @@ function renderShopPick(msg){
   all.appendChild(b);
  });
 }
-window.__slShopPick={names:shopPickAllNames,render:renderShopPick};
+/* v7.98: winkelnaam veranderen. origName blijft als alias zodat
+   folders/spraak de winkel blijven vinden en geen duplicaat maken;
+   updatedAt nieuw zodat sync (last-write-wins) de naam meeneemt. */
+let renameStoreId=null;
+function openRenameStore(store){renameStoreId=store.id;document.getElementById('storeModalTitle').textContent='Winkelnaam veranderen';document.getElementById('saveStoreModal').textContent='Bewaar';newName.value=store.name;storeModal.classList.add('open');setTimeout(()=>{newName.focus();newName.select()},50)}
+function renameStore(id,name){name=String(name||'').trim();const st=stores.find(x=>x.id===id&&!x.deleted);if(!st||!name)return false;
+ if(visibleStores().some(x=>x.id!==id&&normStoreName(x.name)===normStoreName(name))){showToast('Die winkelnaam bestaat al');return false}
+ if(normStoreName(name)===normStoreName(st.name))return true;
+ if(!st.origName)st.origName=st.name;
+ if(normStoreName(name)===normStoreName(st.origName||''))delete st.origName;
+ st.name=name;st.updatedAt=Date.now();saveState();render();
+ if(document.getElementById('shopPickModal').classList.contains('open'))renderShopPick('Winkelnaam veranderd in "'+name+'" ✓');
+ showToast('Winkelnaam veranderd in "'+name+'"');return true}
+window.__slShopPick={names:shopPickAllNames,render:renderShopPick,rename:renameStore};
+document.getElementById('allManageBtn').addEventListener('click',()=>{renderShopPick();document.getElementById('shopPickModal').classList.add('open')});
 document.getElementById('newStoreBtn').addEventListener('click',()=>{renderShopPick();document.getElementById('shopPickModal').classList.add('open');const m=document.querySelector('#shopPickModal .modal');if(m)m.scrollTop=0});
 document.getElementById('shopPickBackBtn').addEventListener('click',()=>document.getElementById('shopPickModal').classList.remove('open'));
-document.getElementById('shopPickOwnBtn').addEventListener('click',()=>{newName.value='';storeModal.classList.add('open');setTimeout(()=>newName.focus(),50)});
+document.getElementById('shopPickOwnBtn').addEventListener('click',()=>{renameStoreId=null;document.getElementById('storeModalTitle').textContent='Nieuwe winkel';document.getElementById('saveStoreModal').textContent='Toevoegen';newName.value='';storeModal.classList.add('open');setTimeout(()=>newName.focus(),50)});
 document.getElementById('cancelStoreModal').addEventListener('click',()=>{storeModal.classList.remove('open');if(document.getElementById('shopPickModal').classList.contains('open'))renderShopPick()});
 newName.addEventListener('input',()=>{const pv=document.getElementById('newStoreLogoPreview');const nm=newName.value.trim();if(!nm){pv.style.display='none';return}pv.style.display='flex';pv.innerHTML='<span style="width:48px;height:48px;flex-shrink:0">'+getStoreLogoSvg({name:nm,id:''})+'</span><span>'+(knownStore(nm)||/aldi|lidl/i.test(nm)?'Logo automatisch gevonden':'Eigen logo met eerste letter')+'</span>'});
-document.getElementById('saveStoreModal').addEventListener('click',()=>{const name=newName.value.trim();if(!name)return;if(isAldiStoreName(name)||isAldiNederlandStoreName(name)){const existed=visibleStores().some(s=>isAldiNederlandStoreName(s.name));const st=ensureStoreByName(name,true);storeModal.classList.remove('open');render();if(document.getElementById('shopPickModal').classList.contains('open'))renderShopPick();showToast(existed?'Aldi Nederland staat al in je winkels':'Winkel "Aldi Nederland" toegevoegd');return}stores.push({id:'store_'+Date.now(),name:name,items:[],updatedAt:Date.now(),pos:stores.reduce((m,s)=>Math.max(m,s.pos||0),-10)+10});saveState();storeModal.classList.remove('open');render();if(document.getElementById('shopPickModal').classList.contains('open'))renderShopPick();showToast('Winkel "'+name+'" toegevoegd')});
+document.getElementById('saveStoreModal').addEventListener('click',()=>{const name=newName.value.trim();if(!name)return;if(renameStoreId){if(renameStore(renameStoreId,name)){renameStoreId=null;storeModal.classList.remove('open')}return}if(isAldiStoreName(name)||isAldiNederlandStoreName(name)){const existed=visibleStores().some(s=>isAldiNederlandStoreName(s.name));const st=ensureStoreByName(name,true);storeModal.classList.remove('open');render();if(document.getElementById('shopPickModal').classList.contains('open'))renderShopPick();showToast(existed?'Aldi Nederland staat al in je winkels':'Winkel "Aldi Nederland" toegevoegd');return}stores.push({id:'store_'+Date.now(),name:name,items:[],updatedAt:Date.now(),pos:stores.reduce((m,s)=>Math.max(m,s.pos||0),-10)+10});saveState();storeModal.classList.remove('open');render();if(document.getElementById('shopPickModal').classList.contains('open'))renderShopPick();showToast('Winkel "'+name+'" toegevoegd')});
 }
 
 // ---- Aanbiedingen zoeken (PrijsProfeet, alleen winkels <=10 km) ----
