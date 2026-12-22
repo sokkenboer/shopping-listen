@@ -610,7 +610,7 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
 <div class="bottom-spacer" aria-hidden="true"></div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.87 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.88 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
@@ -4482,7 +4482,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=151',{updateViaCache:'none'}).catch(function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=152',{updateViaCache:'none'}).catch(function(){})})}
 (function(){var standalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
 var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 if(isIOS&&!standalone){var h=document.getElementById('installHint');if(h)h.style.display='block'}})();
@@ -6272,6 +6272,9 @@ setTimeout(function(){if(watch.length&&selected.length)checkWatch();},4000);
    }else parts.push('modal:'+id);
   });
   if(open('storeMenu'))parts.push('storemenu');
+  /* v7.88: scanner-overlay (sync.js) is ook een laag, anders
+     heeft toestel-terug geen entry en sluit de app. */
+  if(shown('scanOverlay'))parts.push('scanner');
   return parts.join('|');
  }
  /* v7.51 (Robert, footer v7.50, Winkelvolgorde): terug sloot de
@@ -6284,6 +6287,7 @@ setTimeout(function(){if(watch.length&&selected.length)checkWatch();},4000);
     gebruikersactie, niet pas in een rAF/timeout erna. */
  function layerName(sig){
   if(sig==='home')return 'home';
+  if(sig.indexOf('scanner')>=0)return 'scanner';
   if(/(^|\|)add:order$/.test(sig))return 'winkelvolgorde';
   if(/(^|\|)add:top1000$/.test(sig))return 'top1000';
   if(/(^|\|)add:choice$/.test(sig))return 'toevoegen-keuze';
@@ -6365,6 +6369,11 @@ setTimeout(function(){if(watch.length&&selected.length)checkWatch();},4000);
   if(/add:choice$/.test(top.sig)&&/(^|\|)voice/.test(sig)){
    stack[stack.length-1]={sig:sig,scrollY:0};histReplace();return;
   }
+  /* Scanner -> resultaat (Artikel toevoegen/sync) vervangt de
+     scannerlaag: terug uit het resultaat gaat naar vorig scherm. */
+  if(/\|scanner$/.test(top.sig)&&/(add:|modal:)/.test(sig)){
+   stack[stack.length-1]={sig:sig,scrollY:0};histReplace();return;
+  }
   if(/add:move$/.test(top.sig)&&/add:suggest$/.test(sig)){
    stack[stack.length-1]={sig:sig,scrollY:0};histReplace();return;
   }
@@ -6391,6 +6400,7 @@ setTimeout(function(){if(watch.length&&selected.length)checkWatch();},4000);
      hoofdscript en bestaan hier niet. Folders heeft zijn eigen
      terug-functie. */
   try{
+   if(shown('scanOverlay')&&window.__slCloseScan&&window.__slCloseScan())return true;
    if(shown('foldersApp')||shown('fd-viewer')){
     if(window.__fdBack&&window.__fdBack())return true;
    }

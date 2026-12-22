@@ -630,7 +630,9 @@
         if (window.__scanEvent) window.__scanEvent({ code: '', name: '' });
         return;
       }
+      if (document.getElementById('scanOverlay')) return;
       var overlay = document.createElement('div');
+      overlay.id = 'scanOverlay';
       overlay.style.cssText = 'position:fixed;inset:0;background:#000;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px';
       var video = document.createElement('video');
       video.setAttribute('playsinline', ''); video.muted = true;
@@ -640,14 +642,19 @@
       close.style.cssText = 'padding:12px 26px;border-radius:14px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.12);color:#fff;font-weight:700';
       overlay.appendChild(video); overlay.appendChild(close);
       document.body.appendChild(overlay);
+      // v7.88: scanner als laag in de centrale terug-navigatie
+      try { if (window.__slNav) window.__slNav.sync(); } catch (e) {}
       var stream = null, stopped = false;
       function done(result) {
         if (stopped) return; stopped = true;
         if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
+        window.__slCloseScan = null;
         overlay.remove();
         if (result && window.__scanEvent) window.__scanEvent(result);
       }
       close.addEventListener('click', function () { done(null); });
+      // Toestel-terug sluit alleen de scanner (camera uit, geen resultaat)
+      window.__slCloseScan = function () { done(null); return true; };
       navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
         .then(function (s) {
           stream = s; video.srcObject = s; return video.play();
