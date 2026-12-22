@@ -294,6 +294,27 @@
         });
         ls.items = outItems;
       });
+      // v8.00: hernoemde winkel (origName) en aparte winkel met de
+      // oude naam zijn dezelfde winkel: samenvoegen in de hernoemde,
+      // artikelen behouden, dubbele tombstone met nieuwere updatedAt
+      // zodat een oude payload hem niet terugbrengt.
+      var _nkS = function (n) { return String(n || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, ''); };
+      outStores.filter(function (r) { return !r.deleted && r.origName && _nkS(r.origName) !== _nkS(r.name); }).forEach(function (r) {
+        outStores.filter(function (o) { return o.id !== r.id && _nkS(o.name) === _nkS(r.origName); }).forEach(function (o) {
+          var open = (o.items || []).some(function (i) { return !i.deleted; });
+          if (o.deleted && !open) return;
+          var nowS = Date.now();
+          (o.items || []).forEach(function (it) {
+            if (it.deleted) return;
+            var dup = (r.items || []).find(function (x) { return !x.deleted && _nkS(x.name) === _nkS(it.name); });
+            var sameId = (r.items || []).find(function (x) { return x.id === it.id; });
+            if (!dup && !sameId) { r.items = r.items || []; r.items.push(Object.assign({}, it, { deleted: false, updatedAt: Math.max(nowS, (it.updatedAt || 0) + 1) })); }
+            it.deleted = true; it.updatedAt = nowS;
+          });
+          o.deleted = true; o.updatedAt = Math.max(nowS, (o.updatedAt || 0) + 1);
+          r.updatedAt = Math.max(nowS, (r.updatedAt || 0) + 1);
+        });
+      });
       outStores.sort(function (a, b) { return (a.pos || 0) - (b.pos || 0); });
       local.stores = outStores;
       var seen = {}, products = [];
