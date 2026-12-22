@@ -423,11 +423,13 @@ button:active{transform:scale(.96)}
 #fd-detail .fd-detail-name{font-size:26px;font-weight:800;line-height:1.2;margin:6px 0 12px}
 #fd-detail .fd-detail-body{background:#14213d;border-radius:16px;padding:14px;font-size:15px;line-height:1.6;white-space:pre-line}
 #fd-detail .fd-detail-valid{margin-top:10px;font-size:13px;color:#bfdbfe}
-#fd-detail .fd-detail-add{display:block;width:100%;background:#1d8fe0;color:#fff;border:0;border-radius:999px;padding:14px;margin-top:16px;font-size:16px;font-weight:800;cursor:pointer}
+#fd-detail .fd-detail-imgwrap{border-radius:16px;overflow:hidden;background:#fff;margin:10px 0 12px;height:min(42vh,340px)}
+#fd-detail .fd-detail-img{width:100%;height:100%;object-fit:cover;display:block}
+#fd-detail .fd-detail-add{display:block;width:100%;background:#1d8fe0;color:#fff;border:0;border-radius:999px;padding:17px;margin-top:16px;font-size:17px;font-weight:800;cursor:pointer}
 #fd-detail .fd-detail-candidates{display:none;margin-top:14px}
 #fd-detail .fd-detail-candidate{display:block;width:100%;text-align:left;background:#16233f;color:#fff;border:1px solid #2b3f66;border-radius:14px;padding:14px;margin:8px 0;font-size:16px;font-weight:700;cursor:pointer}
 #fd-detail .fd-detail-candidate small{display:block;color:#bfdbfe;font-size:13px;font-weight:500;margin-top:4px;line-height:1.45}
-#fd-detail .fd-detail-back{display:inline-block;background:transparent;color:#bfe0ff;border:1px solid #2f7fe0;border-radius:999px;padding:9px 18px;margin-top:12px;font-size:14px;font-weight:700;cursor:pointer}
+#fd-detail .fd-detail-back{display:block;margin:14px auto 0;background:transparent;color:#bfe0ff;border:1px solid #2f7fe0;border-radius:999px;padding:13px 30px;font-size:15px;font-weight:700;cursor:pointer;text-align:center}
 #fd-added{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#14532d;color:#fff;padding:22px 26px;border-radius:18px;z-index:120;text-align:center;max-width:88vw;box-shadow:0 18px 50px rgba(0,0,0,.6);border:2px solid #22c55e}
 #fd-added-title{font-size:22px;font-weight:800;margin-bottom:6px}
 #fd-added-name{font-size:18px;font-weight:bold}
@@ -775,11 +777,11 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 <div id="fd-viewer">
  <div id="fd-vbar"><button onclick="fdCloseViewer()">✕</button><div class="fd-t" id="fd-vtitle"></div>
  <button onclick="fdGoPage(-1)">◀</button><span id="fd-pageno"></span><button onclick="fdGoPage(1)">▶</button></div>
- <div id="fd-stage"><img id="fd-pageimg" alt="Folderpagina"><div id="fd-hotspot"></div><div id="fd-marker"></div><div id="fd-pagestate"><div class="fd-ps-icon" id="fd-ps-icon">⏳</div><div class="fd-ps-msg" id="fd-ps-msg">Folderpagina laden…</div><div class="fd-ps-btns" id="fd-ps-btns" style="display:none"><button type="button" onclick="fdRetryPage()">Opnieuw proberen</button><button type="button" class="fd-ps-grey" onclick="fdCloseViewer()">Terug naar folders</button></div></div></div>
+ <div id="fd-stage"><img id="fd-pageimg" alt="Folderpagina" decoding="async" fetchpriority="high"><div id="fd-hotspot"></div><div id="fd-marker"></div><div id="fd-pagestate"><div class="fd-ps-icon" id="fd-ps-icon">⏳</div><div class="fd-ps-msg" id="fd-ps-msg">Folderpagina laden…</div><div class="fd-ps-btns" id="fd-ps-btns" style="display:none"><button type="button" onclick="fdRetryPage()">Opnieuw proberen</button><button type="button" class="fd-ps-grey" onclick="fdCloseViewer()">Terug naar folders</button></div></div></div>
  <div id="fd-addbar"><div class="fd-nm" id="fd-addname"></div><button onclick="fdAddHighlighted()">Bekijk product</button><button class="fd-x" onclick="fdClearHighlight()">✕</button></div>
  <div id="fd-hint">Veeg om te bladeren • tik op productplaatje = eerst beschrijving lezen, dan pas toevoegen • knijp = inzoomen</div>
 </div>
-<div id="fd-detail"><div class="fd-detail-card"><div class="fd-detail-shop" id="fd-detail-shop"></div><div class="fd-detail-name" id="fd-detail-name"></div><div class="fd-detail-body" id="fd-detail-body"></div><div class="fd-detail-candidates" id="fd-detail-candidates"></div><div class="fd-detail-manual" id="fd-detail-manual" style="display:none;margin-top:10px"><input id="fd-detail-manual-input" placeholder="Typ zelf de productnaam…" style="width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid #2b3f66;background:#0d1730;color:#fff;font-size:16px"><button type="button" onclick="fdAddManualDetail()" style="width:100%;margin-top:8px;padding:12px;border:0;border-radius:999px;background:#1d8fe0;color:#fff;font-weight:800;font-size:15px">➕ Toevoegen met deze naam</button></div><div class="fd-detail-valid" id="fd-detail-valid"></div><button class="fd-detail-add" id="fd-detail-add" onclick="fdAddFromDetail()"></button><button class="fd-detail-back" onclick="fdCloseDetail()">← Terug naar folder</button></div></div>
+<div id="fd-detail"><div class="fd-detail-card"><div class="fd-detail-shop" id="fd-detail-shop"></div><div class="fd-detail-name" id="fd-detail-name"></div><div class="fd-detail-imgwrap" id="fd-detail-imgwrap" style="display:none"><img class="fd-detail-img" id="fd-detail-img" alt="Productplaatje"></div><div class="fd-detail-body" id="fd-detail-body"></div><div class="fd-detail-candidates" id="fd-detail-candidates"></div><div class="fd-detail-manual" id="fd-detail-manual" style="display:none;margin-top:10px"><input id="fd-detail-manual-input" placeholder="Typ zelf de productnaam…" style="width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid #2b3f66;background:#0d1730;color:#fff;font-size:16px"><button type="button" onclick="fdAddManualDetail()" style="width:100%;margin-top:8px;padding:12px;border:0;border-radius:999px;background:#1d8fe0;color:#fff;font-weight:800;font-size:15px">➕ Toevoegen met deze naam</button></div><div class="fd-detail-valid" id="fd-detail-valid"></div><button class="fd-detail-add" id="fd-detail-add" onclick="fdAddFromDetail()"></button><button class="fd-detail-back" onclick="fdCloseDetail()">← Terug naar folder</button></div></div>
 <div id="fd-added"><div id="fd-added-title">✓ Toegevoegd</div><div id="fd-added-name"></div><div id="fd-added-detail"></div><button id="fd-added-undo" onclick="fdUndoAdd()">Ongedaan</button></div>
 <div id="fd-toast"><span id="fd-toastmsg"></span><button id="fd-toastact" style="display:none" onclick="fdToastAction()"></button><button id="fd-undo" style="display:none" onclick="fdUndoAdd()">Ongedaan</button></div>
 </div>
@@ -4674,7 +4676,7 @@ function fetchText(url,timeoutMs){
           if(ok)finish(t);else if(--left===0)finish("");
         })
         .catch(function(){clearTimeout(timer);if(--left===0)finish("");});
-    },i===0?0:(i===1?7000:12000));
+    },i===0?0:(i===1?2500:5000));
   });
   setTimeout(function(){finish("");},(timeoutMs||20000)+6000);
  });
@@ -5113,7 +5115,7 @@ function refreshAll(){
    if(fa!==fb)return fa-fb;
    return a.name.localeCompare(b.name,"nl");
  });
- var staleMs=3*3600*1000;
+ var staleMs=12*3600*1000;
  var favTasks=[],restTasks=[],total=0,doneN=0;
  function note(){
    var el=document.getElementById("fd-loadNote");if(!el)return;
@@ -5126,7 +5128,7 @@ function refreshAll(){
      ||(m.folders||[]).some(function(f){return fdBadImg(f.cover);}));
    if(!m||!m.checked||Date.now()-m.checked>staleMs||(!m.cur&&!m.next)||!m.folders||badCover){
      total++;
-     var task=function(){return discoverShop(s).then(function(){doneN++;note();render();});};
+     var task=function(){return discoverShop(s).then(function(){doneN++;note();if(doneN>=total||doneN%4===0)render();});};
      if(selected.indexOf(s.id)>-1)favTasks.push(task);else restTasks.push(task);
    }
  });
@@ -5163,6 +5165,19 @@ function addHighlighted(){
 /* v7.92 (Robert): tik op product = eerst beschrijving lezen,
    toevoegen pas met de blauwe knop in het detailvenster. */
 var fdDetail=null,fdCandidates=null;
+var fdLastTap=null;
+function fdShowDetailImg(relY){
+ var wrap=document.getElementById("fd-detail-imgwrap"),im=document.getElementById("fd-detail-img");
+ if(!wrap||!im)return;
+ var src="",y=(relY==null?(fdLastTap?fdLastTap.relY:0.5):relY);
+ if(cur&&cur.data&&cur.data.pages&&cur.data.pages[pageIdx])src=cur.data.pages[pageIdx].img||cur.data.pages[pageIdx].thumb||"";
+ if(!src&&cur&&cur.data)src=cur.data.cover||"";
+ if(!src){wrap.style.display="none";im.removeAttribute("src");return;}
+ im.onerror=function(){wrap.style.display="none";};
+ im.onload=function(){wrap.style.display="block";};
+ im.style.objectPosition="50% "+Math.round(Math.max(0,Math.min(1,y))*100)+"%";
+ if(im.getAttribute("src")!==src)im.src=src; else wrap.style.display="block";
+}
 function folderValidText(){
  if(!cur||!cur.data||!cur.data.valid)return "";
  var v=cur.data.valid;
@@ -5197,7 +5212,7 @@ function showProductDetail(shop,name,detail,opts){
  document.getElementById("fd-detail-valid").textContent=folderValidText();
  var btn=document.getElementById("fd-detail-add");
  btn.textContent="➕ Toevoegen bij "+shop;btn.style.display="block";
- document.getElementById("fd-detail").style.display="block";
+ fdShowDetailImg(opts&&opts.relY);document.getElementById("fd-detail").style.display="block";
 }
 function showCandidateDetail(shop,list,relY){
  list=(list||[]).filter(function(c){return c&&cleanHeadline(c.name);}).slice(0,8);
@@ -5211,7 +5226,7 @@ function showCandidateDetail(shop,list,relY){
  document.getElementById("fd-detail-manual").style.display="block";
  document.getElementById("fd-detail-valid").textContent=folderValidText();
  document.getElementById("fd-detail-add").style.display="none";
- document.getElementById("fd-detail").style.display="block";
+ fdShowDetailImg(relY);document.getElementById("fd-detail").style.display="block";
 }
 function ocrLineCandidates(text,words,relX,relY){
  // v7.95: productnaam rechtstreeks uit de OCR-regels bij de tik halen.
@@ -5280,7 +5295,7 @@ function showUncertainDetail(shop,candidates,relY){
  document.getElementById("fd-detail-manual").style.display="block";
  document.getElementById("fd-detail-valid").textContent=folderValidText();
  document.getElementById("fd-detail-add").style.display="none";
- document.getElementById("fd-detail").style.display="block";
+ fdShowDetailImg(relY);document.getElementById("fd-detail").style.display="block";
 }
 function closeProductDetail(force){
  // Terug uit een gekozen kandidaat = terug naar de keuzelijst;
@@ -5365,7 +5380,7 @@ function showPage(){
  }else loadPageImg(p.img);
  updateHighlight();
  requestAnimationFrame(updateHighlight);
-  [1].forEach(function(d){var n=cur.data.pages[pageIdx+d];if(n&&!fdBadImg(n.img)){var pre=new Image();pre.src=n.img;}});
+  [1,-1].forEach(function(d){var n=cur.data.pages[pageIdx+d];if(n&&!fdBadImg(n.img)){var pre=new Image();pre.src=n.img;}});
 }
 function goPage(d){var n=pageIdx+d;if(n<0||n>=cur.data.pages.length)return;pageIdx=n;showPage();}
 var scale=1,tx=0,ty=0;
@@ -6010,24 +6025,25 @@ function tapProduct(cx,cy){
  var relX=Math.max(0,Math.min(1,(cx-r.left)/r.width));
  var relY=Math.max(0,Math.min(1,(cy-r.top)/r.height));
  var page=cur.data.pages[pageIdx],shop=cur.shop;
+ fdLastTap={relX:relX,relY:relY,pageIdx:pageIdx};
  showMarker(cx,cy);
  var h=hotspotBest(page,relX,relY);
  if(h){
    var title=cleanName(h.title||"");
    if(title&&!/^bestel nu/i.test(title)&&title.indexOf("{")<0){
-     var hn=bestHeadline(title,page,relY,shop);showProductDetail(shop.name,hn,detailFromLines(page,hn,relY));return;
+     var hn=bestHeadline(title,page,relY,shop);showProductDetail(shop.name,hn,detailFromLines(page,hn,relY),{relY:relY});return;
    }
    var sn=slugName(h.target_url||"");
-   if(sn){var hn2=bestHeadline(sn,page,relY,shop);showProductDetail(shop.name,hn2,detailFromLines(page,hn2,relY));return;}
+   if(sn){var hn2=bestHeadline(sn,page,relY,shop);showProductDetail(shop.name,hn2,detailFromLines(page,hn2,relY),{relY:relY});return;}
    if(h.target_url&&/aldi\.nl\/product\//.test(h.target_url)){
      toast("Product opzoeken…");
      var cache=ls("shopping_list_folders_aldi_names_v1",{});
-     if(cache[h.target_url]){var hn3=bestHeadline(cache[h.target_url],page,relY,shop);showProductDetail(shop.name,hn3,detailFromLines(page,hn3,relY));return;}
+     if(cache[h.target_url]){var hn3=bestHeadline(cache[h.target_url],page,relY,shop);showProductDetail(shop.name,hn3,detailFromLines(page,hn3,relY),{relY:relY});return;}
      fetchText(h.target_url).then(function(html){
        var m=html.match(/\/product\/([a-z0-9\-]+)-\d+\.html/i)
          ||html.match(/property=["']og:title["'][^>]*content=["']([^"']+)["']/i);
        var nm=m?cleanName(decode(m[1]).replace(/-/g," ").replace(/\s*\|.*$/,"").trim()):"";
-       if(nm&&nm.toLowerCase()!=="product"){cache[h.target_url]=nm;save("shopping_list_folders_aldi_names_v1",cache);var hn4=bestHeadline(nm,page,relY,shop);showProductDetail(shop.name,hn4,detailFromLines(page,hn4,relY));}
+       if(nm&&nm.toLowerCase()!=="product"){cache[h.target_url]=nm;save("shopping_list_folders_aldi_names_v1",cache);var hn4=bestHeadline(nm,page,relY,shop);showProductDetail(shop.name,hn4,detailFromLines(page,hn4,relY),{relY:relY});}
        else showUncertainDetail(shop.name,collectTapCandidates(page,relX,relY));
      });
      return;
@@ -6085,7 +6101,7 @@ function tapProduct(cx,cy){
    var fullName=top.name,fullDetail="";
    results.forEach(function(r){if(norm(r.name)===norm(top.name)&&r.detail)fullDetail=r.detail;});
    partials.forEach(function(c){if(c&&c.name&&norm(c.name).length>norm(fullName).length&&(" "+norm(c.name)+" ").indexOf(" "+norm(fullName)+" ")>-1){fullName=cleanHeadline(c.name)||fullName;if(c.detail)fullDetail=c.detail;}});
-   showProductDetail(shop.name,fullName,joinDetail([detailFromLines(page,fullName,relY),fullDetail]));
+   showProductDetail(shop.name,fullName,joinDetail([detailFromLines(page,fullName,relY),fullDetail]),{relY:relY});
  }
  tryCrop();
 }
