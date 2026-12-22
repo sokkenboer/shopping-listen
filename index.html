@@ -601,6 +601,27 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 .voice-chat .muse-state{overflow-wrap:anywhere}
 @media (max-width:380px){.voice-chat-head .mic-stay-toggle{font-size:.68rem;padding:5px 7px}}
 </style>
+<script>
+/* v8.07 Siri-koppeling: vang de gesproken tekst uit de link meteen,
+   voordat andere code de URL opschoont (deelcode-herstel wist de
+   zoektekst). Alleen de tekst, nooit een deelcode in deze link. */
+(function(){try{var q=new URLSearchParams(location.search);var t=q.get('siri')||q.get('zet')||q.get('tekst')||'';if(!t&&location.hash){var m=location.hash.match(/siri=([^&]+)/);if(m)t=decodeURIComponent(m[1].replace(/\+/g,' '))}t=String(t||'').trim().slice(0,200);if(t){window.__siriPending=t;try{sessionStorage.setItem('shopping_list_siri_pending',t)}catch(e){}}}catch(e){}})();
+</script>
+
+<style>
+/* v8.07 Siri-melding */
+#siriModal{z-index:120}
+#siriModal .modal{max-width:420px}
+.siri-title{font-size:1.2rem;font-weight:800;margin:0}
+.siri-text{font-size:1.05rem;line-height:1.45}
+.siri-sub{color:var(--text-muted);font-size:.9rem;line-height:1.4}
+.siri-shops{display:flex;flex-wrap:wrap;gap:8px}
+.siri-shop{border:1px solid var(--border);background:rgba(255,255,255,.07);color:var(--text);border-radius:999px;padding:10px 14px;font-size:.95rem;font-weight:700;cursor:pointer;min-height:44px}
+.siri-shop.sel{background:linear-gradient(135deg,var(--accent-cyan),var(--accent-blue));color:#fff;border-color:transparent}
+.siri-actions{display:flex;gap:10px}
+.siri-actions .btn-primary{flex:1;border-radius:999px}
+.siri-actions .btn-ghost{flex:1;border-radius:999px;min-height:50px;font-size:1rem}
+</style>
 </head>
 <body>
 <div class="app">
@@ -631,7 +652,7 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
 <div class="bottom-spacer" aria-hidden="true"></div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v8.06 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v8.07 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
@@ -720,6 +741,13 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 <h2 id="storeModalTitle" style="font-size:1.1rem">Nieuwe winkel</h2>
 <input id="newStoreNameInput" class="input" type="text" placeholder="Naam van de winkel (bijv. Plus, Dirk)..." autocomplete="off" /><div id="newStoreLogoPreview" style="display:none;align-items:center;gap:10px;color:var(--text-muted);font-size:.85rem"></div>
 <div class="modal-actions"><button id="cancelStoreModal" class="btn-ghost" style="flex:1">Annuleren</button><button id="saveStoreModal" class="btn-primary" style="flex:1">Toevoegen</button></div>
+</div></div>
+<div id="siriModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="siriTitle"><div class="modal">
+<p class="siri-title" id="siriTitle">🎙️ Siri-melding</p>
+<div class="siri-text" id="siriText"></div>
+<div class="siri-sub">Pas na jouw toestemming komt het op de lijst. Tik een andere winkel als het niet klopt.</div>
+<div class="siri-shops" id="siriShops"></div>
+<div class="siri-actions"><button id="siriWeiger" class="btn-ghost" type="button">Weigeren</button><button id="siriToestaan" class="btn-primary" type="button">✅ Toestaan</button></div>
 </div></div>
 <div id="syncModal" class="modal-backdrop"><div class="modal">
 <h2 style="font-size:1.1rem">🔄 Synchroniseren met partner</h2>
@@ -4625,7 +4653,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=170',{updateViaCache:'none'}).catch(function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=173',{updateViaCache:'none'}).catch(function(){})})}
 (function(){var standalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
 var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 if(isIOS&&!standalone){var h=document.getElementById('installHint');if(h)h.style.display='block'}})();
@@ -7006,6 +7034,73 @@ setTimeout(function(){if(watch.length&&selected.length)checkWatch();},4000);
   if(depth>histDepth){histDepth=depth;return}
   onBackNav(depth);
  });
+})();
+</script>
+
+<script>
+/* v8.07 Siri-koppeling voor iPhone (Miranda).
+   Eerlijk: een webapp kan geen echte Siri App Intent zijn. De
+   iPhone-Opdracht dicteert tekst en opent Shopping List met
+   ?siri=<tekst>. De app toont dan deze melding in beeld met
+   Toestaan/Weigeren; pas na Toestaan wordt toegevoegd en gesynct.
+   Geen deelcode in de link; de bewaarde deelcode op het toestel
+   doet de sync zoals altijd. */
+(function(){
+ var tekst='';
+ try{tekst=window.__siriPending||sessionStorage.getItem('shopping_list_siri_pending')||''}catch(e){tekst=window.__siriPending||''}
+ tekst=String(tekst||'').trim();
+ if(!tekst)return;
+ function klaar(){try{sessionStorage.removeItem('shopping_list_siri_pending')}catch(e){}window.__siriPending='';try{history.replaceState(null,'',location.pathname)}catch(e){}var m=document.getElementById('siriModal');if(m)m.classList.remove('open')}
+ function parseer(raw){
+  var c=String(raw||'').toLowerCase().replace(/[.!?]+$/,'').trim();
+  c=c.replace(/^(hey|hee|hoi|hé|he)?\s*siri[, ]*/,'');
+  c=c.replace(/^(zet|voeg|doe|plaats|schrijf)\s+/,'');
+  c=stripListPhrase(c);
+  c=stripTrailingVoiceVerb(c);
+  var winkelNaam='',rest=c;
+  var ex=null;try{ex=extractSpokenStore(c)}catch(e){}
+  if(ex&&ex.storeName&&ex.rest){winkelNaam=ex.storeName;rest=ex.rest}
+  else{var st=null;try{st=findStoreByText(c)}catch(e){}if(st){winkelNaam=st.name;rest=cleanItem(c,st)}}
+  var prod=String(rest||'').replace(/^(de|het|een)\s+/,'').trim();
+  var delen=prod.split(/\s*,\s*|\s+en\s+/).map(function(x){return x.replace(/^(de|het|een)\s+/,'').trim()}).filter(function(x){return x.length>1});
+  if(!delen.length&&prod)delen=[prod];
+  delen=delen.map(function(x){return x.charAt(0).toUpperCase()+x.slice(1)});
+  var winkel='';
+  if(winkelNaam){try{winkel=cleanSpokenStoreName(winkelNaam)||winkelNaam}catch(e){winkel=winkelNaam}}
+  return {producten:delen,winkel:winkel,rauw:raw};
+ }
+ var parsed=parseer(tekst);
+ if(!parsed.producten.length){klaar();return}
+ var gekozen=parsed.winkel||'';
+ function toon(){
+  var modal=document.getElementById('siriModal');if(!modal)return;
+  var lijst=parsed.producten.map(function(x){return '“'+x+'”'}).join(', ');
+  document.getElementById('siriText').textContent='Siri: zet '+lijst+(gekozen?' bij '+gekozen:'')+' op de lijst?';
+  var box=document.getElementById('siriShops');box.innerHTML='';
+  var namen=[];
+  try{namen=visibleStores().map(function(x){return x.name})}catch(e){}
+  if(gekozen&&namen.indexOf(gekozen)<0)namen.unshift(gekozen);
+  namen=namen.filter(function(n,i){return n&&namen.indexOf(n)===i}).slice(0,14);
+  if(!gekozen&&namen.length)gekozen=namen[0];
+  namen.forEach(function(n){
+   var b=document.createElement('button');b.type='button';b.className='siri-shop'+(n===gekozen?' sel':'');b.textContent=n;
+   b.addEventListener('click',function(){gekozen=n;toon()});
+   box.appendChild(b);
+  });
+  document.getElementById('siriText').textContent='Siri: zet '+lijst+(gekozen?' bij '+gekozen:'')+' op de lijst?';
+  modal.classList.add('open');
+ }
+ document.getElementById('siriWeiger').addEventListener('click',function(){klaar();showToast('Niet toegevoegd')});
+ document.getElementById('siriToestaan').addEventListener('click',function(){
+  if(!gekozen){showToast('Kies eerst een winkel');return}
+  var store=null;try{store=ensureStoreByName(gekozen,true)}catch(e){}
+  if(!store){showToast('Winkel niet gevonden, niets toegevoegd');return}
+  var ok=0;parsed.producten.forEach(function(pr){try{if(addItem(store.id,pr,'',true))ok++}catch(e){}});
+  klaar();
+  showToast(ok?'✅ Gedaan: '+parsed.producten.join(', ')+' bij '+store.name:'Niets toegevoegd');
+ });
+ /* even wachten tot lijst/sync geladen is, dan melding in beeld */
+ setTimeout(toon,600);
 })();
 </script>
 </body>
