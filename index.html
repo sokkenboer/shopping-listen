@@ -621,7 +621,7 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
 <div class="bottom-spacer" aria-hidden="true"></div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.94 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.95 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
@@ -740,6 +740,7 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 <div id="foldersApp" aria-label="Folders">
 <div class="fd-header"><button class="fd-grey" onclick="fdBackButton()" aria-label="Terug">Terug</button><button class="fd-grey" onclick="fdShowSearch()">🔍 Zoek</button><button class="fd-grey" onclick="fdShowWatch()">👀 Watchlist</button><button class="fd-grey" onclick="fdShowShops()">⭐ Winkels</button></div>
 <main id="fd-home">
+ <p class="fd-small" id="fd-loadNote" style="display:none"></p>
  <h2 id="fd-upTitle">⭐ Aankomend van je favorieten</h2><div id="fd-upcoming" class="fd-grid"></div>
  <div id="fd-watchhits"></div>
  <h2 id="fd-favTitle">⭐ Je favorieten — nu geldig</h2><div id="fd-favs" class="fd-grid"></div>
@@ -778,7 +779,7 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
  <div id="fd-addbar"><div class="fd-nm" id="fd-addname"></div><button onclick="fdAddHighlighted()">Bekijk product</button><button class="fd-x" onclick="fdClearHighlight()">✕</button></div>
  <div id="fd-hint">Veeg om te bladeren • tik op productplaatje = eerst beschrijving lezen, dan pas toevoegen • knijp = inzoomen</div>
 </div>
-<div id="fd-detail"><div class="fd-detail-card"><div class="fd-detail-shop" id="fd-detail-shop"></div><div class="fd-detail-name" id="fd-detail-name"></div><div class="fd-detail-body" id="fd-detail-body"></div><div class="fd-detail-candidates" id="fd-detail-candidates"></div><div class="fd-detail-valid" id="fd-detail-valid"></div><button class="fd-detail-add" id="fd-detail-add" onclick="fdAddFromDetail()"></button><button class="fd-detail-back" onclick="fdCloseDetail()">← Terug naar folder</button></div></div>
+<div id="fd-detail"><div class="fd-detail-card"><div class="fd-detail-shop" id="fd-detail-shop"></div><div class="fd-detail-name" id="fd-detail-name"></div><div class="fd-detail-body" id="fd-detail-body"></div><div class="fd-detail-candidates" id="fd-detail-candidates"></div><div class="fd-detail-manual" id="fd-detail-manual" style="display:none;margin-top:10px"><input id="fd-detail-manual-input" placeholder="Typ zelf de productnaam…" style="width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid #2b3f66;background:#0d1730;color:#fff;font-size:16px"><button type="button" onclick="fdAddManualDetail()" style="width:100%;margin-top:8px;padding:12px;border:0;border-radius:999px;background:#1d8fe0;color:#fff;font-weight:800;font-size:15px">➕ Toevoegen met deze naam</button></div><div class="fd-detail-valid" id="fd-detail-valid"></div><button class="fd-detail-add" id="fd-detail-add" onclick="fdAddFromDetail()"></button><button class="fd-detail-back" onclick="fdCloseDetail()">← Terug naar folder</button></div></div>
 <div id="fd-added"><div id="fd-added-title">✓ Toegevoegd</div><div id="fd-added-name"></div><div id="fd-added-detail"></div><button id="fd-added-undo" onclick="fdUndoAdd()">Ongedaan</button></div>
 <div id="fd-toast"><span id="fd-toastmsg"></span><button id="fd-toastact" style="display:none" onclick="fdToastAction()"></button><button id="fd-undo" style="display:none" onclick="fdUndoAdd()">Ongedaan</button></div>
 </div>
@@ -4673,7 +4674,7 @@ function fetchText(url,timeoutMs){
           if(ok)finish(t);else if(--left===0)finish("");
         })
         .catch(function(){clearTimeout(timer);if(--left===0)finish("");});
-    },i===0?0:4000);
+    },i===0?0:(i===1?7000:12000));
   });
   setTimeout(function(){finish("");},(timeoutMs||20000)+6000);
  });
@@ -4686,8 +4687,16 @@ function fetchB64(url){
     return;
   }
   if(window.AndroidBridge){try{resolve(AndroidBridge.fetchBase64(url));}catch(e){resolve("");}return;}
-  fetch("https://corsproxy.site/?url="+encodeURIComponent(url))
-    .then(function(r){return r.blob();})
+  var routes=["https://corsproxy.site/?url=","https://api.codetabs.com/v1/proxy?quest=","https://api.allorigins.win/raw?url="];
+  function tryRoute(i){
+    if(i>=routes.length)return Promise.reject(new Error("no proxy"));
+    var ctrl=(typeof AbortController!=="undefined")?new AbortController():null;
+    var timer=setTimeout(function(){if(ctrl)try{ctrl.abort();}catch(e){}},12000);
+    return fetch(routes[i]+encodeURIComponent(url),ctrl?{signal:ctrl.signal}:undefined)
+      .then(function(r){clearTimeout(timer);if(!r.ok)throw new Error("proxy "+r.status);return r.blob();})
+      .catch(function(e){clearTimeout(timer);return tryRoute(i+1);});
+  }
+  tryRoute(0)
     .then(function(b){
       var fr=new FileReader();
       fr.onload=function(){resolve(String(fr.result||"").split(",")[1]||"");};
@@ -4876,7 +4885,7 @@ function parseOverviewLinks(html){
  }
  var rank=function(o){return o.off===1?0:o.off===0?1:o.off===-1?2:o.off===2?3:4;};
  out.sort(function(a,b){return rank(a)-rank(b);});
- return out.slice(0,8);
+ return out.slice(0,6);
 }
 function fallbackUrls(shop){
  var out=[],seen={},suffixes=shop.suffixes.concat(["","-2","-3","-kerst"]);
@@ -4949,7 +4958,7 @@ function discoverShop(shop){
    var tasks=urls.map(function(u){
      return function(){return fetchCandidate(shop,u).then(function(d){if(d)found.push(d);});};
    });
-   return pool(tasks,4).then(function(){return found;});
+   return pool(tasks,3).then(function(){return found;});
  })
  .then(function(found){
    var cls=classifyFolders(found);
@@ -5025,7 +5034,7 @@ function cardFor(s,f){
  var tileWhen=future?("Folder vanaf "+fmtDate(a.start)):(when?("Folder "+when):"Folder");
  var card=document.createElement("button");card.className="fd-card";
  card.innerHTML='<div class="fd-cover"><div class="fd-tile"><span>📰</span><span class="fd-tile-nm">'+disp+'</span><span class="fd-tile-when">'+tileWhen+'</span></div>'+
-   (cover?'<img decoding="async" fetchpriority="high" alt="Voorkant '+disp+'" src="'+cover+'">':'')+'</div>'+
+   (cover?'<img decoding="async" loading="lazy" alt="Voorkant '+disp+'" src="'+cover+'">':'')+'</div>'+
    '<div class="fd-nm">'+disp+'</div><div class="fd-st">'+when+'</div>';
  var cimg=card.querySelector("img");
  if(cimg){
@@ -5105,15 +5114,31 @@ function refreshAll(){
    return a.name.localeCompare(b.name,"nl");
  });
  var staleMs=3*3600*1000;
- var tasks=[];
+ var favTasks=[],restTasks=[],total=0,doneN=0;
+ function note(){
+   var el=document.getElementById("fd-loadNote");if(!el)return;
+   if(total&&doneN<total){el.style.display="block";el.textContent="⏳ Folders bijwerken… "+doneN+" / "+total+" winkels";}
+   else el.style.display="none";
+ }
  order.forEach(function(s){
    var m=meta[s.id];
    var badCover=m&&((m.cur&&fdBadImg(m.cur.cover))||(m.next&&fdBadImg(m.next.cover))
      ||(m.folders||[]).some(function(f){return fdBadImg(f.cover);}));
-   if(!m||!m.checked||Date.now()-m.checked>staleMs||(!m.cur&&!m.next)||!m.folders||badCover)
-     tasks.push(function(){return discoverShop(s).then(function(){render();});});
+   if(!m||!m.checked||Date.now()-m.checked>staleMs||(!m.cur&&!m.next)||!m.folders||badCover){
+     total++;
+     var task=function(){return discoverShop(s).then(function(){doneN++;note();render();});};
+     if(selected.indexOf(s.id)>-1)favTasks.push(task);else restTasks.push(task);
+   }
  });
- pool(tasks,8);
+ note();
+ // v7.95: eerst alleen favorieten (snel in beeld), de rest daarna
+ // met lagere paralleliteit zodat covers/pagina's niet verdrinken
+ // in honderden proxy-verzoeken tegelijk.
+ pool(favTasks,4).then(function(){
+   var startRest=function(){pool(restTasks,3);};
+   if(window.requestIdleCallback)requestIdleCallback(startRest,{timeout:4000});
+   else setTimeout(startRest,1200);
+ });
 }
 
 /* viewer */
@@ -5168,6 +5193,7 @@ function showProductDetail(shop,name,detail,opts){
  document.getElementById("fd-detail-name").textContent=name;
  document.getElementById("fd-detail-body").textContent=fdDetail.detail||"Geen extra beschrijving in de folder bij dit product.";
  document.getElementById("fd-detail-candidates").style.display="none";
+ document.getElementById("fd-detail-manual").style.display="none";
  document.getElementById("fd-detail-valid").textContent=folderValidText();
  var btn=document.getElementById("fd-detail-add");
  btn.textContent="➕ Toevoegen bij "+shop;btn.style.display="block";
@@ -5182,17 +5208,48 @@ function showCandidateDetail(shop,list,relY){
  document.getElementById("fd-detail-name").textContent="Welk product bedoel je?";
  document.getElementById("fd-detail-body").textContent="Ik weet niet zeker welk product je aantikte, dus er is niets toegevoegd. Kies het product hieronder, dan lees je eerst de beschrijving.";
  renderDetailCandidates();
+ document.getElementById("fd-detail-manual").style.display="block";
  document.getElementById("fd-detail-valid").textContent=folderValidText();
  document.getElementById("fd-detail-add").style.display="none";
  document.getElementById("fd-detail").style.display="block";
+}
+function ocrLineCandidates(text,words,relX,relY){
+ // v7.95: productnaam rechtstreeks uit de OCR-regels bij de tik halen.
+ // Brontekst ontbreekt vaak (Action p16: "LSC Smart Connect slimme
+ // stekker" staat nergens in de HTML), dus pool-matchen alleen faalt.
+ var out=[],seen={};
+ function push(name,score){
+   name=genericCandidateName(name)||cleanHeadline(name);
+   if(!name)return;
+   var k=norm(name);if(seen[k])return;seen[k]=1;
+   out.push({name:name,detail:"",score:score,relY:relY});
+ }
+ String(text||"").split(/\n+/).forEach(function(line){
+   var t=line.replace(/\s+/g," ").trim();
+   if(t.length<4||t.length>60)return;
+   if(/^\d/.test(t)||/per stuk|per pak|€|\d+[.,]\d{2}/i.test(t))return;
+   var toks=norm(t).split(" ").filter(function(x){return x.length>=3;});
+   if(!toks.length)return;
+   var pen=wordPenalty(t,words,relX,relY);
+   if(words&&words.length&&(pen===null||pen>0.9))return;
+   push(t,2.2-(pen||0)+headlineQuality(t)*0.15);
+ });
+ // losse productwoorden dicht bij de tik (stekker, koekjes, ...)
+ (words||[]).forEach(function(w){
+   if(Math.abs(w.x-relX)>0.36||w.y-relY<-0.12||w.y-relY>0.34)return;
+   WORDS.forEach(function(wd){if(sim(w.t,wd)>=0.9)push(wd,1.6);});
+ });
+ out.sort(function(a,b){return b.score-a.score;});
+ return out.slice(0,8);
 }
 function showUncertainDetail(shop,candidates,relY){
  if(candidates&&candidates.length){showCandidateDetail(shop,candidates,relY);return;}
  fdDetail=null;fdCandidates=null;
  document.getElementById("fd-detail-shop").textContent=(shop||(cur&&cur.shop.name)||"")+" · folder";
  document.getElementById("fd-detail-name").textContent="Niet zeker herkend";
- document.getElementById("fd-detail-body").textContent="Ik weet niet zeker welk product je aantikte, dus er is niets toegevoegd. Ga terug en tik nog eens precies op het productplaatje.";
+ document.getElementById("fd-detail-body").textContent="Ik weet niet zeker welk product je aantikte, dus er is niets toegevoegd. Typ hieronder zelf de productnaam, of ga terug en tik nog eens precies op het productplaatje.";
  document.getElementById("fd-detail-candidates").style.display="none";
+ document.getElementById("fd-detail-manual").style.display="block";
  document.getElementById("fd-detail-valid").textContent=folderValidText();
  document.getElementById("fd-detail-add").style.display="none";
  document.getElementById("fd-detail").style.display="block";
@@ -5205,6 +5262,15 @@ function closeProductDetail(force){
  }
  fdDetail=null;fdCandidates=null;
  document.getElementById("fd-detail").style.display="none";
+}
+function addManualDetail(){
+ var inp=document.getElementById("fd-detail-manual-input");
+ var name=cleanHeadline(inp?inp.value:"");
+ if(!name){toast("Typ eerst de productnaam");return;}
+ var shop=(fdCandidates&&fdCandidates.shop)||(fdDetail&&fdDetail.shop)||(cur&&cur.shop.name)||"";
+ if(inp)inp.value="";
+ closeProductDetail(true);
+ addItem(shop,name,"");
 }
 function addFromDetail(){
  if(!fdDetail)return;
@@ -5271,7 +5337,7 @@ function showPage(){
  }else loadPageImg(p.img);
  updateHighlight();
  requestAnimationFrame(updateHighlight);
- [-1,1,2].forEach(function(d){var n=cur.data.pages[pageIdx+d];if(n&&!fdBadImg(n.img)){var pre=new Image();pre.src=n.img;}});
+  [1].forEach(function(d){var n=cur.data.pages[pageIdx+d];if(n&&!fdBadImg(n.img)){var pre=new Image();pre.src=n.img;}});
 }
 function goPage(d){var n=pageIdx+d;if(n<0||n>=cur.data.pages.length)return;pageIdx=n;showPage();}
 var scale=1,tx=0,ty=0;
@@ -5319,7 +5385,7 @@ function resetZoom(){scale=1;tx=0;ty=0;applyT();}
 
 /* herkenning */
 var BAD=/^(geldig|vanaf|tot|per stuk|per kg|op=op|kort|korting|actie|super|deal|week|ma\.|di\.|wo\.|do\.|vr\.|za\.|zo\.|klik|meld|nieuwsbrief|voorwaarden|gebaseerd|prijs|elders|extreem|laag|alleen|deze|het|een|van|voor|bij|www\.|folder|bestel nu|bekijk)/i;
-var WORDS="donuts donut brood kaas melk eieren boter yoghurt kwark vlees kip gehakt biefstuk riblappen sucadelappen hacheevlees rollade worst ham spek zalm garnalen vis pizza pasta rijst aardappelen appels bananen peren druiven aardbeien tomaten komkommer paprika ui knoflook sla wortelen broccoli bloemkool spinazie koffie thee cola bier wijn sap chocolade koek snoep chips noten ijs taart croissants wasmiddel shampoo tandpasta toiletpapier keukenrol luiers kattenvoer hondenvoer bloemen planten kaarsen speelgoed kleding schoenen handdoeken beddengoed pannen messen glazen borden stoel tafel lamp fiets televisie telefoon laptop koptelefoon stofzuiger airfryer kaarsen koekenpan diffuser poppenhuis kersthanger pokerset kattenspeeltje raclette dinerkaarsen koekhuisje styler sokken deken servetten statafelhoes pyjama kerstverlichting bijzettafel dekbed puzzel spelcomputer ledstrips wandpanelen verzwaringsdeken kersttrui dekbedovertrekset".split(" ");
+var WORDS="donuts donut brood kaas melk eieren boter yoghurt kwark vlees kip gehakt biefstuk riblappen sucadelappen hacheevlees rollade worst ham spek zalm garnalen vis pizza pasta rijst aardappelen appels bananen peren druiven aardbeien tomaten komkommer paprika ui knoflook sla wortelen broccoli bloemkool spinazie koffie thee cola bier wijn sap chocolade koek snoep chips noten ijs taart croissants wasmiddel shampoo tandpasta toiletpapier keukenrol luiers kattenvoer hondenvoer bloemen planten kaarsen speelgoed kleding schoenen handdoeken beddengoed pannen messen glazen borden stoel tafel lamp fiets televisie telefoon laptop koptelefoon stofzuiger airfryer kaarsen koekenpan diffuser poppenhuis kersthanger pokerset kattenspeeltje raclette dinerkaarsen koekhuisje styler sokken deken servetten statafelhoes pyjama kerstverlichting bijzettafel dekbed puzzel spelcomputer ledstrips wandpanelen verzwaringsdeken kersttrui dekbedovertrekset stekker koekjes chocolade lamp ledlamp batterijen oplader kabel muis toetsenbord koptelefoon speaker wekker ventilator kachel stofzuigerzakken washandjes theedoeken kussensloop hoeslaken matrasbeschermer douchekop kraan schroevendraaier boormachine verfkwast lijm tape schaar pen potlood schrift rugzak paraplu handschoenen muts sjaal jas broek shirt jurk rok ondergoed pyjama badjas slippers sneakers laarzen".split(" ");
 function norm(s){return (s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();}
 function lev(a,b){
  var m=a.length,n=b.length;if(!m)return n;if(!n)return m;
@@ -5346,6 +5412,7 @@ function tokenScore(ocrToks,name){
 var HEAD_BAD=/^(geldig|vanaf|t\/m|tot en met|per stuk|per kg|per kilo|per pak|per paar|op=op|korting|actieprijs|actie|super deal|week \d|ma\.|di\.|wo\.|do\.|vr\.|za\.|zo\.|klik|meld je|nieuwsbrief|voorwaarden|gebaseerd|prijsvoorbeeld|elders|extreem laag|alleen deze|deze week|bij .* hebben we|voor \d|combineren|aanbiedingen zijn geldig|meerdere varianten|diverse varianten|alle soorten|alle varianten|naar keuze|kijk voor|op basis van|per combinatie|actievoorwaarden|bestel nu|bekijk de|spaar nu|gratis$|let op|nieuw$|kijk$|snel$|sla om|super$|deal$|tot$|productnaam|flessen|je eigen|met lidl plus|lidl plus|plus prijs|van \d|nu \d)/i;
 function cleanHeadline(n){
  n=decodeURIComponentSafe(n||"");
+ if(n.indexOf("{")>-1&&n.indexOf("}")>-1)return ""; // bron-placeholder
  n=n.replace(/^bekijk\s+/i,"").replace(/^alle\s+/i,"");
  n=n.replace(/\([^)]*(?:cm|mm|ml|cl|liter|gram|kg|stuks?|delig|watt|varianten|kleuren|one size|diverse)[^)]*\)/gi," ");
  n=n.replace(/\b\d+(?:[.,]\d+)?\s*x\s*\d+(?:[.,]\d+)?\s*(?:cm|mm)?\b/gi," ");
@@ -5600,7 +5667,6 @@ function hotspotCandidates(page,relX,relY){
    h=normalizeHotspot(h);if(!h||h.position_left==null)return;
    var u=h.target_url||"";
    if(/youtube|instagram|facebook|tiktok|actievoorwaarden|nieuwsbrief/i.test(u))return;
-   if(h.position_width*h.position_height>0.32)return;
    var dx=Math.max(h.position_left-relX,0,relX-(h.position_left+h.position_width));
    var dy=Math.max(h.position_top-relY,0,relY-(h.position_top+h.position_height));
    var edge=Math.sqrt(dx*dx+dy*dy);
@@ -5804,6 +5870,7 @@ function matchOcr(text,page,relY,shop,words,relX){
  var toks=norm(text).split(" ").filter(function(t){return t.length>=3;});
  if(!toks.length)return{name:"",score:0,margin:0,candidates:[]};
  var poolNames=candidates(page.lines,relY);
+ pageCandidates(page,relY).forEach(function(c){poolNames.push({name:c.name,frac:relY,idx:-1,quality:headlineQuality(c.name)});});
  // v7.6: geen PrijsProfeet-namen in de pool; die staan niet op deze pagina
  // en wonnen soms van het echte label (verkeerd product toevoegen).
  var scored=[];
@@ -5933,6 +6000,7 @@ function tapProduct(cx,cy){
      var m=matchOcr(o.res.data.text||"",page,relY,shop,words,relX);
      if(m.name)results.push(m);
      (m.candidates||[]).forEach(function(c){partials.push(c);});
+     ocrLineCandidates(o.res.data.text||"",words,relX,relY).forEach(function(c){partials.push(c);});
      // v7.6 consensus: pas stoppen als twee uitsnedes het eens zijn.
      // Eén uitsnede alleen mag beslissen als hij heel sterk is en de
      // tweede uitsnede niets anders opleverde.
@@ -6422,6 +6490,7 @@ window.fdGoPage=goPage;
 window.fdRetryPage=retryPage;
 window.fdAddHighlighted=addHighlighted;
 window.fdAddFromDetail=addFromDetail;
+window.fdAddManualDetail=addManualDetail;
 window.fdShowProductDetail=showProductDetail;
 window.fdCloseDetail=function(){closeProductDetail(false);};
 window.fdForceCloseDetail=function(){closeProductDetail(true);};

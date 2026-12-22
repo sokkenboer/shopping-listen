@@ -1,6 +1,6 @@
 // Offline-cache voor de PWA. Sync-verkeer (npoint/Open Food Facts)
 // gaat altijd rechtstreeks naar het netwerk, nooit uit de cache.
-var CACHE = 'shopping-list-web-v159';
+var CACHE = 'shopping-list-web-v160';
 var ASSETS = [
   './',
   'index.html',
@@ -58,7 +58,7 @@ self.addEventListener('install', function (e) {
 self.addEventListener('activate', function (e) {
   e.waitUntil(
     caches.keys().then(function (keys) {
-      return Promise.all(keys.filter(function (k) { return k !== CACHE; })
+      return Promise.all(keys.filter(function (k) { return k !== CACHE && k !== 'folder-images-v1'; })
         .map(function (k) { return caches.delete(k); }));
     }).then(function () { return self.clients.claim(); })
   );
@@ -66,7 +66,22 @@ self.addEventListener('activate', function (e) {
 
 self.addEventListener('fetch', function (e) {
   var url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (e.request.method !== 'GET') return;
+  /* v7.95: foldercovers/pagina's (img.onlyfolders.nl) cache-first,
+     zodat opnieuw openen niet opnieuw alles van de trage bron haalt. */
+  if (url.hostname === 'img.onlyfolders.nl') {
+    e.respondWith(caches.open('folder-images-v1').then(function (c) {
+      return c.match(e.request).then(function (hit) {
+        if (hit) return hit;
+        return fetch(e.request).then(function (resp) {
+          if (resp.status === 200) c.put(e.request, resp.clone());
+          return resp;
+        });
+      });
+    }));
+    return;
+  }
+  if (url.origin !== self.location.origin) return;
   if (/\/apple-touch-icon\.png$/.test(url.pathname)) { e.respondWith(iconResponse()); return; } /* v7.91: echte icon-PNG's (juiste maten) komen van de server, niet meer uit de SW */
   if (/\/icons\/muse-relax2\.mp4$/.test(url.pathname)) { e.respondWith(museRelaxResponse(e.request)); return; }
   if (/\/icons\/muse-working\.mp4$/.test(url.pathname)) { e.respondWith(museWorkResponse(e.request)); return; }
