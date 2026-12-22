@@ -555,6 +555,8 @@ html{scroll-padding-bottom:calc(190px + env(safe-area-inset-bottom,0px))}
 #foldersApp{padding-bottom:calc(170px + env(safe-area-inset-bottom,0px))}
 /* v7.54: Winkel kiezen, vol scherm, bestaande stijl */
 #shopPickModal{padding:0;z-index:82}
+/* v7.99: naam-venster boven Winkels beheren (82), anders opent het onzichtbaar erachter */
+#storeModal{z-index:90}
 #shopPickModal .modal{width:100%;max-width:none;height:100dvh;max-height:none;margin:0;border:none;border-radius:0;background:#0f172a;padding:calc(18px + env(safe-area-inset-top,0px)) 18px calc(170px + env(safe-area-inset-bottom,0px));overflow-y:auto;-webkit-overflow-scrolling:touch}
 .shop-pick-head{font-size:1.35rem;font-weight:800;color:#fff}
 .shop-pick-title{font-weight:800;color:#93c5fd;margin:16px 0 8px}
@@ -625,7 +627,7 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
 <div class="bottom-spacer" aria-hidden="true"></div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.98 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v7.99 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
@@ -4340,10 +4342,10 @@ function renderShopPick(msg){
    folders/spraak de winkel blijven vinden en geen duplicaat maken;
    updatedAt nieuw zodat sync (last-write-wins) de naam meeneemt. */
 let renameStoreId=null;
-function openRenameStore(store){renameStoreId=store.id;document.getElementById('storeModalTitle').textContent='Winkelnaam veranderen';document.getElementById('saveStoreModal').textContent='Bewaar';newName.value=store.name;storeModal.classList.add('open');setTimeout(()=>{newName.focus();newName.select()},50)}
+function openRenameStore(store){try{renameStoreId=store.id;document.getElementById('storeModalTitle').textContent='Winkelnaam veranderen';document.getElementById('saveStoreModal').textContent='Bewaar';newName.value=store.name;storeModal.classList.add('open');if(!storeModal.classList.contains('open'))throw new Error('venster opent niet');setTimeout(()=>{newName.focus();newName.select()},50)}catch(e){showToast('Naam veranderen lukt niet, probeer opnieuw')}}
 function renameStore(id,name){name=String(name||'').trim();const st=stores.find(x=>x.id===id&&!x.deleted);if(!st||!name)return false;
  if(visibleStores().some(x=>x.id!==id&&normStoreName(x.name)===normStoreName(name))){showToast('Die winkelnaam bestaat al');return false}
- if(normStoreName(name)===normStoreName(st.name))return true;
+ if(normStoreName(name)===normStoreName(st.name)){showToast('Naam ongewijzigd: "'+st.name+'"');return true}
  if(!st.origName)st.origName=st.name;
  if(normStoreName(name)===normStoreName(st.origName||''))delete st.origName;
  st.name=name;st.updatedAt=Date.now();saveState();render();
@@ -4356,7 +4358,7 @@ document.getElementById('shopPickBackBtn').addEventListener('click',()=>document
 document.getElementById('shopPickOwnBtn').addEventListener('click',()=>{renameStoreId=null;document.getElementById('storeModalTitle').textContent='Nieuwe winkel';document.getElementById('saveStoreModal').textContent='Toevoegen';newName.value='';storeModal.classList.add('open');setTimeout(()=>newName.focus(),50)});
 document.getElementById('cancelStoreModal').addEventListener('click',()=>{storeModal.classList.remove('open');if(document.getElementById('shopPickModal').classList.contains('open'))renderShopPick()});
 newName.addEventListener('input',()=>{const pv=document.getElementById('newStoreLogoPreview');const nm=newName.value.trim();if(!nm){pv.style.display='none';return}pv.style.display='flex';pv.innerHTML='<span style="width:48px;height:48px;flex-shrink:0">'+getStoreLogoSvg({name:nm,id:''})+'</span><span>'+(knownStore(nm)||/aldi|lidl/i.test(nm)?'Logo automatisch gevonden':'Eigen logo met eerste letter')+'</span>'});
-document.getElementById('saveStoreModal').addEventListener('click',()=>{const name=newName.value.trim();if(!name)return;if(renameStoreId){if(renameStore(renameStoreId,name)){renameStoreId=null;storeModal.classList.remove('open')}return}if(isAldiStoreName(name)||isAldiNederlandStoreName(name)){const existed=visibleStores().some(s=>isAldiNederlandStoreName(s.name));const st=ensureStoreByName(name,true);storeModal.classList.remove('open');render();if(document.getElementById('shopPickModal').classList.contains('open'))renderShopPick();showToast(existed?'Aldi Nederland staat al in je winkels':'Winkel "Aldi Nederland" toegevoegd');return}stores.push({id:'store_'+Date.now(),name:name,items:[],updatedAt:Date.now(),pos:stores.reduce((m,s)=>Math.max(m,s.pos||0),-10)+10});saveState();storeModal.classList.remove('open');render();if(document.getElementById('shopPickModal').classList.contains('open'))renderShopPick();showToast('Winkel "'+name+'" toegevoegd')});
+document.getElementById('saveStoreModal').addEventListener('click',()=>{const name=newName.value.trim();if(!name){showToast('Typ eerst een winkelnaam');newName.focus();return};if(renameStoreId){if(renameStore(renameStoreId,name)){renameStoreId=null;storeModal.classList.remove('open')}return}if(isAldiStoreName(name)||isAldiNederlandStoreName(name)){const existed=visibleStores().some(s=>isAldiNederlandStoreName(s.name));const st=ensureStoreByName(name,true);storeModal.classList.remove('open');render();if(document.getElementById('shopPickModal').classList.contains('open'))renderShopPick();showToast(existed?'Aldi Nederland staat al in je winkels':'Winkel "Aldi Nederland" toegevoegd');return}stores.push({id:'store_'+Date.now(),name:name,items:[],updatedAt:Date.now(),pos:stores.reduce((m,s)=>Math.max(m,s.pos||0),-10)+10});saveState();storeModal.classList.remove('open');render();if(document.getElementById('shopPickModal').classList.contains('open'))renderShopPick();showToast('Winkel "'+name+'" toegevoegd')});
 }
 
 // ---- Aanbiedingen zoeken (PrijsProfeet, alleen winkels <=10 km) ----
@@ -4542,7 +4544,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=163',{updateViaCache:'none'}).catch(function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=165',{updateViaCache:'none'}).catch(function(){})})}
 (function(){var standalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
 var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
 if(isIOS&&!standalone){var h=document.getElementById('installHint');if(h)h.style.display='block'}})();
