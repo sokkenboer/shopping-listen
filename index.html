@@ -658,7 +658,7 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
 <div class="bottom-spacer" aria-hidden="true"></div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v8.09 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v8.10 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
@@ -4623,6 +4623,16 @@ async function searchOffers(){
 }
 document.getElementById('offersBtn').addEventListener('click',()=>{document.getElementById('offersModal').classList.add('open');offerStatus('');myCoords(false).then(c=>{offerStatus('');nearbyRetailers(c.lat,c.lon).catch(()=>{})}).catch(e=>offerStatus(e.message));setTimeout(()=>document.getElementById('offerInput').focus(),50)});
 document.getElementById('closeOffersModal').addEventListener('click',()=>document.getElementById('offersModal').classList.remove('open'));
+/* v8.10: slepen omlaag (als verversen bij Folders/Scannen) terug naar
+   hoofdscherm, ook in Aanbiedingen en Toevoegen. Alleen vanaf bovenaan,
+   zodat gewoon scrollen in resultaten/Top 1000 blijft werken. */
+(function(){function pullHome(id){var back=document.getElementById(id);if(!back)return;var card=back.querySelector('.modal');var startY=0,startX=0,dy=0,act=false;
+function atTop(el){while(el&&el!==back){if(el.scrollHeight>el.clientHeight+4&&/(auto|scroll)/.test(getComputedStyle(el).overflowY))return el.scrollTop<=0;el=el.parentElement}return back.scrollTop<=0&&(!card||card.scrollTop<=0)}
+back.addEventListener('touchstart',function(e){if(e.touches.length!==1||!atTop(e.target)){act=false;return}startY=e.touches[0].clientY;startX=e.touches[0].clientX;dy=0;act=true},{passive:true});
+back.addEventListener('touchmove',function(e){if(!act)return;dy=e.touches[0].clientY-startY;var dx=Math.abs(e.touches[0].clientX-startX);if(dy>8&&dy>dx&&card){card.style.transition='none';card.style.transform='translateY('+Math.min(70,dy*0.45)+'px)'}},{passive:true});
+function end(){if(!act)return;act=false;if(card){card.style.transition='';card.style.transform=''}if(dy>90){back.classList.remove('open');activeStoreId=null;allItemsView=false;render();window.scrollTo({top:0})}dy=0}
+back.addEventListener('touchend',end,{passive:true});back.addEventListener('touchcancel',end,{passive:true});}
+pullHome('offersModal');pullHome('addItemModal');})();
 document.getElementById('offerSearchBtn').addEventListener('click',searchOffers);
 document.getElementById('offerInput').addEventListener('keydown',e=>{if(e.key==='Enter')searchOffers()});
 let offerPrefetchTimer=null;
