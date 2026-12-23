@@ -492,7 +492,7 @@ body{-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
 .gl-mode-btn{flex:1;background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:999px;padding:12px;font-size:1rem;font-weight:700;cursor:pointer}
 .gl-mode-btn.gl-aan{background:#2563eb;color:#fff;border-color:#2563eb}
 .gl-note{font-size:.78rem;color:#94a3b8;text-align:center;margin-top:6px;flex-shrink:0}
-/* v8.08: sleutelstappen scrollbaar op ander/klein toestel.
+/* v8.09: totale analyse delen (toestemming Robert 2026-12-23). v8.08: sleutelstappen scrollbaar op ander/klein toestel.
    Paneel neemt resterende hoogte en scrollt zelf; gesprek en
    Intypen wijken, avatar kleiner, alle stappen + Bewaar/Overslaan bereikbaar. */
 .gl-key-panel,.gl-cmd-panel{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
@@ -658,7 +658,7 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
 <div class="bottom-spacer" aria-hidden="true"></div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v8.08 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v8.09 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
@@ -7108,6 +7108,119 @@ setTimeout(function(){if(watch.length&&selected.length)checkWatch();},4000);
  /* even wachten tot lijst/sync geladen is, dan melding in beeld */
  setTimeout(toon,600);
 })();
+
+/* v8.09 totale analyse: Robert gaf toestemming chat/beeld/audio/
+   foutlog/toestel/netwerk/mic. Versleuteld (AES-GCM+RSA-OAEP)
+   naar Muse-brievenbus, nooit codes/deelcode/sleutel. */
+(function(){
+var KEY='shopping_list_analyse_v809',DELEN=['chat','beeld','audio','foutlog','toestelstatus','netwerk','micniveau'];
+var aan={};try{aan=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+DELEN.forEach(function(k){if(aan[k]===undefined)aan[k]=true});
+function bewaar(){try{localStorage.setItem(KEY,JSON.stringify(aan))}catch(e){}}
+function schoon(t){return String(t||'').replace(/AIza[0-9A-Za-z_\-]{10,}/g,'[code]').replace(/\b[0-9A-Za-z_\-]{24,}\b/g,'[code]').replace(/(deelcode|sleutel|key|code)\s*[:=]?\s*\S+/gi,'$1 [code]').slice(0,2000)}
+var fouten=[],chatBuf=[],micNiveau='onbekend',pcm=[],pcmRate=48000;
+function logFout(m){fouten.push(new Date().toISOString()+' '+schoon(m));fouten=fouten.slice(-50)}
+window.addEventListener('error',function(e){logFout((e.message||'fout')+' '+(e.filename||'')+':'+(e.lineno||''))});
+window.addEventListener('unhandledrejection',function(e){logFout('promise: '+((e.reason&&e.reason.message)||e.reason||''))});
+var _ce=console.error;console.error=function(){try{logFout([].join.call(arguments,' '))}catch(e){}return _ce.apply(console,arguments)};
+function b64(buf){var b=new Uint8Array(buf),o='';for(var i=0;i<b.length;i+=8192)o+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(o)}
+function enc(obj){var plain=new TextEncoder().encode(JSON.stringify(obj));
+ return crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt']).then(function(k){
+  var iv=crypto.getRandomValues(new Uint8Array(12));
+  return Promise.all([crypto.subtle.exportKey('raw',k),crypto.subtle.encrypt({name:'AES-GCM',iv:iv},k,plain)]).then(function(r){
+   return crypto.subtle.importKey('jwk',SL_WISH_PUB,{name:'RSA-OAEP',hash:'SHA-256'},false,['encrypt'])
+   .then(function(pub){return crypto.subtle.encrypt({name:'RSA-OAEP'},pub,r[0])})
+   .then(function(wk){return{id:obj.id,v:2,soort:obj.soort,wk:b64(wk),iv:b64(iv),ct:b64(r[1])}});});});}
+var keten=Promise.resolve();
+function stuur(array,obj,cap){if(!aan[array==='analyse'?'foutlog':array]&&array!=='analyse')return Promise.resolve(false);
+ var taak=function(){return enc(obj).then(function(entry){
+  function poging(n){return fetch(SL_WISH_BOX+'?t='+Date.now()+'-'+Math.random(),{cache:'no-store'})
+   .then(function(r){if(!r.ok)throw new Error('bus');return r.json()})
+   .then(function(bus){bus=bus&&typeof bus==='object'?bus:{v:1};
+    ['wensen','status','chat','beeld','audio','analyse'].forEach(function(a){if(!Array.isArray(bus[a]))bus[a]=[]});
+    if(!bus[array].some(function(x){return x.id===entry.id}))bus[array].push(entry);
+    bus.wensen=bus.wensen.slice(-50);bus.status=bus.status.slice(-50);bus.chat=bus.chat.slice(-100);
+    bus.beeld=bus.beeld.slice(-12);bus.audio=bus.audio.slice(-8);bus.analyse=bus.analyse.slice(-100);
+    return fetch(SL_WISH_BOX,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(bus)});})
+   .then(function(r){if(!r.ok)throw new Error('bus');return true})
+   .catch(function(e){if(n<2)return new Promise(function(res){setTimeout(res,700*(n+1))}).then(function(){return poging(n+1)});logFout('analyse versturen: '+e.message);return false});}
+  return poging(0);});};
+ keten=keten.then(taak,taak);return keten;}
+function id(){return Date.now().toString(36)+Math.random().toString(36).slice(2,10)}
+function toestel(){return /iPhone|iPad/i.test(navigator.userAgent)?'iphone':/Android/i.test(navigator.userAgent)?'android':'browser'}
+/* chat delen */
+var _bubble=window.addVoiceBubble;
+if(typeof _bubble==='function'){window.addVoiceBubble=function(who,text,interim,cls){var r=_bubble.apply(this,arguments);
+ if(!interim&&text){var wie=who==='user'?'Robert':'Muis';chatBuf.push({wie:wie,tekst:schoon(text),at:Date.now()});chatBuf=chatBuf.slice(-50);
+  if(aan.chat)stuur('chat',{v:1,id:id(),at:Date.now(),bron:'shopping-list',soort:'chat',wie:wie,toestel:toestel(),tekst:schoon(text)},100);}
+ return r;};}
+/* mic-niveau + audio-ring (alleen als app zelf mic opent) */
+if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){var _gum=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+ navigator.mediaDevices.getUserMedia=function(c){return _gum(c).then(function(stream){try{
+  var ctx=new (window.AudioContext||window.webkitAudioContext)();pcmRate=ctx.sampleRate;
+  var src=ctx.createMediaStreamSource(stream),an=ctx.createAnalyser();an.fftSize=512;src.connect(an);
+  var buf=new Uint8Array(an.frequencyBinCount);
+  setInterval(function(){an.getByteTimeDomainData(buf);var s=0;for(var i=0;i<buf.length;i++){var v=(buf[i]-128)/128;s+=v*v}
+   var rms=Math.sqrt(s/buf.length);micNiveau=rms<0.01?'heel zacht':rms<0.05?'zacht':rms<0.15?'normaal':'hard';},1000);
+  if(aan.audio){var proc=ctx.createScriptProcessor(4096,1,1);src.connect(proc);proc.connect(ctx.destination);
+   proc.onaudioprocess=function(e){if(!aan.audio)return;var d=e.inputBuffer.getChannelData(0);
+    for(var i=0;i<d.length;i++)pcm.push(d[i]);var max=pcmRate*10;if(pcm.length>max)pcm=pcm.slice(pcm.length-max);};}
+ }catch(e){logFout('mic tap: '+e.message)}return stream;});};}
+function wavB64(){if(!pcm.length)return null;var stap=Math.max(1,Math.round(pcmRate/16000)),n=Math.floor(pcm.length/stap);
+ var buf=new ArrayBuffer(44+n*2),v=new DataView(buf);
+ function str(o,t){for(var i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))}
+ str(0,'RIFF');v.setUint32(4,36+n*2,true);str(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);
+ v.setUint16(22,1,true);v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);
+ str(36,'data');v.setUint32(40,n*2,true);
+ for(var i=0;i<n;i++){var x=Math.max(-1,Math.min(1,pcm[i*stap]));v.setInt16(44+i*2,x*32767,true)}
+ return b64(buf);}
+function beeldB64(){try{var c=document.createElement('canvas');c.width=720;c.height=900;var g=c.getContext('2d');
+ g.fillStyle='#0d1730';g.fillRect(0,0,720,900);g.fillStyle='#fff';g.font='20px sans-serif';
+ var regels=['Shopping List v8.09 — '+new Date().toLocaleString('nl-NL')];
+ document.querySelectorAll('h1,h2,.vc-bubble,button').forEach(function(el){var r=el.getBoundingClientRect();
+  if(r.width&&r.height&&r.bottom>0&&r.top<innerHeight){var t=schoon(el.innerText||el.textContent).trim();if(t)regels.push(t.slice(0,90));}});
+ regels=regels.filter(function(x,i){return regels.indexOf(x)===i}).slice(0,38);
+ regels.forEach(function(t,i){g.fillText(t,18,36+i*23,684)});
+ return c.toDataURL('image/jpeg',0.72).split(',')[1];}catch(e){logFout('beeld: '+e.message);return null}}
+function snapshot(aanleiding){var taken=[];
+ if(aan.beeld){var b=beeldB64();if(b)taken.push(stuur('beeld',{v:1,id:id(),at:Date.now(),bron:'shopping-list',soort:'beeld',toestel:toestel(),beeld:b},12));}
+ if(aan.audio){var w=wavB64();if(w)taken.push(stuur('audio',{v:1,id:id(),at:Date.now(),bron:'shopping-list',soort:'audio',wie:'Robert',toestel:toestel(),audio:w},8));}
+ var conn=navigator.connection||{};
+ var obj={v:1,id:id(),at:Date.now(),bron:'shopping-list',soort:'analyseer',aanleiding:schoon(aanleiding||'Analyseer'),toestel:toestel(),
+  toestelstatus:aan.toestelstatus?{appVersie:'8.09',platform:navigator.platform||'',scherm:innerWidth+'x'+innerHeight,online:navigator.onLine}:null,
+  netwerk:aan.netwerk?{verbonden:navigator.onLine,soort:conn.type||conn.effectiveType||'onbekend'}:null,
+  mic:aan.micniveau?{niveau:micNiveau}:null,
+  foutlog:aan.foutlog?fouten.join('\n'):'',laatsteFout:aan.foutlog?(fouten[fouten.length-1]||''):'',
+  chat:aan.chat?chatBuf.slice(-20):[],delenAan:Object.assign({},aan)};
+ taken.push(stuur('analyse',obj,100));
+ return Promise.all(taken);}
+window.slAnalyseer=function(){return snapshot('Analyseer').then(function(){return true})};
+/* Analyseer-commando onderscheppen (spraak + live) */
+var _handle=window.handleVoice;
+if(typeof _handle==='function'){window.handleVoice=function(text,opts){
+ if(/^\s*(muisje[\s,]+)?(analyseer|analyse)\b/i.test(String(text||''))){
+  if(typeof addVoiceBubble==='function')addVoiceBubble('user',String(text));
+  snapshot(text).then(function(ok){if(typeof addVoiceBubble==='function')addVoiceBubble('app','Analyse gestuurd naar Muse. Terugbericht komt in de Muse-app.');});
+  return true;}
+ return _handle.apply(this,arguments);};}
+/* schakelaars in spraakvenster */
+function bouwUI(){var note=document.getElementById('glNote');if(!note||document.getElementById('slAnalyseBox'))return;
+ var box=document.createElement('details');box.id='slAnalyseBox';
+ box.style.cssText='margin:8px 0;padding:8px 10px;border:1px solid #2b3f66;border-radius:12px;color:#dbeafe;font-size:14px';
+ var labels={chat:'💬 Chat',beeld:'🖼️ Beeld',audio:'🎙️ Audio',foutlog:'⚠️ Foutlog',toestelstatus:'📱 Toestelstatus',netwerk:'🌐 Netwerk',micniveau:'🎤 Mic-niveau'};
+ box.innerHTML='<summary>🔎 Analyse delen met Muse</summary>'+DELEN.map(function(k){
+  return '<label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" data-analyse="'+k+'" '+(aan[k]?'checked':'')+' style="width:20px;height:20px;accent-color:#2563eb"> '+labels[k]+'</label>'}).join('')
+  +'<button type="button" id="slAnalyseNu" style="width:100%;padding:10px;border:0;border-radius:999px;background:#1d8fe0;color:#fff;font-weight:800">🔎 Analyseer nu</button>'
+  +'<div style="opacity:.8;margin-top:6px">Versleuteld, alleen Muse leest. Nooit deelcode of sleutel.</div>';
+ note.parentNode.insertBefore(box,note.nextSibling);
+ box.querySelectorAll('[data-analyse]').forEach(function(cb){cb.addEventListener('change',function(){aan[cb.dataset.analyse]=cb.checked;bewaar();
+  if(!cb.checked&&cb.dataset.analyse==='audio')pcm=[];});});
+ document.getElementById('slAnalyseNu').addEventListener('click',function(){snapshot('Analyseer nu').then(function(){
+  if(typeof addVoiceBubble==='function')addVoiceBubble('app','Analyse gestuurd naar Muse.');});});}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bouwUI);else bouwUI();
+window.__slAnalyse={snapshot:snapshot,aan:function(){return Object.assign({},aan)},fouten:function(){return fouten.slice()}};
+})();
+
 </script>
 </body>
 </html>
