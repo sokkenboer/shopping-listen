@@ -492,7 +492,13 @@ body{-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
 .gl-mode-btn{flex:1;background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:999px;padding:12px;font-size:1rem;font-weight:700;cursor:pointer}
 .gl-mode-btn.gl-aan{background:#2563eb;color:#fff;border-color:#2563eb}
 .gl-note{font-size:.78rem;color:#94a3b8;text-align:center;margin-top:6px;flex-shrink:0}
-.gl-key-panel{background:#1e293b;border:1px solid #334155;border-radius:16px;padding:16px;margin-top:12px;flex-shrink:0}
+/* v8.08: sleutelstappen scrollbaar op ander/klein toestel.
+   Paneel neemt resterende hoogte en scrollt zelf; gesprek en
+   Intypen wijken, avatar kleiner, alle stappen + Bewaar/Overslaan bereikbaar. */
+.gl-key-panel,.gl-cmd-panel{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+.voice-chat:has(>#glKeyPanel:not([hidden])) .voice-chat-list,.voice-chat:has(>#glKeyPanel:not([hidden])) .voice-type-open-btn,.voice-chat:has(>#glKeyPanel:not([hidden])) .voice-type-box,.voice-chat:has(>#glCmdPanel:not([hidden])) .voice-chat-list,.voice-chat:has(>#glCmdPanel:not([hidden])) .voice-type-open-btn,.voice-chat:has(>#glCmdPanel:not([hidden])) .voice-type-box{display:none}
+.voice-chat:has(>#glKeyPanel:not([hidden])) .muse-wrap,.voice-chat:has(>#glCmdPanel:not([hidden])) .muse-wrap{width:min(56vw,240px);height:min(18dvh,150px);min-height:104px}
+.gl-key-panel{background:#1e293b;border:1px solid #334155;border-radius:16px;padding:16px;margin-top:12px}
 .gl-key-panel p{margin:0 0 10px;line-height:1.45}
 .gl-key-panel a{color:#93c5fd;font-weight:700}
 .gl-key-panel input{width:100%;box-sizing:border-box;padding:13px;border-radius:12px;border:1px solid #475569;background:#0f172a;color:#e2e8f0;font-size:1rem;margin-bottom:10px}
@@ -505,7 +511,7 @@ body{-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
 .gl-key-panel a.gl-key-get{display:block;background:#2563eb;color:#fff;text-align:center;border-radius:999px;padding:18px;font-size:1.25rem;font-weight:800;text-decoration:none;margin:0 0 12px}
 .gl-key-panel button.gl-key-skip{background:#1e293b;color:#e2e8f0;border:1px solid #475569;margin-top:10px;padding:18px;font-size:1.2rem}
 .gl-key-done{background:#14532d;border-radius:14px;padding:14px;text-align:center;font-size:1.15rem;font-weight:700;margin:0 0 12px}
-.gl-cmd-panel{background:#1e293b;border:1px solid #334155;border-radius:16px;padding:16px;margin-top:12px;flex-shrink:0}
+.gl-cmd-panel{background:#1e293b;border:1px solid #334155;border-radius:16px;padding:16px;margin-top:12px}
 .gl-cmd-head{display:flex;justify-content:space-between;align-items:center;font-size:1.35rem;font-weight:800;margin-bottom:12px}
 .gl-cmd-close{background:#0f172a;color:#e2e8f0;border:1px solid #475569;border-radius:50%;width:48px;height:48px;font-size:1.3rem;cursor:pointer}
 .gl-cmd-row{background:#0f172a;border:1px solid #334155;border-radius:14px;padding:16px;font-size:1.2rem;margin-bottom:10px}
@@ -652,7 +658,7 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
 <div class="bottom-spacer" aria-hidden="true"></div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v8.07 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v8.08 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
