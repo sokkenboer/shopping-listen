@@ -658,7 +658,7 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
 <div class="bottom-spacer" aria-hidden="true"></div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v8.10 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v8.11 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
@@ -776,6 +776,7 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 <div id="offersModal" class="modal-backdrop"><div class="modal offers-modal">
 <div class="input-wrap"><input id="offerInput" class="input" type="text" placeholder="Zoek artikel, bv. kaas of biefstuk" autocomplete="on" autocorrect="on" autocapitalize="words" spellcheck="true" /><div id="offerSuggestions" class="suggestions"></div></div>
 <button id="offerSearchBtn" class="btn-primary">Zoek aanbiedingen</button>
+<button id="offerWatchBtn" class="btn-ghost" style="width:100%;min-height:50px;font-size:1rem;font-weight:700">👀 Watchlist</button>
 <p id="offerStatus" style="color:var(--text-muted);font-size:.86rem"></p>
 <div id="offerResults" style="display:flex;flex-direction:column;gap:8px"></div>
 <div class="modal-actions"><button id="closeOffersModal" class="btn-ghost" style="flex:1">Sluiten</button></div>
@@ -4623,6 +4624,11 @@ async function searchOffers(){
 }
 document.getElementById('offersBtn').addEventListener('click',()=>{document.getElementById('offersModal').classList.add('open');offerStatus('');myCoords(false).then(c=>{offerStatus('');nearbyRetailers(c.lat,c.lon).catch(()=>{})}).catch(e=>offerStatus(e.message));setTimeout(()=>document.getElementById('offerInput').focus(),50)});
 document.getElementById('closeOffersModal').addEventListener('click',()=>document.getElementById('offersModal').classList.remove('open'));
+/* v8.11: Watchlist-knop in Aanbiedingen opent de bestaande watchlist
+   uit Folders. Eerst venster sluiten, dan Folders openen (reset naar
+   overzicht) en direct de watchlist tonen; Terug gaat naar het
+   folders-overzicht, geen loop terug naar Aanbiedingen. */
+document.getElementById('offerWatchBtn').addEventListener('click',()=>{document.getElementById('offersModal').classList.remove('open');if(window.fdOpenFolders)fdOpenFolders();if(window.fdShowWatch)fdShowWatch()});
 /* v8.10: slepen omlaag (als verversen bij Folders/Scannen) terug naar
    hoofdscherm, ook in Aanbiedingen en Toevoegen. Alleen vanaf bovenaan,
    zodat gewoon scrollen in resultaten/Top 1000 blijft werken. */
