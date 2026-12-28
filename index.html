@@ -675,7 +675,7 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
 <div class="bottom-spacer" aria-hidden="true"></div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v8.17 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v8.18 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
@@ -5909,7 +5909,7 @@ function fdScanFromOcr(page,onProgress){
  /* v8.16: pagina in twee delen met overlap scannen, kleinere
     afbeelding per deel, in plaats van één grote OCR van 27s.
     Geen snelheidsgarantie: toestel en folder bepalen de tijd. */
- var parts=[{relY:0.26,fh:0.60},{relY:0.74,fh:0.60}]; /* v8.17 groter beeld, prijs eerst */
+ var parts=[{relY:0.26,fh:0.60},{relY:0.74,fh:0.60}]; /* v8.18 A: snel zoals v8.16, klein beeld */
  return getWorker().then(function(w){
    var setP=(w.setParameters?w.setParameters({tessedit_pageseg_mode:"11"}).catch(function(){}):Promise.resolve());
    return setP.then(function(){
@@ -5917,7 +5917,7 @@ function fdScanFromOcr(page,onProgress){
      function runPart(pi){
        if(pi>=parts.length)return Promise.resolve();
        if(onProgress)onProgress(pi+1,parts.length);
-       return cropDataUrl(page,0.5,parts[pi].relY,1,parts[pi].fh,0,1,1600)
+       return cropDataUrl(page,0.5,parts[pi].relY,1,parts[pi].fh,0,1,1100) /* v8.18: 1600 hele pagina was veel te traag (AH én Aldi) */
          .then(function(crop){
            return w.recognize(crop.url).then(function(res){
              var lines=(res.data.text||"").split(/\n+/)
@@ -5936,6 +5936,57 @@ function fdScanFromOcr(page,onProgress){
    });
  });
 }
+function fdScanPriceFill(page,items,onProgress){
+ /* v8.18 B: lijst staat er al snel; nu alleen de prijszones rond
+    artikelen zonder prijs groot lezen en prijzen aanvullen.
+    Prijs is de kern, maar niet de hele pagina groot (v8.17 fout). */
+ var todo=(items||[]).filter(function(c){return !c.price;});
+ if(!todo.length)return Promise.resolve(items);
+ todo.forEach(function(c){c.priceLoading=true;});
+ var zones=[];
+ todo.slice().sort(function(a,b){return (a.relY||0.5)-(b.relY||0.5);}).forEach(function(c){
+   var z=zones[zones.length-1];
+   if(z&&Math.abs((c.relY||0.5)-z.relY)<0.10){z.items.push(c);z.relY=(z.relY*(z.items.length-1)+(c.relY||0.5))/z.items.length;}
+   else zones.push({relY:(c.relY==null?0.5:c.relY),items:[c]});
+ });
+ zones=zones.slice(0,8);
+ return getWorker().then(function(w){
+   function runZone(zi){
+     if(zi>=zones.length)return Promise.resolve();
+     if(onProgress)onProgress(zi+1,zones.length);
+     var z=zones[zi];
+     return cropDataUrl(page,0.5,Math.max(0.08,Math.min(0.92,z.relY)),1,0.30,0,1,1600)
+       .then(function(crop){return w.recognize(crop.url);})
+       .then(function(res){
+         var lines=(res.data.text||"").split(/\n+/)
+           .map(function(x){return x.replace(/\s+/g," ").trim();}).filter(Boolean);
+         var valid=fdScanValidFromLines(lines);
+         z.items.forEach(function(c){
+           if(valid&&!c.valid)c.valid=valid;
+           var toks=norm(c.name).split(" ").filter(function(t){return t.length>=3;});
+           var bestIdx=-1,bestHit=0;
+           lines.forEach(function(l,i){
+             var lt=norm(l).split(" "),hit=0;
+             toks.forEach(function(t){if(lt.indexOf(t)>-1)hit++;});
+             if(hit>bestHit){bestHit=hit;bestIdx=i;}
+           });
+           var pr="";
+           if(bestIdx>=0&&bestHit>=Math.min(2,toks.length))pr=fdScanPriceFromLines(lines,bestIdx,18);
+           if(!pr&&z.items.length===1)pr=fdScanPriceFromLines(lines,Math.floor(lines.length/2),18);
+           if(pr)c.price=pr;
+         });
+       }).catch(function(){})
+       .then(function(){return runZone(zi+1);});
+   }
+   return runZone(0).then(function(){
+     todo.forEach(function(c){delete c.priceLoading;});
+     return items;
+   });
+ }).catch(function(){
+   todo.forEach(function(c){delete c.priceLoading;});
+   return items;
+ });
+}
 function fdScanRender(items,statusText){
  fdScanItems=items||[];
  var box=document.getElementById("fd-scan-list");
@@ -5952,7 +6003,7 @@ function fdScanRender(items,statusText){
      var nm=document.createElement("span");nm.className="fd-scan-name";nm.textContent=c.name;
      var sub=joinDetail([c.detail,c.valid]);if(sub){var sm=document.createElement("small");sm.textContent=sub;nm.appendChild(sm);}
      var pr=document.createElement("span");pr.className="fd-scan-price";
-     pr.textContent=c.price||"prijs?";
+     pr.textContent=c.price||(c.priceLoading?"…":"prijs?");
      b.appendChild(nm);b.appendChild(pr);
      b.onclick=function(){
        showProductDetail(cur.shop.name,c.name,
@@ -6035,14 +6086,26 @@ function scanPage(){
        ?("✓ "+finalItems.length+" artikelen gevonden"+(viaOcr?" (met OCR)":"")+" · "+secs+"s · tik = eerst detail")
        :"Geen artikelen zeker herkend op deze pagina.");
    }
-   if(items.length>=4&&priced>=Math.ceil(items.length/2)){done(items,false);return;} /* v8.17 prijs is kern: anders alsnog OCR */
+   function finishWithPrices(list,viaOcr){
+     /* v8.18 A+B: lijst meteen tonen, prijzen daarna aanvullen;
+        cache pas in done(), dus met aangevulde prijzen. */
+     var unpriced=list.filter(function(c){return !c.price;}).length;
+     if(!list.length||!unpriced){done(list,viaOcr);return;}
+     fdScanRender(list,"✓ "+list.length+" artikelen · prijzen laden… · tik = eerst detail");
+     fdScanPriceFill(page,list,function(zi,zt){
+       fdScanRender(list,"✓ "+list.length+" artikelen · prijzen laden… "+zi+" van "+zt);
+     }).then(function(filled){done(filled,viaOcr);})
+       .catch(function(){done(list,viaOcr);});
+   }
+   if(items.length>=4&&priced>=Math.ceil(items.length/2)){finishWithPrices(items,false);return;}
+   if(items.length)fdScanRender(items,"✓ "+items.length+" artikelen · pagina verder scannen…");
    var st=document.getElementById("fd-scan-status");
-   if(st)st.textContent="Pagina scannen… deel 1 van 2";
+   if(st&&!items.length)st.textContent="Pagina scannen… deel 1 van 2";
    fdScanFromOcr(page,function(part,total){
-     if(st)st.textContent="Pagina scannen… deel "+part+" van "+total;
+     if(st&&!items.length)st.textContent="Pagina scannen… deel "+part+" van "+total;
    }).then(function(ocrItems){
-     done(fdScanMerge(items.concat(ocrItems)),true);
-   }).catch(function(){done(items,false);});
+     finishWithPrices(fdScanMerge(items.concat(ocrItems)),true);
+   }).catch(function(){finishWithPrices(items,false);});
  },60);
 }
 function closeScanPage(){
