@@ -1,6 +1,6 @@
 // Offline-cache voor de PWA. Sync-verkeer (npoint/Open Food Facts)
 // gaat altijd rechtstreeks naar het netwerk, nooit uit de cache.
-var CACHE = 'shopping-list-web-v177';
+var CACHE = 'shopping-list-web-v178';
 var ASSETS = [
   './',
   'index.html',
@@ -71,10 +71,31 @@ self.addEventListener('fetch', function (e) {
      zodat opnieuw openen niet opnieuw alles van de trage bron haalt. */
   if (url.hostname === 'img.onlyfolders.nl') {
     e.respondWith(caches.open('folder-images-v1').then(function (c) {
+      function stamp(resp) {
+        var h = new Headers(resp.headers);
+        h.set('x-sl-cached-at', String(Date.now()));
+        return resp.blob().then(function (b) {
+          return new Response(b, { status: resp.status, statusText: resp.statusText, headers: h });
+        });
+      }
       return c.match(e.request).then(function (hit) {
-        if (hit) return hit;
+        if (hit) {
+          /* v8.12: cache-first blijft snel, maar na 7 dagen (of zonder
+             stempel) op de achtergrond verversen zodat geen verouderde
+             folder als actueel blijft staan. */
+          var at = Number(hit.headers.get('x-sl-cached-at') || 0);
+          if (!at || Date.now() - at > 7 * 24 * 3600 * 1000) {
+            e.waitUntil(fetch(e.request).then(function (resp) {
+              if (resp.status === 200) return stamp(resp).then(function (r) { return c.put(e.request, r); });
+            }).catch(function () {}));
+          }
+          return hit;
+        }
         return fetch(e.request).then(function (resp) {
-          if (resp.status === 200) c.put(e.request, resp.clone());
+          if (resp.status === 200) {
+            var copy = resp.clone();
+            e.waitUntil(stamp(copy).then(function (r) { return c.put(e.request, r); }).catch(function () {}));
+          }
           return resp;
         });
       });
