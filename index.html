@@ -675,7 +675,7 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
 <div class="bottom-spacer" aria-hidden="true"></div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v8.18 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v8.19 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
@@ -5226,6 +5226,140 @@ window.__slFolderShopNames=SHOPS.map(function(s){return s.name});
 function favShops(){
  return selected.map(function(id){return SHOPS.filter(function(s){return s.id===id;})[0];}).filter(Boolean);
 }
+
+/* v8.19 Optie A "lijst vooraf klaar" (Robert ja 2026-12-28):
+   eenmalig omgebouwd, daarna doet het programma het zelf.
+   Bij openen van Folders haalt de app zelf de prijsdata op voor
+   de favoriete winkels van deze persoon (lokale favorieten, dus
+   partner kan andere hebben) en zet die klaar in cache met
+   geldigheid. Geen wekelijkse Muse-tokens. Prijzen in de
+   artikelenlijst komen eerst uit deze data; ontbreekt een prijs,
+   dan gerichte opzoek in dezelfde prijsdata (ook gecachet) en
+   daarna pas de bestaande prijszone-OCR als terugval. Verlopen
+   data wordt weggegooid, nooit een oude/verzonnen prijs. */
+var fdPrices=ls("shopping_list_folders_prices_v1",{});
+function fdPriceSave(){save("shopping_list_folders_prices_v1",fdPrices);}
+function fdOfferNotExpired(o){return !o.valid_until||o.valid_until>=todayIso();}
+function fdPriceEntryValid(shop){
+ var e=shop&&fdPrices[shop.id];
+ return !!(shop&&shop.retailer&&e&&e.offers&&e.offers.length&&e.offers.some(fdOfferNotExpired));
+}
+function fdSlimOffer(o){
+ return {name:o.name||"",brand:o.brand||"",price:o.price,quantity:o.quantity||"",
+  valid_from:o.valid_from||"",valid_until:o.valid_until||"",
+  promotion_status:o.promotion_status||"",description:o.description||"",
+  multi_buy_quantity:o.multi_buy_quantity||null,
+  multi_buy_price:(o.multi_buy_price==null?null:o.multi_buy_price)};
+}
+function fdMergeOffers(shop,offers){
+ var e=fdPrices[shop.id]||{ts:0,offers:[]};
+ var by={};
+ (e.offers||[]).concat((offers||[]).map(fdSlimOffer)).forEach(function(o){
+  if(!o.name||!(Number(o.price)>0)||!fdOfferNotExpired(o))return;
+  by[norm(o.name)+"|"+o.price+"|"+(o.valid_until||"")]=o;
+ });
+ e.offers=Object.keys(by).map(function(k){return by[k];}).slice(0,400);
+ e.ts=Date.now();fdPrices[shop.id]=e;fdPriceSave();
+ return e;
+}
+function fdFetchPrices(shop,query){
+ var url="https://www.prijsprofeet.nl/api/v1/search?q="+encodeURIComponent(query)
+  +"&retailer="+encodeURIComponent(shop.retailer)
+  +"&page_size="+(query==="*"?100:50);
+ return fetchText(url,15000).then(function(txt){
+  var d=null;try{d=JSON.parse(txt);}catch(e){}
+  if(d&&Array.isArray(d.results)&&d.results.length){
+   fdMergeOffers(shop,d.results);
+   lastRenderSig="";render();
+  }
+  return fdPrices[shop.id]||null;
+ }).catch(function(){return null;});
+}
+function fdPrefetchPrices(){
+ var tasks=favShops().filter(function(s){return s.retailer;}).map(function(shop){
+  return function(){
+   var e=fdPrices[shop.id];
+   if(e&&!fdPriceEntryValid(shop)){delete fdPrices[shop.id];fdPriceSave();e=null;}
+   if(e&&Date.now()-(e.ts||0)<12*3600*1000)return Promise.resolve();
+   return fdFetchPrices(shop,"*");
+  };
+ });
+ pool(tasks,2);
+}
+function fdTokMatch(a,b){
+ if(a===b)return true;
+ var sa=a.replace(/broden$/,"brood"),sb=b.replace(/broden$/,"brood");
+ if(sa===sb)return true;
+ return a.length>=5&&b.length>=5&&sim(a,b)>=0.82;
+}
+function fdMatchOffer(shop,item){
+ var e=shop&&fdPrices[shop.id];
+ if(!e||!e.offers||!item||!item.name)return null;
+ var core=coreTokens(item.name);
+ if(!core.length)return null;
+ var fv=(typeof cur!=="undefined"&&cur&&cur.data&&cur.data.valid)?cur.data.valid:null;
+ var scored=[];
+ e.offers.forEach(function(o){
+  if(!(Number(o.price)>0)||!fdOfferNotExpired(o))return;
+  if(fv&&fv.start&&fv.end&&o.valid_from&&o.valid_until){
+   if(o.valid_from>fv.end||o.valid_until<fv.start)return;
+  }else if(o.valid_from&&o.valid_from>todayIso())return;
+  var otoks=norm((o.brand||"")+" "+(o.name||"")).split(" ").filter(Boolean);
+  var matched=0,longHit=false;
+  core.forEach(function(t){
+   if(otoks.some(function(x){return fdTokMatch(t,x);})){
+    matched++;if(t.length>=5)longHit=true;
+   }
+  });
+  var ratio=matched/core.length;
+  var ok=(matched>=2&&ratio>=0.6&&longHit)
+   ||(core.length===1&&matched===1&&core[0].length>=6);
+  if(!ok)return;
+  scored.push({offer:o,matched:matched,ratio:ratio,otoks:otoks.length});
+ });
+ if(!scored.length)return null;
+ scored.sort(function(a,b){
+  return (b.ratio-a.ratio)||(b.matched-a.matched)||(a.otoks-b.otoks);
+ });
+ var top=scored[0];
+ var prices={};
+ scored.filter(function(x){return x.ratio===top.ratio&&x.matched===top.matched;})
+  .forEach(function(x){prices[Number(x.offer.price).toFixed(2)]=1;});
+ if(Object.keys(prices).length>1)return null; // varianten oneens: geen prijs gokken
+ return top.offer;
+}
+function fdApplyReadyPrices(items){
+ if(typeof cur==="undefined"||!cur||selected.indexOf(cur.shop.id)<0)return 0;
+ var changed=0;
+ (items||[]).forEach(function(c){
+  var o=fdMatchOffer(cur.shop,c);
+  if(!o)return;
+  c.price="€ "+Number(o.price).toFixed(2).replace(".",",");
+  c.priceSource="data";
+  if(o.valid_from&&o.valid_until)c.valid="aanbieding "+fmtDate(o.valid_from)+" t/m "+fmtDate(o.valid_until);
+  else if(o.valid_until)c.valid="aanbieding t/m "+fmtDate(o.valid_until);
+  if(o.quantity)c.detail=joinDetail([c.detail,o.quantity]);
+  changed++;
+ });
+ return changed;
+}
+function fdLookupReadyPrices(items){
+ if(typeof cur==="undefined"||!cur||!cur.shop.retailer
+  ||selected.indexOf(cur.shop.id)<0)return Promise.resolve(items);
+ var todo=(items||[]).filter(function(c){return !c.price;});
+ if(!todo.length)return Promise.resolve(items);
+ var shop=cur.shop;
+ var tasks=todo.map(function(c){
+  return function(){
+   var q=coreTokens(c.name).join(" ")||c.name;
+   return fdFetchPrices(shop,q);
+  };
+ });
+ return pool(tasks,3).then(function(){
+  fdApplyReadyPrices(items);
+  return items;
+ });
+}
 /* v7.16: favorieten-namen voor het typvak bij niet-herkende spraak. */
 window.__slFavoriteShops=function(){return favShops().map(function(s){return s.name;});};
 var TILE={"ah":"#00ade6","aldi":"#00005f","lidl":"#0050aa","jumbo":"#e8a800","plus":"#e30613","dirk":"#e30613","spar":"#00843d","kruidvat":"#e30613","etos":"#005eb8","action":"#0050aa","hema":"#e30613","blokker":"#e30613","gamma":"#e30613","karwei":"#f39200","intratuin":"#009444","welkoop":"#009444","wibra":"#e30613","gall":"#7a1f3d"};
@@ -5238,6 +5372,8 @@ function cardFor(s,f,prio){
  if(future)when="vanaf "+fmtDate(a.start);
  else if(a&&a.end)when="t/m "+fmtDate(a.end);
  else if(a&&a.week)when="week "+a.week;
+ if(prio&&selected.indexOf(s.id)>-1&&fdPriceEntryValid(s))
+  when=(when?when+" · ":"")+"✓ Lijst vooraf klaar";
  if(cover&&fdBadImg(cover))cover=""; // oude gecachte logo-cover nooit meer tonen
  var tileWhen=future?("Folder vanaf "+fmtDate(a.start)):(when?("Folder "+when):"Folder");
  var card=document.createElement("button");card.className="fd-card";
@@ -5278,7 +5414,9 @@ function doRender(){
  }
  var sig=vis.map(function(s){
    return s.id+":"+foldersOf(s).map(function(f){return f.url+"|"+f.cover+"|"+f.start+"|"+f.end+"|"+(f.label||"");}).join(",");
- }).join("|")+"#"+selected.join(",");
+ }).join("|")+"#"+selected.join(",")+"#"+selected.map(function(id){
+   var sh=SHOPS.filter(function(x){return x.id===id;})[0];
+   return fdPriceEntryValid(sh)?"1":"0";}).join("");
  if(sig===lastRenderSig){renderWatch();return;}
  lastRenderSig=sig;
  var favBox=document.getElementById("fd-favs"),up=document.getElementById("fd-upcoming"),all=document.getElementById("fd-all");
@@ -5781,6 +5919,11 @@ function fdScanMerge(list){
    if(!c)return;
    var name=fdScanStripTail(genericCandidateName(c.name)||cleanHeadline(c.name));
    if(!name||isJunkProductName(name)||fdScanIsFragmentName(name))return;
+   /* v8.19: "Canon" met detail versafdeling/Kies & Mix/sticker is
+      OCR-rommel, geen artikel (Roberts screenshot v8.18). */
+   if(norm(name)==="canon")return;
+   if(norm(name).split(" ").length===1
+     &&/versafdeling|kies mix|sticker/.test(norm(c.detail||"")))return;
    var k=norm(name);
    if(!by[k]){by[k]={name:name,detail:c.detail||"",price:c.price||fdPriceFromText(c.detail||""),
      valid:c.valid||"",relY:(c.relY==null?0.5:c.relY),order:(c.order==null?999:c.order),
@@ -6049,6 +6192,10 @@ function scanPage(){
    if(stored[key]&&Date.now()-stored[key].ts<FD_SCAN_TTL_MS)cached=stored[key].items;
  }
  if(cached&&cached.length){
+   cached=cached.filter(function(c){return c&&norm(c.name)!=="canon"
+     &&!(norm(c.name).split(" ").length===1
+       &&/versafdeling|kies mix|sticker/.test(norm(c.detail||"")));});
+   fdApplyReadyPrices(cached);
    /* v8.14: glijdende bewaartermijn, ververs de tijdstempel bij
       elk openen zodat de 2 minuten opnieuw ingaan. */
    var nowTs=Date.now();
@@ -6082,20 +6229,38 @@ function scanPage(){
        if(keys.length>24)keys.slice(0,keys.length-24).forEach(function(k){delete stored2[k];});
        save("shopping_list_folders_scan_v1",stored2);
      }catch(e){}
+     var readyNote="";
+     if(selected.indexOf(cur.shop.id)>-1&&cur.shop.retailer){
+       readyNote=finalItems.some(function(c){return c.priceSource==="data";})
+         ?" · lijst vooraf klaar"
+         :(fdPriceEntryValid(cur.shop)?"":" · vooraf-lijst niet klaar, scan gebruikt");
+     }
      fdScanRender(finalItems,finalItems.length
-       ?("✓ "+finalItems.length+" artikelen gevonden"+(viaOcr?" (met OCR)":"")+" · "+secs+"s · tik = eerst detail")
+       ?("✓ "+finalItems.length+" artikelen gevonden"+(viaOcr?" (met OCR)":"")+" · "+secs+"s"+readyNote+" · tik = eerst detail")
        :"Geen artikelen zeker herkend op deze pagina.");
    }
    function finishWithPrices(list,viaOcr){
-     /* v8.18 A+B: lijst meteen tonen, prijzen daarna aanvullen;
-        cache pas in done(), dus met aangevulde prijzen. */
+     /* v8.19 Optie A: prijzen eerst uit de vooraf klaargezette
+        prijsdata, daarna gerichte opzoek in diezelfde data, pas
+        daarna prijszone-OCR (optie B) als terugval. Cache pas in
+        done(), dus met aangevulde prijzen. Na laden nooit "...":
+        prijszone-OCR wist priceLoading altijd, rest wordt prijs?. */
+     fdApplyReadyPrices(list);
      var unpriced=list.filter(function(c){return !c.price;}).length;
      if(!list.length||!unpriced){done(list,viaOcr);return;}
      fdScanRender(list,"✓ "+list.length+" artikelen · prijzen laden… · tik = eerst detail");
-     fdScanPriceFill(page,list,function(zi,zt){
-       fdScanRender(list,"✓ "+list.length+" artikelen · prijzen laden… "+zi+" van "+zt);
-     }).then(function(filled){done(filled,viaOcr);})
-       .catch(function(){done(list,viaOcr);});
+     fdLookupReadyPrices(list).then(function(){
+       fdScanRender(list,"✓ "+list.length+" artikelen · prijzen laden… · tik = eerst detail");
+       return fdScanPriceFill(page,list,function(zi,zt){
+         fdScanRender(list,"✓ "+list.length+" artikelen · prijzen laden… "+zi+" van "+zt);
+       });
+     }).then(function(filled){
+       (filled||list).forEach(function(c){delete c.priceLoading;});
+       done(filled||list,viaOcr);
+     }).catch(function(){
+       list.forEach(function(c){delete c.priceLoading;});
+       done(list,viaOcr);
+     });
    }
    if(items.length>=4&&priced>=Math.ceil(items.length/2)){finishWithPrices(items,false);return;}
    if(items.length)fdScanRender(items,"✓ "+items.length+" artikelen · pagina verder scannen…");
@@ -7355,8 +7520,8 @@ function fdOpen(){
  document.getElementById("foldersApp").style.display="block";
  try{if(window.keepScreenAwake)keepScreenAwake();}catch(e){} // scherm aan tijdens bladeren
  document.body.style.overflow="hidden";
- if(!fdStarted){fdStarted=true;render();refreshAll();checkWatch();warmOcr();}
- else{lastRenderSig="";render();refreshAll();warmOcr();}
+ if(!fdStarted){fdStarted=true;render();refreshAll();fdPrefetchPrices();checkWatch();warmOcr();}
+ else{lastRenderSig="";render();refreshAll();fdPrefetchPrices();warmOcr();}
 }
 function fdClose(){
  document.getElementById("foldersApp").style.display="none";
