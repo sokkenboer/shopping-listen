@@ -675,7 +675,7 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
 <div class="bottom-spacer" aria-hidden="true"></div>
-<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v8.12 web</span></div>
+<div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v8.13 web</span></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
@@ -5718,9 +5718,17 @@ function fdScanRender(items,statusText){
    box.appendChild(p);
  }
 }
+/* v8.13: stabiele sleutel zonder wisselende afbeeldings-URL;
+   scanresultaat maximaal 2 minuten bewaren (Robert 2026-12-28). */
+var FD_SCAN_TTL_MS=120000;
 function fdScanKey(){
  if(!cur)return "";
- return (cur.data.url||cur.shop.id)+"|"+pageIdx+"|"+(cur.data.pages[pageIdx].img||"");
+ var d=cur.data||{},v=d.valid||{};
+ var folderPath="";
+ try{folderPath=new URL(d.url).pathname;}catch(e){folderPath=String(d.url||"").split("?")[0];}
+ var identity=[cur.shop&&cur.shop.id||"",v.start||"",v.end||"",
+   (d.year||"")+"-w"+(d.week||""),d.label||"",folderPath].join("|");
+ return identity+"|p"+pageIdx;
 }
 function scanPage(){
  if(!cur||fdScanBusy)return;
@@ -5730,13 +5738,14 @@ function scanPage(){
    cur.shop.name+(cur.data.label?" "+cur.data.label:"")+" · pagina "+(pageIdx+1)+" / "+cur.data.pages.length;
  scan.style.display="block";scan.scrollTop=0;
  var key=fdScanKey();
- var cached=fdScanCache[key];
+ var cached=null,mem=fdScanCache[key];
+ if(mem&&Date.now()-mem.ts<FD_SCAN_TTL_MS)cached=mem.items;
  if(!cached){
    var stored=ls("shopping_list_folders_scan_v1",{});
-   if(stored[key]&&Date.now()-stored[key].ts<12*3600*1000)cached=stored[key].items;
+   if(stored[key]&&Date.now()-stored[key].ts<FD_SCAN_TTL_MS)cached=stored[key].items;
  }
  if(cached&&cached.length){
-   fdScanRender(cached,"✓ "+cached.length+" artikelen (uit cache, zelfde pagina)");
+   fdScanRender(cached,"✓ "+cached.length+" artikelen (uit geheugen, zelfde pagina)");
    return;
  }
  fdScanBusy=true;
@@ -5750,7 +5759,7 @@ function scanPage(){
    function done(finalItems,viaOcr){
      fdScanBusy=false;
      var secs=Math.max(1,Math.round((Date.now()-started)/100)/10);
-     fdScanCache[key]=finalItems;
+     fdScanCache[key]={ts:Date.now(),items:finalItems};
      try{
        var stored2=ls("shopping_list_folders_scan_v1",{});
        stored2[key]={ts:Date.now(),items:finalItems};
@@ -6609,7 +6618,7 @@ function showAdded(shop,name,detail,exists){
  document.getElementById("fd-added-detail").textContent=detail||"";
  document.getElementById("fd-added-undo").style.display=lastAddedId?"inline-block":"none";
  box.style.display="block";clearTimeout(addedT);
- addedT=setTimeout(function(){box.style.display="none";},4500);
+ addedT=setTimeout(function(){box.style.display="none";},2250); /* v8.13: helft van 4500 ms (Robert) */
  box.onclick=function(){box.style.display="none";};
 }
 function undoAdd(){
