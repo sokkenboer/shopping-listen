@@ -712,7 +712,7 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
 <div class="bottom-spacer" aria-hidden="true"></div>
-<div class="footer-wrap"><div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v8.26 web</span></div><button id="whatsAppListBtn" class="wa-footer-btn" type="button" aria-label="Boodschappenlijst via WhatsApp sturen" title="Boodschappenlijst via WhatsApp sturen"><svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.1z"/></svg></button></div>
+<div class="footer-wrap"><div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v8.27 web</span></div><button id="whatsAppListBtn" class="wa-footer-btn" type="button" aria-label="Boodschappenlijst via WhatsApp sturen" title="Boodschappenlijst via WhatsApp sturen"><svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.1z"/></svg></button></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
@@ -5405,7 +5405,7 @@ function fdApplyReadyPrices(items,shop){
  if(!shop||selected.indexOf(shop.id)<0)return 0;
  var changed=0;
  (items||[]).forEach(function(c){
-  if(c.price)return; /* v8.25: prijs van de pagina zelf wint, data is vangnet */
+  if(c.price||c.promoOnly)return; /* v8.25: pagina wint, data is vangnet; v8.27: korting/reeks krijgt geen dataprijs */
   var o=fdMatchOffer(shop,c);
   if(!o)return;
   c.price="€ "+Number(o.price).toFixed(2).replace(".",",");
@@ -5423,7 +5423,7 @@ function fdFetchReadyPrices(items,shop){
     zetten voordat de pagina zelf gezocht heeft. */
  shop=shop||(typeof cur!=="undefined"&&cur?cur.shop:null);
  if(!shop||!shop.retailer||selected.indexOf(shop.id)<0)return Promise.resolve(items);
- var todo=(items||[]).filter(function(c){return !c.price;});
+ var todo=(items||[]).filter(function(c){return !c.price&&!c.promoOnly;});
  if(!todo.length)return Promise.resolve(items);
  var tasks=todo.map(function(c){
   return function(){
@@ -5901,28 +5901,89 @@ function fdScanPriceInLine(line){
  }
  return "";
 }
-function fdScanPriceFromLines(lines,idx,span){
+function fdScanBundleNear(lines,i){
+ /* v8.27: bundel-context direct rond de prijs: "3 stuks",
+    "2 stuks" of "per stuk"/"per pak" boven/onder het prijsblok. */
+ for(var d=0;d<=3;d++){
+   var cand=d===0?[i]:[i-d,i+d];
+   for(var k=0;k<cand.length;k++){
+     var t=String(lines[cand[k]]||"");
+     var m=t.match(/\b(\d{1,2})\s*stuks?\b/i);
+     if(m)return m[1]+" stuks";
+     m=t.match(/\bper\s+(stuk|pak)\b/i);
+     if(m)return "per "+m[1].toLowerCase();
+   }
+ }
+ return "";
+}
+function fdScanIsRangeLine(line){
+ /* Kleine prijsreeks onder de grote prijs ("6.59-8.99") of
+    actieprijsreeks ("1.25-2.37") is nooit de artikelprijs. */
+ return /\d{1,3}[.,]\d{2}\s*[-–]\s*\d{1,3}[.,]\d{2}/.test(String(line||""));
+}
+function fdScanSuperscriptAt(lines,i){
+ /* v8.27 (AH pagina 8): grote euro's met kleine centen erboven,
+    punt eronder. OCR leest dat los: "6"+"00", "6."+"00", "6 00",
+    eventueel met de kleine prijsreeks erachter. Alleen met
+    bundel-context erbij, zodat datums/gewichten/paginanummers
+    geen prijs worden. */
+ var t=String(lines[i]||"").replace(/\s+/g," ").trim();
+ var bundle=fdScanBundleNear(lines,i);
+ if(!bundle)return null;
+ var m=t.match(/^(\d{1,3})[.,](\d{2})\b(.*)$/);
+ /* alleen als de reeks los achter de grote prijs staat,
+    niet als de regel zelf de reeks is ("6.59-8.99") */
+ if(m&&/^\s+\d{1,3}[.,]\d{2}\s*[-–]/.test(m[3])&&+m[1]<=99)
+   return {price:"€ "+m[1]+","+m[2],bundle:bundle};
+ m=t.match(/^(\d{1,3})[.,]?\s+(\d{2})(\s+.*)?$/);
+ if(m&&+m[1]<=99&&(!m[3]||fdScanIsRangeLine(m[3])))
+   return {price:"€ "+m[1]+","+m[2],bundle:bundle};
+ m=t.match(/^(\d{1,3})[.,]?$/);
+ if(m&&+m[1]<=99){
+   var next=String(lines[i+1]||"").replace(/\s+/g," ").trim();
+   var n=next.match(/^(\d{2})(\s+.*)?$/);
+   if(n&&(!n[2]||fdScanIsRangeLine(n[2])))
+     return {price:"€ "+m[1]+","+n[1],bundle:bundle};
+ }
+ return null;
+}
+function fdScanPriceInfoAt(lines,i){
+ var sup=fdScanSuperscriptAt(lines,i);
+ if(sup)return sup;
+ var t=String(lines[i]||"").trim();
+ if(fdScanIsRangeLine(t))return null;
+ var split=t.match(/^(\d{1,3})[.,]$/);
+ var next=String(lines[i+1]||"").trim();
+ if(split&&/^\d{2}$/.test(next)&&+split[1]<=99)
+   return {price:"€ "+split[1]+","+next,bundle:fdScanBundleNear(lines,i)};
+ var pr=fdScanPriceInLine(t);
+ if(pr)return {price:pr,bundle:fdScanBundleNear(lines,i)};
+ return null;
+}
+function fdScanPriceFromLinesInfo(lines,idx,span){
  /* v8.16: hele zone rond het artikel doorzoeken, ook erboven,
     dichtstbijzijnde prijs wint. Prijzen staan bij AH niet als
-    nette regel vlak onder de naam. */
- var best="",bestDist=1e9;
+    nette regel vlak onder de naam. v8.27: met bundel-detail. */
+ var best=null,bestDist=1e9;
  var from=Math.max(0,idx-6),to=Math.min(lines.length,idx+(span||18)); /* v8.17 bredere zone */
  /* v8.25: voorbij de volgende productkop is buurterrein. */
- for(var h=idx+2;h<to;h++)if(isHeadLine(lines[h])&&!contentFromLine(lines[h])
+ for(var h=idx+2;h<to;h++)if(isHeadLine(lines[h])&&!fdScanIsDetailLine(lines[h])&&!contentFromLine(lines[h])
    &&!/gratis|korting|halve prijs|per stuk|per pak|€|\d+[.,]\d{2}/i.test(lines[h])){to=h;break;}
  for(var i=from;i<to;i++){
-   var pr=fdScanPriceInLine(lines[i]);
-   if(!pr){
-     var a=String(lines[i]||"").trim().match(/^(\d{1,3})[.,]?$/);
-     var b=String(lines[i+1]||"").trim();
-     if(a&&/^\d{2}$/.test(b)&&+a[1]<=99)pr="€ "+a[1]+","+b;
-   }
-   if(pr){
-     var d=Math.abs(i-idx)+(i<idx?3:0); /* prijs onder naam wint van buur erboven */
-     if(d<bestDist){bestDist=d;best=pr;}
+   if(i<idx){var blocked=false;
+     for(var j=i+1;j<idx;j++)if(fdScanIsOtherHead(lines[j],""))blocked=true;
+     if(blocked)continue;}
+   var info=fdScanPriceInfoAt(lines,i);
+   if(info){
+     var d=Math.abs(i-idx)+(i<idx?3:0)-(info.bundle?1.5:0);
+     if(d<bestDist){bestDist=d;best=info;}
    }
  }
  return best;
+}
+function fdScanPriceFromLines(lines,idx,span){
+ var info=fdScanPriceFromLinesInfo(lines,idx,span);
+ return info?info.price:"";
 }
 function fdScanOverlapMerge(a,b){
  // "AH Excellent" + "Excellent droge worst" -> "AH Excellent droge worst"
@@ -5997,54 +6058,86 @@ function fdScanPrice(page,name,relY,detail){
  return fdPriceFromText(detail||"");
 }
 function fdScanIsOtherHead(line,name){
+ if(fdScanIsDetailLine(line))return false; /* "Vers uit onze oven" is detail, geen buurkop */
  var nm=genericCandidateName(line);
  return !!(nm&&norm(nm)!==norm(name)&&isHeadLine(line)&&!contentFromLine(line)
    &&!/gratis|korting|halve prijs|per stuk|per pak|€|\d+[.,]\d{2}/i.test(line));
 }
-function fdScanWidePrice(page,name,relY,detail){
+function fdScanWidePriceInfo(page,name,relY,detail){
  /* v8.25 (Robert: "Beter de pagina analyseren"): per artikel de
     prijs in de hele zone eromheen zoeken, net zo breed als het
     detail (anker -2 t/m +14 regels), erboven en eronder.
     Stoppen bij de volgende productkop: geen buurprijs stelen.
-    Dichtstbijzijnde prijs wint; kale/gesplitste prijzen ook. */
+    Dichtstbijzijnde prijs wint; kale/gesplitste prijzen ook.
+    v8.27: prijsblok staat bij AH links/boven de naam, dus
+    boven de ankerregel tot -6 kijken (geblokkeerd door een
+    andere productkop ertussen, dus geen buurprijs). */
  var lines=(page&&page.lines)||[],idx=fdScanAnchorIdx(page||{},name,relY);
- if(idx<0)return fdPriceFromText(detail||"");
- var best="",bestDist=1e9;
- for(var i=Math.max(0,idx-2);i<Math.min(lines.length,idx+15);i++){
+ if(idx<0){var dp=fdPriceFromText(detail||"");
+   return dp?{price:dp,bundle:""}:null;}
+ var best=null,bestDist=1e9;
+ for(var i=Math.max(0,idx-6);i<Math.min(lines.length,idx+15);i++){
    if(i>idx&&fdScanIsOtherHead(lines[i],name))break;
    if(i<idx){
      var blocked=false;
      for(var j=i+1;j<idx;j++)if(fdScanIsOtherHead(lines[j],name))blocked=true;
      if(blocked)continue;
    }
-   var pr=fdScanPriceInLine(lines[i]);
-   if(!pr){
-     var bare=String(lines[i]||"").trim().match(/^(\d{1,3})[.,](\d{2})\.?$/);
-     if(bare)pr="€ "+bare[1]+","+bare[2];
-   }
-   if(!pr){
-     var split=String(lines[i]||"").trim().match(/^(\d{1,3})[.,]$/);
-     var next=String(lines[i+1]||"").trim();
-     if(split&&/^\d{2}$/.test(next)&&i+1<idx+15)pr="€ "+split[1]+","+next;
-   }
-   if(pr){
-     var d=Math.abs(i-idx)+(i<idx?2:0);
-     if(d<bestDist){bestDist=d;best=pr;}
+   var info=fdScanPriceInfoAt(lines,i);
+   if(info){
+     var d=Math.abs(i-idx)+(i<idx?2:0)-(info.bundle?1.5:0);
+     if(d<bestDist){bestDist=d;best=info;}
    }
  }
  if(best)return best;
  /* Geen detail-terugval: die zoekt voorbij de volgende kop en
     zou een buurprijs kunnen stelen. Alleen eigen detail telt. */
- return fdPriceFromText(detail||"");
+ var fp=fdPriceFromText(detail||"");
+ return fp?{price:fp,bundle:""}:null;
+}
+function fdScanWidePrice(page,name,relY,detail){
+ var info=fdScanWidePriceInfo(page,name,relY,detail);
+ return info?info.price:"";
+}
+function fdScanDiscountItems(lines){
+ /* v8.27 (AH pagina 8): artikel met alleen korting + prijsreeks,
+    bv. "Alle Duyvis / De actieprijzen variëren van 1.25-2.37"
+    met "30% korting" erbij. Wel een artikel, geen vaste prijs
+    verzinnen: prijs blijft eerlijk "prijs?". */
+ lines=(lines||[]).map(function(x){return String(x||"").replace(/\s+/g," ").trim();});
+ var out=[];
+ for(var i=0;i<lines.length;i++){
+   var m=lines[i].match(/^alle\s+(.+)$/i);
+   if(!m)continue;
+   var brand=cleanHeadline(m[1]);
+   if(!brand||brand.length>32||/actieprijzen|varieren/i.test(norm(brand)))continue;
+   var win=lines.slice(i,Math.min(lines.length,i+7)).join(" ");
+   var r=win.match(/actieprijzen\s+variëren\s+van\s+(\d{1,3})[.,](\d{2})\s*[-–]\s*(\d{1,3})[.,](\d{2})/i)
+     ||win.match(/variëren\s+van\s+(\d{1,3})[.,](\d{2})\s*[-–]\s*(\d{1,3})[.,](\d{2})/i);
+   if(!r)continue;
+   var near=lines.slice(Math.max(0,i-6),Math.min(lines.length,i+7)).join(" ");
+   var promo=promoFromText(near);
+   var relY=lines.length?i/lines.length:0.5;
+   out.push({name:"Alle "+brand,
+     detail:joinDetail([promo,"actieprijzen variëren van "+r[1]+","+r[2]+"-"+r[3]+","+r[4]]),
+     price:"",promoOnly:true,relY:relY,order:Math.round(relY*1000),
+     uncertain:false,score:3});
+ }
+ return out;
 }
 function fdScanPagePrices(page,items){
- /* v8.25: eerst de pagina zelf analyseren voor artikelen zonder
-    prijs, vóór prijszone-OCR en vóór prijsdata als vangnet. */
+ /* v8.25: eerst de pagina zelf analyseren, vóór prijszone-OCR
+    en vóór prijsdata als vangnet. v8.27: paginaprijs met
+    bundel-detail wint ook van een dataprijs/OCR-herinnering
+    (€2,00 per stuk wordt 2 stuks €4,00, €6,58 wordt €6,49). */
  var changed=0;
  (items||[]).forEach(function(c){
-   if(c.price)return;
-   var pr=fdScanWidePrice(page,c.name,c.relY,c.detail);
-   if(pr){c.price=pr;c.priceSource="pagina";changed++;}
+   if(c.promoOnly)return;
+   var info=fdScanWidePriceInfo(page,c.name,c.relY,c.detail);
+   if(!info)return;
+   if(c.price!==info.price||(info.bundle&&c.detail!==info.bundle))changed++;
+   c.price=info.price;c.priceSource="pagina";
+   if(info.bundle)c.detail=info.bundle;
  });
  return changed;
 }
@@ -6053,6 +6146,7 @@ function fdScanMerge(list){
  (list||[]).forEach(function(c){
    if(!c)return;
    var name=fdScanStripTail(genericCandidateName(c.name)||cleanHeadline(c.name));
+   if(c.promoOnly&&/^alle\s+/i.test(c.name)&&name)name="Alle "+name;
    if(!name||isJunkProductName(name)||fdScanIsFragmentName(name))return;
    /* v8.19: "Canon" met detail versafdeling/Kies & Mix/sticker is
       OCR-rommel, geen artikel (Roberts screenshot v8.18). */
@@ -6060,12 +6154,20 @@ function fdScanMerge(list){
    if(norm(name).split(" ").length===1
      &&/versafdeling|kies mix|sticker/.test(norm(c.detail||"")))return;
    var k=norm(name);
-   if(!by[k]){by[k]={name:name,detail:c.detail||"",price:c.price||fdPriceFromText(c.detail||""),
+   if(!by[k]){by[k]={name:name,detail:c.detail||"",
+     price:c.promoOnly?"":(c.price||fdPriceFromText(c.detail||"")),
+     priceSource:c.priceSource||"",promoOnly:!!c.promoOnly,
      valid:c.valid||"",relY:(c.relY==null?0.5:c.relY),order:(c.order==null?999:c.order),
      uncertain:!!c.uncertain,score:c.score||0};out.push(by[k]);}
    else{
-     if(!by[k].detail&&c.detail)by[k].detail=c.detail;
-     if(!by[k].price)by[k].price=c.price||fdPriceFromText(c.detail||"");
+     if(c.promoOnly||by[k].promoOnly){
+       by[k].promoOnly=true;by[k].price="";by[k].priceSource="";
+       if(/actieprijzen/.test(c.detail||""))by[k].detail=c.detail;
+     }else{
+       if(!by[k].detail&&c.detail)by[k].detail=c.detail;
+       if(!by[k].price){by[k].price=c.price||fdPriceFromText(c.detail||"");
+         if(by[k].price)by[k].priceSource=c.priceSource||by[k].priceSource;}
+     }
      if(!by[k].valid&&c.valid)by[k].valid=c.valid;
      if(c.uncertain===false)by[k].uncertain=false;
      by[k].order=Math.min(by[k].order,c.order==null?999:c.order);
@@ -6080,12 +6182,14 @@ function fdScanMerge(list){
    mergedAny=false;
    for(var x=0;x<out.length&&!mergedAny;x++)for(var y=0;y<out.length;y++){
      if(x===y)continue;
+     if(out[x].promoOnly||out[y].promoOnly)continue;
      var comb=fdScanOverlapMerge(out[x].name,out[y].name)
        ||fdScanOverlapMerge(out[y].name,out[x].name);
      if(comb&&norm(comb)!==norm(out[x].name)&&norm(comb)!==norm(out[y].name)){
        out[x].name=comb;
        out[x].detail=joinDetail([out[x].detail,out[y].detail]);
-       if(!out[x].price)out[x].price=out[y].price;
+       if(!out[x].price){out[x].price=out[y].price;
+         out[x].priceSource=out[y].priceSource||out[x].priceSource;}
        out[x].order=Math.min(out[x].order,out[y].order);
        out[x].uncertain=out[x].uncertain&&out[y].uncertain;
        out.splice(y,1);mergedAny=true;break;
@@ -6094,8 +6198,12 @@ function fdScanMerge(list){
  }
  // korte deelnaam van een langer artikel eruit (geen dubbelen)
  out=out.filter(function(c){return !out.some(function(o){return o!==c
-   &&norm(o.name).length>norm(c.name).length
-   &&(" "+norm(o.name)+" ").indexOf(" "+norm(c.name)+" ")>-1;});});
+   &&((norm(o.name).length>norm(c.name).length
+     &&(" "+norm(o.name)+" ").indexOf(" "+norm(c.name)+" ")>-1)
+    /* v8.27: "Alle Duyvis" dekt ook een losse "Duyvis ..." */
+    ||(o.promoOnly&&!c.promoOnly
+     &&(norm(c.name)===norm(o.name).replace(/^alle /,"")
+       ||norm(c.name).indexOf(norm(o.name).replace(/^alle /,"")+" ")===0)));});});
  /* v8.15: geen prijs alleen maakt een nette naam niet onzeker;
     alleen echt onzeker (lage OCR-zekerheid/zwakke naam) blijft zo. */
  out.sort(function(a,b){return (a.order-b.order)||(a.relY-b.relY)||a.name.localeCompare(b.name,"nl");});
@@ -6113,19 +6221,25 @@ function fdScanFromPage(page){
    if(!name||/^bestel nu/i.test(name))return;
    var relY=(h.position_top!=null&&h.position_height!=null)?h.position_top+h.position_height/2:0.5;
    var detail=fdScanDetail(page,name,relY);
-   out.push({name:name,detail:detail,price:fdScanWidePrice(page,name,relY,detail),
+   var info=fdScanWidePriceInfo(page,name,relY,detail);
+   out.push({name:name,detail:(info&&info.bundle)||detail,
+     price:info?info.price:"",priceSource:info?"pagina":"",
      relY:relY,order:Math.round(relY*1000),uncertain:false,score:3});
  });
  candidates(page.lines||[],0.5).forEach(function(c){
    if(/^(schaal|bak|net|zak|pak|doos|fles|pot|blik|bos|stuk|stuks|rol|rollen)$/i.test(c.name))return;
    var detail=fdScanDetail(page,c.name,c.frac);
-   var price=fdScanWidePrice(page,c.name,c.frac,detail);
+   var info=fdScanWidePriceInfo(page,c.name,c.frac,detail);
+   var price=info?info.price:"";
+   if(info&&info.bundle)detail=info.bundle;
    // Alleen koppen met prijs/actie/inhoud of sterke kopkwaliteit:
    // beschrijvingsregels worden geen artikel.
    if(!price&&!promoFromText(detail)&&!contentFromLine(detail)&&c.quality<2.4)return;
-   out.push({name:c.name,detail:detail,price:price,relY:c.frac,
+   out.push({name:c.name,detail:detail,price:price,
+     priceSource:price?"pagina":"",relY:c.frac,
      order:c.idx,uncertain:(!price&&c.quality<3),score:c.quality});
  });
+ out=out.concat(fdScanDiscountItems(page.lines||[]));
  return fdScanMerge(out);
 }
 function fdScanItemsFromOcrLines(lines,words){
@@ -6158,6 +6272,7 @@ function fdScanItemsFromOcrLines(lines,words){
    }
    var name=fdScanStripTail(genericCandidateName(splitDetail.name)||cleanHeadline(splitDetail.name));
    if(!name||fdScanIsFragmentName(name))continue;
+   var nameIdx=i; /* v8.27: prijs zoeken rond de naamregel zelf */
    var detailParts=splitDetail.detail?[splitDetail.detail]:[];
    // volgende regel die met de staart van deze naam begint samenvoegen
    var next=lines[i+1]||"";
@@ -6169,18 +6284,22 @@ function fdScanItemsFromOcrLines(lines,words){
    while(i+1<lines.length&&fdScanIsDetailLine(lines[i+1])){
      detailParts.push(lines[i+1]);i++;
    }
-   var near=lines.slice(Math.max(0,i-6),Math.min(lines.length,i+18)).join(" ");
-   var price=fdScanPriceFromLines(lines,i,18)||fdPriceFromText(ocrDetail(near));
-   var promo=promoFromText(lines.slice(Math.max(0,i-2),Math.min(lines.length,i+6)).join(" "));
-   var cf=confFor(name,i);
+   var near=lines.slice(Math.max(0,nameIdx-6),Math.min(lines.length,nameIdx+18)).join(" ");
+   var info=fdScanPriceFromLinesInfo(lines,nameIdx,18);
+   var price=(info?info.price:"")||fdPriceFromText(ocrDetail(near));
+   var promo=promoFromText(lines.slice(Math.max(0,nameIdx-2),Math.min(lines.length,nameIdx+6)).join(" "));
+   var cf=confFor(name,nameIdx);
    var toks=norm(name).split(" ").filter(Boolean);
    var weak=(toks.length===1&&toks[0].length<7);
    out.push({name:name,valid:fdScanValidFromLines(lines),
-     detail:joinDetail(detailParts.concat(promo?[promo]:[])),
-     price:price,relY:cf.relY,order:Math.round(cf.relY*1000),
+     detail:(info&&info.bundle)?info.bundle
+       :joinDetail(detailParts.concat(promo?[promo]:[])),
+     price:price,priceSource:info?"pagina":"",
+     relY:cf.relY,order:Math.round(cf.relY*1000),
      uncertain:(weak||(cf.hasWords&&cf.avgConf<55)),
      score:headlineQuality(name)});
  }
+ out=out.concat(fdScanDiscountItems(lines));
  return fdScanMerge(out);
 }
 function fdScanFromOcr(page,onProgress){
@@ -6218,9 +6337,12 @@ function fdScanPriceFill(page,items,onProgress,onFound){
  /* v8.18 B: lijst staat er al snel; nu alleen de prijszones rond
     artikelen zonder prijs groot lezen en prijzen aanvullen.
     Prijs is de kern, maar niet de hele pagina groot (v8.17 fout). */
- var todo=(items||[]).filter(function(c){return !c.price;});
+ /* v8.27: ook een dataprijs/OCR-herinnering opnieuw in de
+    prijszone controleren; paginaprijs met bundel wint. */
+ var todo=(items||[]).filter(function(c){
+   return !c.promoOnly&&(!c.price||c.priceSource!=="pagina");});
  if(!todo.length)return Promise.resolve(items);
- todo.forEach(function(c){c.priceLoading=true;});
+ todo.forEach(function(c){if(!c.price)c.priceLoading=true;});
  var zones=[];
  todo.slice().sort(function(a,b){return (a.relY||0.5)-(b.relY||0.5);}).forEach(function(c){
    var z=zones[zones.length-1];
@@ -6248,10 +6370,14 @@ function fdScanPriceFill(page,items,onProgress,onFound){
              toks.forEach(function(t){if(lt.indexOf(t)>-1)hit++;});
              if(hit>bestHit){bestHit=hit;bestIdx=i;}
            });
-           var pr="";
-           if(bestIdx>=0&&bestHit>=Math.min(2,toks.length))pr=fdScanPriceFromLines(lines,bestIdx,18);
-           if(!pr&&z.items.length===1)pr=fdScanPriceFromLines(lines,Math.floor(lines.length/2),18);
-           if(pr&&!c.price){c.price=pr;c.priceSource="pagina";delete c.priceLoading;found++;}
+           var info=null;
+           if(bestIdx>=0&&bestHit>=Math.min(2,toks.length))info=fdScanPriceFromLinesInfo(lines,bestIdx,18);
+           if(!info&&z.items.length===1)info=fdScanPriceFromLinesInfo(lines,Math.floor(lines.length/2),18);
+           if(info&&(c.price!==info.price||(info.bundle&&c.detail!==info.bundle))){
+             c.price=info.price;c.priceSource="pagina";
+             if(info.bundle)c.detail=info.bundle;
+             delete c.priceLoading;found++;
+           }else if(info){c.priceSource="pagina";delete c.priceLoading;}
          });
          /* v8.26: gevonden prijs meteen tonen, niet pas aan het einde. */
          if(found&&onFound)onFound();
@@ -6359,7 +6485,8 @@ function fdScanFillPrices(page,key,list,onStatus,onFound){
    status();
    if(onFound)onFound();
  }
- function unpriced(){return list.filter(function(c){return !c.price;}).length;}
+ function unpriced(){return list.filter(function(c){
+   return !c.price&&!c.promoOnly;}).length;}
  list.forEach(function(c){if(!c.price)c.priceLoading=true;});
  status();
  try{fdScanPagePrices(page,list);}catch(e){}
@@ -6422,7 +6549,8 @@ function scanPage(){
    if(fdScanFillingKey===key){
      /* Analyse loopt nog: eerlijk Nog bezig tonen, geen schijn-Klaar. */
      fdScanRender(cached,fdScanBusyStatus(cached));
-   }else if(cached.some(function(c){return !c.price;})){
+   }else if(cached.some(function(c){return !c.promoOnly
+       &&(!c.price||c.priceSource!=="pagina");})){
      /* v8.25/v8.26: ook uit geheugen alsnog analyseren/vangnet,
         lijst eerst, elke vondst meteen tonen en cache bijwerken. */
      fdScanFillingKey=key;
