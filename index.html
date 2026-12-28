@@ -6618,7 +6618,7 @@ function showAdded(shop,name,detail,exists){
  document.getElementById("fd-added-detail").textContent=detail||"";
  document.getElementById("fd-added-undo").style.display=lastAddedId?"inline-block":"none";
  box.style.display="block";clearTimeout(addedT);
- addedT=setTimeout(function(){box.style.display="none";},2250); /* v8.13: helft van 4500 ms (Robert) */
+ addedT=setTimeout(function(){box.style.display="none";},2000); /* v8.13: precies 2 seconden (Robert 2026-12-28) */
  box.onclick=function(){box.style.display="none";};
 }
 function undoAdd(){
