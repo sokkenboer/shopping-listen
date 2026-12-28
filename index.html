@@ -627,6 +627,15 @@ body{padding-top:calc(18px + env(safe-area-inset-top,0px))}
 .shop-pick-actions{display:flex;flex-direction:column;gap:10px;margin-top:20px}
 .shop-pick-actions .btn-primary{border-radius:999px;padding:15px}
 .shop-pick-actions .btn-ghost{border-radius:999px;padding:14px;font-size:1rem}
+/* v8.24: winkel verwijderen vraagt altijd eerst (boven Winkels beheren en winkelmenu) */
+#confirmStoreDeleteModal{z-index:98;align-items:center;padding:16px}
+#confirmStoreDeleteModal .modal{max-width:380px;padding:22px 18px calc(22px + env(safe-area-inset-bottom,0px));gap:14px}
+#confirmStoreDeleteTitle{font-size:1.2rem;line-height:1.35;color:#fff;overflow-wrap:anywhere}
+#confirmStoreDeleteText{display:none;color:var(--text-muted);font-size:1rem;line-height:1.45}
+#confirmStoreDeleteModal .modal-actions{margin-top:4px}
+#confirmStoreDeleteCancel,#confirmStoreDeleteYes{flex:1;min-height:56px;border-radius:14px;font-size:1.05rem;font-weight:800;cursor:pointer}
+#confirmStoreDeleteCancel{background:rgba(255,255,255,.10);border:1px solid var(--border);color:var(--text)}
+#confirmStoreDeleteYes{background:#dc2626;border:1px solid #ef4444;color:#fff}
 </style>
 
 <style>
@@ -703,7 +712,7 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
 <div class="bottom-spacer" aria-hidden="true"></div>
-<div class="footer-wrap"><div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v8.23 web</span></div><button id="whatsAppListBtn" class="wa-footer-btn" type="button" aria-label="Boodschappenlijst via WhatsApp sturen" title="Boodschappenlijst via WhatsApp sturen"><svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.1z"/></svg></button></div>
+<div class="footer-wrap"><div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v8.24 web</span></div><button id="whatsAppListBtn" class="wa-footer-btn" type="button" aria-label="Boodschappenlijst via WhatsApp sturen" title="Boodschappenlijst via WhatsApp sturen"><svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.1z"/></svg></button></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
@@ -787,6 +796,11 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 <div class="shop-pick-title">Alle winkels A–Z · tik om te selecteren</div>
 <div id="shopPickAll" class="shop-pick-list"></div>
 <div class="shop-pick-actions"><button id="shopPickOwnBtn" class="btn-primary" type="button">+ Eigen winkel typen</button><button id="shopPickBackBtn" class="btn-ghost" type="button">Terug</button></div>
+</div></div>
+<div id="confirmStoreDeleteModal" class="modal-backdrop" role="alertdialog" aria-modal="true" aria-labelledby="confirmStoreDeleteTitle" aria-describedby="confirmStoreDeleteText"><div class="modal">
+<h2 id="confirmStoreDeleteTitle">Winkel verwijderen?</h2>
+<p id="confirmStoreDeleteText"></p>
+<div class="modal-actions"><button id="confirmStoreDeleteCancel" type="button">Annuleren</button><button id="confirmStoreDeleteYes" type="button">Verwijderen</button></div>
 </div></div>
 <div id="storeModal" class="modal-backdrop"><div class="modal">
 <h2 id="storeModalTitle" style="font-size:1.1rem">Nieuwe winkel</h2>
@@ -968,6 +982,23 @@ let suppressStoreClick=false;
 function reorderStoreTo(dragId,targetId){if(!dragId||!targetId||dragId===targetId)return false;const vis=visibleStores();const from=vis.findIndex(s=>s.id===dragId);const to=vis.findIndex(s=>s.id===targetId);if(from<0||to<0)return false;const moved=vis.splice(from,1)[0];vis.splice(to,0,moved);const now=Date.now();vis.forEach((s,idx)=>{s.pos=idx*10;s.updatedAt=now+idx});stores.sort((x,y)=>(x.pos||0)-(y.pos||0));saveState();return true}
 let storeMenuStoreId=null;
 function deleteStoreById(id,toastText){const s=stores.find(x=>x.id===id&&!x.deleted);if(!s)return false;s.deleted=true;s.updatedAt=Date.now();if(activeStoreId===id)activeStoreId=null;saveState();render();showToast(toastText||('Winkel "'+s.name+'" verwijderd'));return true}
+/* v8.24: winkel verwijderen/uitzetten vraagt ALTIJD eerst (Robert 2026-12-28).
+   Annuleren verandert niets; pas Verwijderen voert onYes uit. */
+let confirmStoreDeleteOnYes=null;
+function askDeleteStore(store,opts){
+ if(!store||store.deleted)return;
+ opts=opts||{};
+ const modal=document.getElementById('confirmStoreDeleteModal');
+ const title=document.getElementById('confirmStoreDeleteTitle');
+ const text=document.getElementById('confirmStoreDeleteText');
+ title.textContent=opts.title||('Winkel "'+store.name+'" verwijderen?');
+ if(opts.text){text.textContent=opts.text;text.style.display='block'}else{text.textContent='';text.style.display='none'}
+ confirmStoreDeleteOnYes=(typeof opts.onYes==='function')?opts.onYes:null;
+ modal.classList.add('open');
+ const cancel=document.getElementById('confirmStoreDeleteCancel');
+ if(cancel)cancel.focus();
+}
+function closeConfirmStoreDelete(){const modal=document.getElementById('confirmStoreDeleteModal');if(modal)modal.classList.remove('open');confirmStoreDeleteOnYes=null}
 function closeStoreMenu(){const m=document.getElementById('storeMenu');if(m)m.classList.remove('open');storeMenuStoreId=null}
 function openStoreMenu(store,card){const m=document.getElementById('storeMenu');if(!m)return;storeMenuStoreId=store.id;document.getElementById('storeMenuTitle').textContent=store.name;m.classList.add('open');const r=card.getBoundingClientRect();const w=220;m.style.left=Math.max(10,Math.min(r.left,window.innerWidth-w-10))+'px';let top=r.bottom+8;if(top+170>window.innerHeight)top=Math.max(10,r.top-178);m.style.top=top+'px'}
 function attachStoreDrag(card,store){
@@ -4436,10 +4467,13 @@ document.getElementById('suggestDelete').addEventListener('click',()=>suggestion
 document.getElementById('suggestDone').addEventListener('click',()=>closeSuggestions());
 document.getElementById('groupReviewYes').addEventListener('click',()=>groupReviewAnswer(true));document.getElementById('groupReviewNo').addEventListener('click',()=>groupReviewAnswer(false));document.getElementById('groupReviewCancel').addEventListener('click',()=>closeGroupReview());
 document.getElementById('cancelAddItemModal').addEventListener('click',()=>modal.classList.remove('open'));
-document.getElementById('storeMenuDelete').addEventListener('click',()=>{const id=storeMenuStoreId;closeStoreMenu();if(id)deleteStoreById(id)});
+document.getElementById('storeMenuDelete').addEventListener('click',()=>{const id=storeMenuStoreId;closeStoreMenu();const store=stores.find(x=>x.id===id&&!x.deleted);if(store)askDeleteStore(store,{onYes:()=>deleteStoreById(store.id)})});
+document.getElementById('confirmStoreDeleteCancel').addEventListener('click',closeConfirmStoreDelete);
+document.getElementById('confirmStoreDeleteYes').addEventListener('click',()=>{const onYes=confirmStoreDeleteOnYes;closeConfirmStoreDelete();if(onYes)onYes()});
+document.getElementById('confirmStoreDeleteModal').addEventListener('click',e=>{if(e.target.id==='confirmStoreDeleteModal')closeConfirmStoreDelete()});
 document.getElementById('storeMenuCancel').addEventListener('click',closeStoreMenu);
 document.addEventListener('pointerdown',e=>{const m=document.getElementById('storeMenu');if(m&&m.classList.contains('open')&&!m.contains(e.target)&&!e.target.closest('.store-card'))closeStoreMenu()});
-document.getElementById('deleteStoreBtn').addEventListener('click',()=>deleteStoreById(activeStoreId));
+document.getElementById('deleteStoreBtn').addEventListener('click',()=>{const store=stores.find(x=>x.id===activeStoreId&&!x.deleted);if(store)askDeleteStore(store,{onYes:()=>deleteStoreById(store.id)})});
 const storeModal=document.getElementById('storeModal'),newName=document.getElementById('newStoreNameInput');
 /* v7.54: "+ Nieuwe winkel" opent Winkel kiezen: geselecteerd
    bovenaan met groen vinkje, daaronder alle 52 folderwinkels + eigen
@@ -4480,12 +4514,18 @@ function renderShopPick(msg){
   b.querySelector('.sp-check').addEventListener('click',e=>{
    e.stopPropagation();e.preventDefault();
    const m=document.querySelector('#shopPickModal .modal');const top=m?m.scrollTop:0;
-   const now=Date.now();
-   (store.items||[]).forEach(i=>{if(!i.deleted){i.deleted=true;i.updatedAt=Math.max(now,(i.updatedAt||0)+1)}});
-   if(deleteStoreById(store.id,'Winkel "'+store.name+'" uitgezet, boodschappen verwijderd')){
-    renderShopPick('Winkel "'+store.name+'" uitgezet, boodschappen verwijderd');
-    if(m)m.scrollTop=top;
-   }
+   askDeleteStore(store,{
+    title:'Winkel "'+store.name+'" uitzetten?',
+    text:'De boodschappen van deze winkel gaan ook weg.',
+    onYes:()=>{
+     const now=Date.now();
+     (store.items||[]).forEach(i=>{if(!i.deleted){i.deleted=true;i.updatedAt=Math.max(now,(i.updatedAt||0)+1)}});
+     if(deleteStoreById(store.id,'Winkel "'+store.name+'" uitgezet, boodschappen verwijderd')){
+      renderShopPick('Winkel "'+store.name+'" uitgezet, boodschappen verwijderd');
+      const m2=document.querySelector('#shopPickModal .modal');if(m2)m2.scrollTop=top;
+     }
+    }
+   });
   });
   b.addEventListener('click',()=>{document.getElementById('shopPickModal').classList.remove('open');activeStoreId=store.id;allItemsView=false;render();window.scrollTo({top:0})});
   sel.appendChild(b);
