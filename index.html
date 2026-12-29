@@ -712,7 +712,7 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
 <div class="bottom-spacer" aria-hidden="true"></div>
-<div class="footer-wrap"><div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v8.28 web</span></div><button id="whatsAppListBtn" class="wa-footer-btn" type="button" aria-label="Boodschappenlijst via WhatsApp sturen" title="Boodschappenlijst via WhatsApp sturen"><svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.1z"/></svg></button></div>
+<div class="footer-wrap"><div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v8.29 web</span></div><button id="whatsAppListBtn" class="wa-footer-btn" type="button" aria-label="Boodschappenlijst via WhatsApp sturen" title="Boodschappenlijst via WhatsApp sturen"><svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.1z"/></svg></button></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
@@ -5810,6 +5810,20 @@ function fdScanStripDetailTail(line){
  return {name:t,detail:""};
 }
 function fdScanIsJunkName(name){
+ /* v8.29 (toesteltest pagina 5/29/36): juridisch, PEFC, website,
+    garantie, service en zinsfragmenten zijn nooit een artikel. */
+ var raw29=String(name||"").replace(/\s+/g," ").trim();
+ var n29=norm(raw29);
+ if(/^\^/.test(raw29))return true;
+ if(/www\.|https?:|\.(?:org|nl|com|eu)\b/i.test(raw29))return true;
+ if(/\bpefc\b|gerecycled|verspreidorganisatie|\bspotta\b/.test(n29))return true;
+ if(/^(?:service van|aanbieding als|dit product|het product|exclusief verkrijgbaar|altijd \d+ jaar garantie)/i.test(raw29))return true;
+ if(/\bgarantie\b/.test(n29)&&n29.split(" ").length<=5)return true;
+ if(/^(?:tot we|en \S+|liefhebber|airfry er)$/i.test(raw29))return true;
+ if(/^(?:bak|zak|net|pak|doos|schaal|pot) \d+(?:[.,]\d+)?\s*(?:kilo|kg|gram)$/i.test(raw29))return true;
+ if(/^(?:griekse stijl vet|met \S*functie|een \S+ ro)$/i.test(raw29))return true;
+ if(/\bt\/m$/i.test(raw29))return true;
+ if(/^[A-Za-zÀ-ÿ]+\/\d/.test(raw29))return true;
  /* v8.17: OCR-rommel van AH pagina 8 nooit als artikel:
     "Dees? B", "SFOGLIE CR", "PASSE", "CRISP = £". */
  var n=String(name||"").replace(/\s+/g," ").trim();
@@ -6144,7 +6158,7 @@ function fdScanWidePriceInfo(page,name,relY,detail){
    }
  }
  if(best){
-   if(!best.bundle)best.bundle=fdScanBundleInZone(lines,idx-6,idx+15,idx,name);
+   if(!best.bundle)best.bundle=fdScanBundleInZone(lines,idx-10,idx+25,idx,name); /* v8.29 droge worst: bundel ver van prijs */
    return best;
  }
  /* Geen detail-terugval: die zoekt voorbij de volgende kop en
@@ -6166,8 +6180,13 @@ function fdScanDiscountItems(lines){
  for(var i=0;i<lines.length;i++){
    var m=lines[i].match(/^alle\s+(.+)$/i);
    if(!m)continue;
-   var brand=cleanHeadline(m[1]);
-   if(!brand||brand.length>32||/actieprijzen|varieren/i.test(norm(brand)))continue;
+   var brand=cleanHeadline(String(m[1]).replace(/\s+t\/m\s*$/i,""));
+   /* v8.29 pagina 36: "Alle Reus t/m" + "En Fleuril" is één
+      kortingartikel "Alle Reus en Fleuril", geen twee fragmenten. */
+   var enM=String(lines[i+1]||"").match(/^en\s+(.+)$/i);
+   if(enM&&brand){var enB=cleanHeadline(enM[1]);
+     if(enB&&enB.length<=20)brand=brand+" en "+enB;}
+   if(!brand||brand.length>40||/actieprijzen|varieren/i.test(norm(brand)))continue;
    /* v8.28: in de bron staan de regels 11 uit elkaar ("Alle
       Duyvis" regel 11, actieprijzen regel 22-24, "30%" en
       "korting" los op regel 12 en 25). Venster verruimd tot
@@ -6197,8 +6216,15 @@ function fdScanPagePrices(page,items){
     bundel-detail wint ook van een dataprijs/OCR-herinnering
     (€2,00 per stuk wordt 2 stuks €4,00, €6,58 wordt €6,49). */
  var changed=0;
+ var discBrands=[];
+ try{discBrands=fdScanDiscountItems(page.lines||[]).map(function(d){
+   return norm(d.name).replace(/^alle /,"");});}catch(e){}
  (items||[]).forEach(function(c){
    if(c.promoOnly)return;
+   /* v8.29: losse "Duyvis" naast "Alle Duyvis" krijgt nooit de
+      buurprijs/bundel; fdScanCleanList haalt hem er daarna uit. */
+   var cn=norm(c.name);
+   if(discBrands.some(function(b){return cn===b||cn.indexOf(b+" ")===0;}))return;
    var info=fdScanWidePriceInfo(page,c.name,c.relY,c.detail);
    if(!info)return;
    if(c.price!==info.price||(info.bundle&&c.detail!==info.bundle))changed++;
@@ -6206,6 +6232,33 @@ function fdScanPagePrices(page,items){
    if(info.bundle)c.detail=info.bundle;
  });
  return changed;
+}
+function fdScanCleanList(list){
+ /* v8.29: laatste zeef over elke lijst (pagina, OCR, geheugen,
+    vooraf klaar). Junk/fragment eruit, kortingsartikel dekt losse
+    merknaam en leent nooit prijs/bundel, zelfde prijs+bundel bij
+    3+ regels is gestolen rommelprijs en gaat eraf. In place. */
+ if(!list)return list;
+ var promos=list.filter(function(c){return c&&c.promoOnly;});
+ var out=list.filter(function(c){
+   if(!c||!c.name)return false;
+   if(c.promoOnly){c.price="";c.priceSource="";return true;}
+   if(fdScanIsJunkName(c.name)||fdScanIsFragmentName(c.name))return false;
+   var cn=norm(c.name);
+   var covered=promos.some(function(o){
+     var brand=norm(o.name).replace(/^alle /,"");
+     return brand&&(cn===brand||cn.indexOf(brand+" ")===0
+       ||brand.split(" en ").some(function(b){return cn===b||cn.indexOf(b+" ")===0;}));
+   });
+   return !covered;
+ });
+ var counts={};
+ out.forEach(function(c){if(c.price&&!c.promoOnly){
+   var k=c.price+"|"+norm(c.detail||"");counts[k]=(counts[k]||0)+1;}});
+ out.forEach(function(c){if(c.price&&counts[c.price+"|"+norm(c.detail||"")]>=3){
+   c.price="";c.priceSource="";}});
+ list.length=0;out.forEach(function(c){list.push(c);});
+ return list;
 }
 function fdScanMerge(list){
  var by={},out=[];
@@ -6273,7 +6326,7 @@ function fdScanMerge(list){
  /* v8.15: geen prijs alleen maakt een nette naam niet onzeker;
     alleen echt onzeker (lage OCR-zekerheid/zwakke naam) blijft zo. */
  out.sort(function(a,b){return (a.order-b.order)||(a.relY-b.relY)||a.name.localeCompare(b.name,"nl");});
- return out.slice(0,80);
+ return fdScanCleanList(out.slice(0,80));
 }
 function fdScanFromPage(page){
  var out=[];
@@ -6405,8 +6458,12 @@ function fdScanPriceFill(page,items,onProgress,onFound){
     Prijs is de kern, maar niet de hele pagina groot (v8.17 fout). */
  /* v8.27: ook een dataprijs/OCR-herinnering opnieuw in de
     prijszone controleren; paginaprijs met bundel wint. */
+ /* v8.29 vlugger: brontekst eerst (fdScanPagePrices hiervoor).
+    Staat er brontekst, dan alleen echt ontbrekende prijzen klein
+    OCR'en, geen hercontrole van elke dataprijs in 5-6 plakken. */
+ var hasSource29=((page&&page.lines)||[]).length>=10;
  var todo=(items||[]).filter(function(c){
-   return !c.promoOnly&&(!c.price||c.priceSource!=="pagina");});
+   return !c.promoOnly&&(!c.price||(!hasSource29&&c.priceSource!=="pagina"));});
  if(!todo.length)return Promise.resolve(items);
  todo.forEach(function(c){if(!c.price)c.priceLoading=true;});
  var zones=[];
@@ -6419,6 +6476,7 @@ function fdScanPriceFill(page,items,onProgress,onFound){
  return getWorker().then(function(w){
    function runZone(zi){
      if(zi>=zones.length)return Promise.resolve();
+     if(todo.every(function(c){return c.price;}))return Promise.resolve(); /* v8.29 stoppen zodra alles gevonden */
      if(onProgress)onProgress(zi+1,zones.length);
      var z=zones[zi];
      return cropDataUrl(page,0.5,Math.max(0.08,Math.min(0.92,z.relY)),1,0.30,0,1,1600)
@@ -6478,7 +6536,7 @@ function fdScanRender(items,statusText){
      var nm=document.createElement("span");nm.className="fd-scan-name";nm.textContent=c.name;
      var sub=joinDetail([c.detail,c.valid]);if(sub){var sm=document.createElement("small");sm.textContent=sub;nm.appendChild(sm);}
      var pr=document.createElement("span");pr.className="fd-scan-price";
-     pr.textContent=c.price||(c.priceLoading?"…":"prijs?");
+     pr.textContent=c.price||"prijs?"; /* v8.29: "..." verboden, eerlijk prijs? */
      b.appendChild(nm);b.appendChild(pr);
      b.onclick=function(){
        showProductDetail(cur.shop.name,c.name,
@@ -6487,8 +6545,9 @@ function fdScanRender(items,statusText){
      box.appendChild(b);
    });
  }
- section("Herkend",fdScanItems.filter(function(c){return !c.uncertain;}));
- section("Onzeker — controleer eerst",fdScanItems.filter(function(c){return c.uncertain;}));
+ /* v8.29: teller bovenin = Herkend-aantal, dus één sectie;
+    onzeker blijft alleen als stijl zichtbaar. */
+ section("Herkend",fdScanItems);
  if(!fdScanItems.length){
    var p=document.createElement("p");p.className="fd-small";
    p.textContent="Geen artikelen zeker herkend op deze pagina. Typ hieronder zelf de naam, of ga terug en tik op het productplaatje.";
@@ -6517,7 +6576,7 @@ function fdScanBusyStatus(list,deel){
  /* v8.26 (Robert 23:41): eerlijk bezig met teller, pas Klaar als
     de analyse echt klaar is. */
  return "Nog bezig · "+fdScanPricedCount(list)+" van "+(list||[]).length
-   +" prijzen gevonden"+(deel?" · deel "+deel:"");
+   +" prijzen gevonden"+(deel?" · deel "+deel:"")+" · even wachten";
 }
 function fdScanDoneStatus(list,extra){
  return "Klaar · "+fdScanPricedCount(list)+" van "+(list||[]).length
@@ -6559,7 +6618,7 @@ function fdScanFillPrices(page,key,list,onStatus,onFound){
     toepassen waar de pagina niets vond. Elke gevonden prijs
     meteen tonen; status eerlijk Nog bezig/Klaar met teller. */
  var shop=(typeof cur!=="undefined"&&cur)?cur.shop:null;
- fdScanMergeDiscount(page,list); /* v8.28: Duyvis ook uit geheugen/vooraf klaar */
+ fdScanMergeDiscount(page,list);fdScanCleanList(list); /* v8.29 zeef */
  var deel="";
  function status(){
    if(onStatus&&fdScanKey()===key)onStatus(fdScanBusyStatus(list,deel));
@@ -6595,6 +6654,7 @@ function fdScanFillPrices(page,key,list,onStatus,onFound){
    });
  });
  return step.then(function(){
+   fdScanCleanList(list);
    list.forEach(function(c){delete c.priceLoading;});
    return list;
  }).catch(function(){
@@ -6626,7 +6686,7 @@ function scanPage(){
    cached=cached.filter(function(c){return c&&norm(c.name)!=="canon"
      &&!(norm(c.name).split(" ").length===1
        &&/versafdeling|kies mix|sticker/.test(norm(c.detail||"")));});
-   fdScanMergeDiscount(page,cached); /* v8.28: Duyvis blijft erbij, ook uit geheugen */
+   fdScanMergeDiscount(page,cached);fdScanCleanList(cached); /* v8.29 ook oude cache zeven */
    /* v8.14: glijdende bewaartermijn, ververs de tijdstempel bij
       elk openen zodat de 2 minuten opnieuw ingaan. */
    fdScanSaveCache(key,cached);
@@ -6677,7 +6737,9 @@ function scanPage(){
        done(filled||list,viaOcr);
      });
    }
-   if(items.length>=4&&priced>=Math.ceil(items.length/2)){finishWithPrices(items,false);return;}
+   /* v8.29 vlugger: brontekstlijst staat er al, dan geen hele
+   pagina-OCR in delen; alleen ontbrekende prijzen aanvullen. */
+   if(items.length>=3&&((page.lines||[]).length>=10||priced>=Math.ceil(items.length/2))){finishWithPrices(items,false);return;}
    if(items.length)fdScanRender(items,fdScanBusyStatus(items,"1 van 2"));
    fdScanFromOcr(page,function(part,total){
      fdScanRender(items,fdScanBusyStatus(items,part+" van "+total));
