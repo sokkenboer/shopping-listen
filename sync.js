@@ -460,11 +460,12 @@
     } catch (e) { return localJson; }
   }
 
-  function fire(code, payload, message) {
+  function fire(code, payload, message, stil) {
     var ev = {};
     if (code !== null && code !== undefined) ev.code = code;
     if (payload) ev.payload = payload;
     if (message) ev.message = message;
+    if (stil) ev.stil = true;
     if (window.__syncEvent) window.__syncEvent(ev);
   }
   function fetchRemote(token) {
@@ -527,8 +528,19 @@
         : 'Verbinden lukte niet — is er internet?');
     }).then(function () { syncing = false; });
   }
-  function syncShared(payload) {
-    if (syncing) { pendingSyncPayload = payload; return; }
+  // v8.30: stil = periodieke/terugkom-sync zonder melding, ook niet
+  // bij een fout. Wacht er al een sync in de rij, dan wint de
+  // melding: stil+handmatig in de rij blijft handmatig (met melding),
+  // zodat een handmatige sync zijn melding nooit verliest en een
+  // stille sync nooit alsnog een melding geeft.
+  function syncShared(payload, stil) {
+    if (syncing) {
+      pendingSyncPayload = {
+        payload: payload,
+        stil: pendingSyncPayload ? (pendingSyncPayload.stil && !!stil) : !!stil
+      };
+      return;
+    }
     var code = lsGet(LS_CODE);
     if (!code) return;
     syncing = true;
@@ -540,14 +552,14 @@
       return fetchRemote(tok).then(function (remote) {
         var merged = mergePayloads(payload, remote);
         return pushMerged(tok, merged).then(function () {
-          fire(code, merged, 'Gesynchroniseerd.');
+          fire(code, merged, stil ? null : 'Gesynchroniseerd.', stil);
         });
       });
     }).catch(function () {
-      fire(null, null, 'Synchroniseren lukte niet — later opnieuw.');
+      if (!stil) fire(null, null, 'Synchroniseren lukte niet — later opnieuw.');
     }).then(function () {
       syncing = false;
-      if (pendingSyncPayload) { var p = pendingSyncPayload; pendingSyncPayload = null; syncShared(p); }
+      if (pendingSyncPayload) { var p = pendingSyncPayload; pendingSyncPayload = null; syncShared(p.payload, p.stil); }
     });
   }
 
@@ -630,6 +642,7 @@
     create: createShared,
     join: joinShared,
     syncNow: syncShared,
+    syncNowSilent: function (payload) { syncShared(payload, true); },
     shareCode: function () {
       var code = lsGet(LS_CODE);
       if (!code) return;
