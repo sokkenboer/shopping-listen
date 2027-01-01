@@ -712,12 +712,12 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 </section>
 <div id="installHint" class="card" style="display:none;margin-top:28px;text-align:center;color:var(--text-muted);font-size:.88rem">📱 Zet deze app op je beginscherm: tik in Safari op <b style="color:var(--text)">Deel</b> (vierkant met pijl) → <b style="color:var(--text)">Zet op beginscherm</b> → <b style="color:var(--text)">Voeg toe</b>.</div>
 <div class="bottom-spacer" aria-hidden="true"></div>
-<div class="footer-wrap"><div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v8.30 web</span></div><button id="whatsAppListBtn" class="wa-footer-btn" type="button" aria-label="Boodschappenlijst via WhatsApp sturen" title="Boodschappenlijst via WhatsApp sturen"><svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.1z"/></svg></button></div>
+<div class="footer-wrap"><div class="footer"><button id="syncBtn" class="sync-fab" aria-label="Synchroniseren met partner" title="Synchroniseren met partner"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><span>Developed by Robert Reestman · v8.31 web</span></div><button id="whatsAppListBtn" class="wa-footer-btn" type="button" aria-label="Boodschappenlijst via WhatsApp sturen" title="Boodschappenlijst via WhatsApp sturen"><svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.1z"/></svg></button></div>
 </div>
 <div id="addItemModal" class="modal-backdrop"><div class="modal">
 <div id="addItemForm" class="add-item-form">
 <div id="addStepChoice" hidden>
-<div class="add-item-head"><h2 style="font-size:1.1rem">Toevoegen</h2><button id="cancelAddChoice" class="voice-type-cancel" type="button" aria-label="Sluiten">✕</button></div>
+<div class="add-item-head"><h2 id="addChoiceTitle" style="font-size:1.1rem">Toevoegen</h2><button id="cancelAddChoice" class="voice-type-cancel" type="button" aria-label="Sluiten">✕</button></div>
 <div style="display:flex;flex-direction:column;gap:12px;margin-top:16px">
 <button id="addChoiceVoice" class="add-choice-btn" type="button">🎤 Spraak</button>
 <button id="addChoiceType" class="add-choice-btn" type="button">✏️ Typen</button>
@@ -725,7 +725,7 @@ body.sl-light .voice-type-open-btn{background:#fff;color:#0f172a}
 <button id="showTop1000Btn" class="top1000-small" type="button">Top 1000</button>
 </div>
 <div id="addStepType">
-<div class="add-item-head"><h2 style="font-size:1.1rem">✏️ Intypen</h2><button id="cancelAddItemModal" class="voice-type-cancel" type="button" aria-label="Sluiten">✕</button></div>
+<div class="add-item-head"><h2 id="addTypeTitle" style="font-size:1.1rem">✏️ Intypen</h2><button id="cancelAddItemModal" class="voice-type-cancel" type="button" aria-label="Sluiten">✕</button></div>
 <div class="type-label">Voer hier je boodschappen in</div><div id="modalChips" class="type-chips"></div>
 <div class="type-field"><input id="modalItemInput" type="text" placeholder="melk gehakt jam" autocomplete="off" autocapitalize="words" enterkeyhint="done" /><button id="addTypeCheck" class="type-check" type="button" aria-label="Klaar met intypen">✓</button></div>
 <div class="input-wrap"><div id="modalSuggestions" class="suggestions"></div></div>
@@ -2769,6 +2769,12 @@ var voiceTypeStoreId='',voiceTypeOpen=false,voiceTypeBlurTimer=null;
 function lastVoiceStore(){try{var id=localStorage.getItem('shopping_list_last_voice_store')||'';return visibleStores().find(function(x){return x.id===id})||null}catch(e){return null}}
 function rememberVoiceStore(store){if(!store)return;try{localStorage.setItem('shopping_list_last_voice_store',store.id)}catch(e){}}
 function fallbackVoiceStore(){return visibleStores().find(function(x){return x.id===activeStoreId})||lastVoiceStore()}
+/* v8.31 (Roberts idee): zit Robert al in een winkel, dan is die
+   winkel al gekozen. Toevoegen via typen en spraak vraagt dan niet
+   meer "Bij welke winkel?", maar zet direct in die winkel.
+   Vanaf beginscherm/Alle boodschappen blijft de vraag zoals nu.
+   Expliciet een andere winkel noemen wint altijd. */
+function currentAddStore(){if(allItemsView)return null;return visibleStores().find(function(x){return x.id===activeStoreId})||null}
 function voiceTypeEl(id){return document.getElementById(id)}
 /* v7.19: ALLE winkels alfabetisch in het vak ernaast, niet alleen
    favorieten (Robert zag alleen Lidl). Een winkel uit de zin/open/
@@ -2871,7 +2877,7 @@ function showVoiceTypeRow(productGuess,store){
  if(!row||!step)return;
  if(vc)vc.classList.add('type-open');
  row.hidden=false;
- voiceChosen=[];step.innerHTML='<div class="type-label">Voer hier je boodschappen in</div><div id="voiceChips" class="type-chips"></div><div class="type-field"><input id="voiceTypeInput" type="text" placeholder="melk gehakt jam" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Boodschappen typen"><button id="voiceTypeCheck" class="type-check" type="button" aria-label="Klaar met intypen">✓</button><button id="voiceTypeCancel" class="voice-type-cancel" type="button" aria-label="Typen annuleren">✕</button></div><div class="input-wrap"><div id="voiceSuggestions" class="suggestions"></div></div>';
+ voiceChosen=[];var _cur831=currentAddStore();step.innerHTML='<div class="type-label">'+(_cur831?('Toevoegen bij '+_cur831.name):'Voer hier je boodschappen in')+'</div><div id="voiceChips" class="type-chips"></div><div class="type-field"><input id="voiceTypeInput" type="text" placeholder="melk gehakt jam" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Boodschappen typen"><button id="voiceTypeCheck" class="type-check" type="button" aria-label="Klaar met intypen">✓</button><button id="voiceTypeCancel" class="voice-type-cancel" type="button" aria-label="Typen annuleren">✕</button></div><div class="input-wrap"><div id="voiceSuggestions" class="suggestions"></div></div>';
  var input=voiceTypeEl('voiceTypeInput');input.value=productGuess||'';
  setVoiceChatStatus('Typ je boodschappen, tik op ✓',true);setMuseState('idle');
  bindVoiceType();
@@ -2897,6 +2903,8 @@ function submitVoiceType(){
  var items=voiceChosen.slice();splitTypedItems(input.value).forEach(function(it){if(!items.some(function(x){return x.toLowerCase()===it.toLowerCase()}))items.push(it)});
  if(!items.length){setVoiceChatStatus('Typ eerst je boodschappen',true);input.focus();return}
  input.blur();
+ var _cur831=currentAddStore();
+ if(_cur831){var _msg831=addTypedItemsToStore(items,_cur831,false);hideVoiceTypeRow();voicePendingQuestion=null;addVoiceBubble('app',_msg831,false,'success');speakGedaan(function(){});finishVoiceType(false);return}
  var step=voiceTypeEl('voiceTypeStep');
  step.innerHTML='<div style="font-weight:800;font-size:1.1rem;margin-top:10px">Bij welke winkel?</div><div id="voiceShopPick"></div>';
  setVoiceChatStatus('Bij welke winkel?',true);
@@ -3421,6 +3429,8 @@ function handleRepeat(pq,original,text){
  if(store){voicePendingQuestion=null;handleVoice('zet '+product+' bij de '+store.name,{suppressBubble:true,storeNote:(typeof _repNote!=='undefined'?_repNote:'')});return}
  var ctxStore=pq.storeId?visibleStores().find(function(x){return x.id===pq.storeId}):null;
  if(ctxStore){voicePendingQuestion=null;handleVoice('zet '+product+' bij de '+ctxStore.name,{suppressBubble:true});return}
+ var cur831=currentAddStore();
+ if(cur831){voicePendingQuestion=null;handleVoice('zet '+product+' bij de '+cur831.name,{suppressBubble:true});return}
  var m2=voiceProductMatch(product);
  askVoiceStoreQuestion(m2.name||product,m2.alt,m2.kind,'',fallbackVoiceStore(),false);
 }
@@ -3613,7 +3623,7 @@ function handleVoice(raw,opts){
   voiceNotUnderstood(original,{storeId:st?st.id:''});
   return;
  }
- finishVoiceWithStore(item,_match.alt,_match.kind,st,_misheardList,_storeNote,!!(ex&&ex.rest));
+ finishVoiceWithStore(item,_match.alt,_match.kind,st,_misheardList,_storeNote,!!(ex&&ex.rest)||st===currentAddStore());
 }
 window.__slVoice={handle:handleVoice,cmd:voiceCmdMatch,anyCommand:voiceAnyCommand,findItems:findVoiceItems,layout:function(){return slLayout},wishes:slWishes,muisje:muisjeMatch,match:voiceProductMatch,resolveStore:resolveSpokenStore,pending:function(){return voicePendingQuestion},paused:function(){return voicePaused||glPaused},pauseMatch:voicePauseMatch,resumeMatch:voiceResumeMatch,sentenceComplete:voiceSentenceComplete,combineIncomplete:combineIncomplete,stores:function(){return stores},listening:function(){return isListening},setListening:function(v){isListening=!!v;voiceChatClosed=!v}};
 var micRestartTimer=null,micInterim='',micLastHandled='',micLastAt=0,micStartedOnce=false;
@@ -3765,10 +3775,11 @@ function glDeelcode(){var c='';try{c=String(shareCode||'')}catch(e){}if(!c&&wind
 function glInstruction(){
  var winkels=visibleStores().map(function(s){return s.name}).join(', ')||'(nog geen winkels)';
  var eigenVast='';try{eigenVast=getAllProducts().filter(function(n){return n.indexOf('-')>=0}).slice(0,20).join(', ')}catch(e){}
+ var _cur831=currentAddStore();
  return 'Je bent Muis, een warme assistente in deze Shopping List. Spreek alleen Nederlands, kort en natuurlijk, 1 tot 2 zinnen. '+
  (glPersoonlijk()?'Persoonlijkheid op dit toestel: warm en speels, plagen mag beide kanten op, maar geen flauwe standaardgrapjes. Compliment alleen als het echt verdiend is. ':'Houd het netjes en beperkt: vriendelijk en behulpzaam, niet te persoonlijk of uitbundig en niet plagen. Geen flauwe standaardgrapjes, compliment alleen als het echt verdiend is. ')+
  'Praat gewoon één-op-één: De gebruiker hoeft geen vaste commando\'s te gebruiken. Versta je het niet of twijfel je, vraag dan door, bijvoorbeeld: Wat bedoelde je dan? Herhaal het nog eens. Verzin niets en beweer nooit dat iets gedaan is voordat het functieresultaat terug is. '+
- 'Winkels op het hoofdscherm: '+winkels+'. Noemt de gebruiker expliciet een bekende winkel die daar nog niet staat, bijvoorbeeld Nettorama, gebruik dan gewoon de functie: de app voegt die winkel zelf toe aan de winkels. Verzin zelf nooit een winkel. Is een winkel echt onbekend, dan vraagt de app of hij als eigen winkel aangemaakt moet worden; wacht het ja of nee van de gebruiker af. Aldi betekent altijd de winkel Aldi op het hoofdscherm, nooit Aldi Duitsland; alleen als de gebruiker letterlijk Aldi Duitsland zegt gebruik je Aldi Duitsland. '+
+ 'Winkels op het hoofdscherm: '+winkels+'. '+(_cur831?('De gebruiker zit nu in de winkel '+_cur831.name+': noemt hij geen winkel, zet het dan direct bij '+_cur831.name+' en vraag niet bij welke winkel; noemt hij expliciet een andere winkel, dan wint die. '):'')+' Noemt de gebruiker expliciet een bekende winkel die daar nog niet staat, bijvoorbeeld Nettorama, gebruik dan gewoon de functie: de app voegt die winkel zelf toe aan de winkels. Verzin zelf nooit een winkel. Is een winkel echt onbekend, dan vraagt de app of hij als eigen winkel aangemaakt moet worden; wacht het ja of nee van de gebruiker af. Aldi betekent altijd de winkel Aldi op het hoofdscherm, nooit Aldi Duitsland; alleen als de gebruiker letterlijk Aldi Duitsland zegt gebruik je Aldi Duitsland. '+
  'Vaste productnamen met streepje zijn EEN product en worden nooit gesplitst: bami kuipjes (ook verstaan als bami kopjes) is Bami-kuipjes, nooit Bami plus Kopjes. Roep zet_op_lijst precies een keer aan per genoemd product, alleen met wat de gebruiker echt zei; verzin geen extra producten, winkels of aantallen en herhaal een aanroep niet. Twijfel je wat er gezegd is, vraag het dan en voer niets uit. '+
  'Voer elke expliciete opdracht gelijk uit met de functie, zonder commentaar vooraf, zonder bevestigingsvraag en zonder te zeggen dat iets niet zomaar kan of dat een product niet bij een winkel past. Noemt de gebruiker product en winkel, bijvoorbeeld een koelkast bij de MediaMarkt, dan gewoon doen. Bevestig daarna alleen kort: Gedaan. Vraag nooit of je verder kunt helpen na een opdracht. Alleen doorvragen bij echte onduidelijkheid, een echt onbekende winkel of na een nee-herhaling. Mislukt het echt, zeg dat eerlijk. '+
  'Zegt de gebruiker nee op je voorstel, doe dan niets en vraag: Wat bedoelde je dan? Herhaal het nog eens. '+
@@ -3777,7 +3788,7 @@ function glInstruction(){
  'Zegt de gebruiker stop, zeg dan kort: Gestopt, tot zo. Gebruik geen naam, behalve de naam die in de begroeting wordt opgegeven; neem nooit aan dat de gebruiker Robert heet.';
 }
 function glTools(){return[{functionDeclarations:[
- {name:'zet_op_lijst',description:'Zet een product echt op de Shopping List bij de genoemde winkel. Bekende winkel wordt automatisch toegevoegd. Gewoon doen, ook als product geen boodschap is.',parameters:{type:'OBJECT',properties:{product:{type:'STRING'},winkel:{type:'STRING'}},required:['product','winkel']}},
+ {name:'zet_op_lijst',description:'Zet een product echt op de Shopping List bij de genoemde winkel. Bekende winkel wordt automatisch toegevoegd. Gewoon doen, ook als product geen boodschap is.',parameters:{type:'OBJECT',properties:{product:{type:'STRING'},winkel:{type:'STRING'}},required:['product']}},
  {name:'verwijder_van_lijst',description:'Verwijder een product van de lijst, eventueel bij een winkel.',parameters:{type:'OBJECT',properties:{product:{type:'STRING'},winkel:{type:'STRING'}},required:['product']}},
  {name:'verplaats_product',description:'Verplaats een product naar de genoemde winkel. Bekende winkel wordt automatisch toegevoegd.',parameters:{type:'OBJECT',properties:{product:{type:'STRING'},naar_winkel:{type:'STRING'},van_winkel:{type:'STRING'}},required:['product','naar_winkel']}},
  {name:'verander_naam',description:'Verander de naam van een product op de lijst.',parameters:{type:'OBJECT',properties:{product:{type:'STRING'},nieuwe_naam:{type:'STRING'}},required:['product','nieuwe_naam']}},
@@ -3837,7 +3848,7 @@ function glActie(naam,args){
   if(naam==='zet_op_lijst'){
    var product=String(args.product||'').trim(),winkel=String(args.winkel||'').trim();
    if(!product)return'Product ontbreekt. Vraag wat er op de lijst moet.';
-   if(!winkel)return'Winkel ontbreekt. Vraag bij welke bestaande winkel: '+visibleStores().map(function(s){return s.name}).join(', ')+'.';
+   if(!winkel){var _cur831=currentAddStore();if(_cur831)winkel=_cur831.name;else return'Winkel ontbreekt. Vraag bij welke bestaande winkel: '+visibleStores().map(function(s){return s.name}).join(', ')+'.'}
    var match=voiceProductMatch(product);
    if(match.kind==='ambiguous'&&match.alt)return'Twijfel: bedoelde je '+match.name+' of '+match.alt+'? Vraag dat aan de gebruiker. Niets toegevoegd.';
    var rs=resolveSpokenStore(winkel);
@@ -4353,12 +4364,12 @@ bindAutocomplete(document.getElementById('offerInput'),document.getElementById('
 document.getElementById('backBtn').addEventListener('click',()=>{activeStoreId=null;allItemsView=false;render()});document.getElementById('allItemsBtn').addEventListener('click',()=>{allItemsView=true;activeStoreId=null;render();window.scrollTo({top:0})});document.getElementById('allStoreBtn').addEventListener('click',()=>{allStorePanelOpen=!allStorePanelOpen;render()}); document.getElementById('homeBtn').addEventListener('click',()=>{document.querySelectorAll('.modal-backdrop.open').forEach(m=>m.classList.remove('open'));if(typeof closeStoreMenu==='function')closeStoreMenu();activeStoreId=null;allItemsView=false;render();window.scrollTo({top:0,behavior:'smooth'})});
 var _vmb2=document.getElementById('voiceMicBtn');if(_vmb2)_vmb2.addEventListener('click',function(){if(glWakeActive){glWakeResume()}else if(glMode==='live'){if(glActive)glStopToWake('live');else glStartLiveFlow()}else if(isListening)glStopToWake('cmd');else toggleMic()});glBindLive();glBindNaam();glBindHomeWake();var _vto=document.getElementById('voiceTypeOpenBtn');if(_vto)_vto.addEventListener('click',function(){var _st=voicePendingQuestion?visibleStores().find(function(x){return x.id===voicePendingQuestion.storeId}):fallbackVoiceStore();showVoiceTypeRow(voicePendingQuestion?voicePendingQuestion.item:'',_st)});document.getElementById('voiceChatClose').addEventListener('click',function(){stopMic()});var _mst=document.getElementById('micStayToggle');if(_mst)_mst.addEventListener('click',toggleMicStay);updateMicStayToggle();bindVoiceType();
 const modal=document.getElementById('addItemModal'),mItem=document.getElementById('modalItemInput');
-window.openAddModal=function(prefill){modalChosen=[];renderTypeChips(mItem);mItem.value=prefill||'';document.getElementById('addStepChoice').hidden=true;document.getElementById('addStepType').hidden=false;document.getElementById('addStepShop').hidden=true;showTop1000(false);modal.classList.add('open');refreshCatalogInfo();setTimeout(()=>mItem.focus(),50)};
-function addTypeGo(){const items=modalChosen.slice();splitTypedItems(mItem.value).forEach(it=>{if(!items.some(x=>x.toLowerCase()===it.toLowerCase()))items.push(it)});if(!items.length){showToast('Typ eerst je boodschappen');mItem.focus();return}mItem.blur();document.getElementById('addStepType').hidden=true;const shopStep=document.getElementById('addStepShop');shopStep.hidden=false;renderTypedShopPick(document.getElementById('addShopPick'),items,function(st,added){const msg=addTypedItemsToStore(items,st,added);modalChosen=[];mItem.value='';modal.classList.remove('open');showToast(msg)});shopStep.scrollIntoView({block:'start'})}
+window.openAddModal=function(prefill){var _c831=currentAddStore();document.getElementById('addTypeTitle').textContent=_c831?('✏️ Toevoegen bij '+_c831.name):'✏️ Intypen';modalChosen=[];renderTypeChips(mItem);mItem.value=prefill||'';document.getElementById('addStepChoice').hidden=true;document.getElementById('addStepType').hidden=false;document.getElementById('addStepShop').hidden=true;showTop1000(false);modal.classList.add('open');refreshCatalogInfo();setTimeout(()=>mItem.focus(),50)};
+function addTypeGo(){const items=modalChosen.slice();splitTypedItems(mItem.value).forEach(it=>{if(!items.some(x=>x.toLowerCase()===it.toLowerCase()))items.push(it)});if(!items.length){showToast('Typ eerst je boodschappen');mItem.focus();return}mItem.blur();const _c831=currentAddStore();if(_c831){const _msg831=addTypedItemsToStore(items,_c831,false);modalChosen=[];mItem.value='';modal.classList.remove('open');showToast(_msg831);return}document.getElementById('addStepType').hidden=true;const shopStep=document.getElementById('addStepShop');shopStep.hidden=false;renderTypedShopPick(document.getElementById('addShopPick'),items,function(st,added){const msg=addTypedItemsToStore(items,st,added);modalChosen=[];mItem.value='';modal.classList.remove('open');showToast(msg)});shopStep.scrollIntoView({block:'start'})}
 document.getElementById('addTypeCheck').addEventListener('click',addTypeGo);
 mItem.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addTypeGo()}});
 document.getElementById('addShopClose').addEventListener('click',()=>modal.classList.remove('open'));
-window.openAddChoice=function(){document.getElementById('addStepChoice').hidden=false;document.getElementById('addStepType').hidden=true;document.getElementById('addStepShop').hidden=true;showTop1000(false);modal.classList.add('open')};
+window.openAddChoice=function(){var _c831=currentAddStore();document.getElementById('addChoiceTitle').textContent=_c831?('Toevoegen bij '+_c831.name):'Toevoegen';document.getElementById('addStepChoice').hidden=false;document.getElementById('addStepType').hidden=true;document.getElementById('addStepShop').hidden=true;showTop1000(false);modal.classList.add('open')};
 document.getElementById('headerAddBtn').addEventListener('click',()=>openAddChoice());
 document.getElementById('addChoiceType').addEventListener('click',()=>openAddModal(''));
 document.getElementById('addChoiceVoice').addEventListener('click',()=>{modal.classList.remove('open');glOpenSpraak()});
