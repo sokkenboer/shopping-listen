@@ -50,13 +50,19 @@
         localStorage.setItem(LS_DEVICE, code);
         idbPut({ code: code, token: token || '', ts: Date.now() });
         if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
-      } else {
-        localStorage.removeItem(LS_SAVED);
-        localStorage.removeItem(LS_DEVICE);
-        localStorage.removeItem('shopping_list_pending_code');
-        idbPut(null);
       }
+      /* v8.32: spiegels NOOIT wissen als de hoofdsleutel
+         even leeg is (Robert: deelcode iedere keer eruit).
+         Alleen "Stop delen" wist echt, via clearMirrors. */
     } catch (e) {}
+  }
+  function clearMirrors() {
+    try {
+      localStorage.removeItem(LS_SAVED);
+      localStorage.removeItem(LS_DEVICE);
+      localStorage.removeItem('shopping_list_pending_code');
+    } catch (e) {}
+    idbPut(null);
   }
   function lsSet(k, v) {
     try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {}
@@ -513,16 +519,29 @@
       fire(null, null, 'Deze code is niet gevonden. Controleer de deelcode.');
       return;
     }
+    /* v8.32: deelcode meteen als pending bewaren, zodat
+       sluiten tijdens verbinden hem niet kwijtraakt;
+       bij heropenen verbindt hij vanzelf opnieuw. */
+    if (isShortCode(code)) {
+      try { localStorage.setItem('shopping_list_pending_code', code); }
+      catch (e) {}
+    }
     tokenPromise = isShortCode(code) ? resolveShortCode(code) : Promise.resolve(code);
     tokenPromise.then(function (token) {
+      /* Code bestaat echt: nu al bewaren (hoofd + spiegels),
+         niet pas na ophalen/versturen van de lijst. */
+      lsSet(LS_CODE, code); lsSet(LS_TOKEN, token);
       return fetchRemote(token).then(function (remote) {
         var merged = mergePayloads(payload, remote);
-        lsSet(LS_CODE, code); lsSet(LS_TOKEN, token);
         return pushMerged(token, merged).then(function () {
           fire(code, merged, 'Verbonden. Lijsten zijn samengevoegd.');
         });
       });
     }).catch(function (e) {
+      if (e && e.message === 'code niet gevonden') {
+        try { localStorage.removeItem('shopping_list_pending_code'); }
+        catch (e2) {}
+      }
       fire(null, null, e && e.message === 'code niet gevonden'
         ? 'Deze code is niet gevonden. Controleer de deelcode.'
         : 'Verbinden lukte niet — is er internet?');
@@ -654,7 +673,9 @@
         });
       }
     },
-    stop: function () { lsSet(LS_CODE, ''); lsSet(LS_TOKEN, ''); }
+    stop: function () {
+      lsSet(LS_CODE, ''); lsSet(LS_TOKEN, ''); clearMirrors();
+    }
   };
 
   // Scannen op iPhone: BarcodeDetector waar beschikbaar, anders handmatig.
